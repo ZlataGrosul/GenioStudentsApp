@@ -5,7 +5,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Data.Entity;
 
 namespace GenioStudentsApp
 {
@@ -23,6 +22,7 @@ namespace GenioStudentsApp
         private List<int> selectedSpecializationIds = new List<int>();
         private List<int> selectedCourses = new List<int>() { 1, 2, 3, 4 };
         private Dictionary<int, string> groupsDict = new Dictionary<int, string>();
+        private Dictionary<int, string> studentSpecializationDict = new Dictionary<int, string>();
 
         public StudentsPage()
         {
@@ -34,9 +34,8 @@ namespace GenioStudentsApp
         {
             StudentsModeBtn.IsChecked = true;
             ModeSelector.Margin = new Thickness(2, 0, 0, 0);
-            LoadGroupsDictionary();
-            LoadAllStudentsFromDatabase();
             LoadSpecializationsFromDatabase();
+            LoadAllStudentsFromDatabase();
             CreateSpecializationCheckBoxes();
             selectedCourses = new List<int> { 1, 2, 3, 4 };
             Course1.IsChecked = true;
@@ -47,22 +46,84 @@ namespace GenioStudentsApp
             ApplyAllFilters();
         }
 
-        private void LoadGroupsDictionary()
+        // Загрузка всех специальностей через хранимую процедуру usp_Specializations_GetAll
+        private void LoadSpecializationsFromDatabase()
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    groupsDict = context.Groups.ToDictionary(g => g.group_id, g => g.group_name);
+                    var result = context.usp_Specializations_GetAll();
+                    allSpecializations = result.Select(r => new Specialization
+                    {
+                        specialization_id = r.specialization_id,
+                        spec_name = r.spec_name
+                    }).OrderBy(s => s.spec_name).ToList();
                 }
             }
             catch (Exception ex)
             {
-                CustomMessageBox.Show("Ошибка загрузки групп: " + ex.Message, "Ошибка",
+                CustomMessageBox.Show("Ошибка загрузки специальностей: " + ex.Message, "Ошибка",
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
 
+        // Загрузка всех студентов через новую хранимую процедуру usp_Students_GetAllWithDetails
+        private void LoadAllStudentsFromDatabase()
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var result = context.usp_Students_GetAllWithDetails();
+                    allStudents = new List<Student>();
+                    studentSpecializationDict.Clear();
+
+                    foreach (var r in result)
+                    {
+                        var student = new Student
+                        {
+                            student_id = r.student_id,
+                            last_name = r.last_name,
+                            first_name = r.first_name,
+                            middle_name = r.middle_name,
+                            birth_date = r.birth_date,
+                            phone = r.phone,
+                            home_phone = r.home_phone,
+                            admission_date = r.admission_date,
+                            graduation_date = r.graduation_date,
+                            course_number = r.course_number,
+                            group_id = r.group_id,
+                            Group = new Group
+                            {
+                                group_name = r.group_name ?? "Не указана",
+                                specialization_id = r.specialization_id ?? 0
+                            }
+                        };
+                        allStudents.Add(student);
+
+                        // Сохраняем название специальности для студента
+                        if (r.specialization_id.HasValue && !string.IsNullOrEmpty(r.spec_name))
+                        {
+                            studentSpecializationDict[student.student_id] = r.spec_name;
+                        }
+                        else
+                        {
+                            studentSpecializationDict[student.student_id] = "Не указана";
+                        }
+                    }
+
+                    allStudents = allStudents.OrderBy(s => s.last_name).ThenBy(s => s.first_name).ToList();
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка загрузки учащихся: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        // Сброс всех фильтров
         private void ResetFiltersButton_Click(object sender, RoutedEventArgs e)
         {
             currentSearchText = "";
@@ -90,43 +151,7 @@ namespace GenioStudentsApp
             ApplyAllFilters();
         }
 
-        private void LoadAllStudentsFromDatabase()
-        {
-            try
-            {
-                using (var context = new GenioStudentsEntities())
-                {
-                    allStudents = context.Students
-                        .OrderBy(s => s.last_name)
-                        .ThenBy(s => s.first_name)
-                        .ToList();
-                }
-            }
-            catch (Exception ex)
-            {
-                CustomMessageBox.Show("Ошибка загрузки учащихся: " + ex.Message, "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-            }
-        }
-
-        private void LoadSpecializationsFromDatabase()
-        {
-            try
-            {
-                using (var context = new GenioStudentsEntities())
-                {
-                    allSpecializations = context.Specializations
-                        .OrderBy(s => s.spec_name)
-                        .ToList();
-                }
-            }
-            catch (Exception ex)
-            {
-                CustomMessageBox.Show("Ошибка загрузки специальностей: " + ex.Message, "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-            }
-        }
-
+        // Создание чекбоксов для фильтрации по специальностям
         private void CreateSpecializationCheckBoxes()
         {
             SpecializationFilters.Children.Clear();
@@ -152,30 +177,41 @@ namespace GenioStudentsApp
             }
         }
 
+        // Получение ID специальности студента
+        private int GetStudentSpecializationId(Student student)
+        {
+            if (student?.Group == null) return 0;
+            return student.Group.specialization_id;
+        }
+
+        // Применение всех фильтров к списку студентов
         private void ApplyAllFilters()
         {
             try
             {
                 filteredStudents = new List<Student>(allStudents);
 
+                // Фильтр по поисковому запросу
                 if (!string.IsNullOrWhiteSpace(currentSearchText) && currentSearchText != "Поиск...")
                 {
+                    string searchLower = currentSearchText.ToLower();
                     filteredStudents = filteredStudents
-                        .Where(s => s.last_name.ToLower().Contains(currentSearchText.ToLower()) ||
-                            s.first_name.ToLower().Contains(currentSearchText.ToLower()) ||
-                            s.middle_name.ToLower().Contains(currentSearchText.ToLower()) ||
-                            GetGroupName(s).ToLower().Contains(currentSearchText.ToLower()))
+                        .Where(s => s.last_name.ToLower().Contains(searchLower) ||
+                            s.first_name.ToLower().Contains(searchLower) ||
+                            s.middle_name.ToLower().Contains(searchLower) ||
+                            (s.Group?.group_name ?? "").ToLower().Contains(searchLower))
                         .ToList();
                 }
 
-                // ВРЕМЕННО ОТКЛЮЧЕНО: фильтрация по специальностям
-                // if (selectedSpecializationIds.Count > 0)
-                // {
-                //     filteredStudents = filteredStudents
-                //         .Where(s => selectedSpecializationIds.Contains(s.group.specialization_id))
-                //         .ToList();
-                // }
+                // Фильтр по специальностям (через группу студента)
+                if (selectedSpecializationIds.Count > 0 && selectedSpecializationIds.Count < allSpecializations.Count)
+                {
+                    filteredStudents = filteredStudents
+                        .Where(s => s.Group != null && selectedSpecializationIds.Contains(s.Group.specialization_id))
+                        .ToList();
+                }
 
+                // Фильтр по курсам
                 if (selectedCourses.Count > 0 && selectedCourses.Count < 4)
                 {
                     filteredStudents = filteredStudents
@@ -185,6 +221,7 @@ namespace GenioStudentsApp
 
                 UpdateStudentsList();
 
+                // Выбор первого студента из отфильтрованного списка
                 if (filteredStudents.Count > 0)
                 {
                     if (selectedStudentId > 0 && filteredStudents.Any(s => s.student_id == selectedStudentId))
@@ -225,6 +262,7 @@ namespace GenioStudentsApp
             }
         }
 
+        // Обновление списка студентов в UI
         private void UpdateStudentsList()
         {
             StudentsList.Children.Clear();
@@ -234,6 +272,7 @@ namespace GenioStudentsApp
             }
         }
 
+        // Создание карточки студента для отображения в списке
         private void CreateStudentItem(Student student)
         {
             var border = new Border();
@@ -252,7 +291,7 @@ namespace GenioStudentsApp
             border.Cursor = Cursors.Hand;
             border.MouseLeftButtonDown += StudentItem_MouseLeftButtonDown;
 
-            string groupName = GetGroupName(student);
+            string groupName = student.Group?.group_name ?? "Не указана";
 
             var textBlock = new TextBlock
             {
@@ -267,24 +306,29 @@ namespace GenioStudentsApp
             StudentsList.Children.Add(border);
         }
 
-        private string GetGroupName(Student student)
-        {
-            if (groupsDict.TryGetValue(student.group_id, out string groupName))
-                return groupName;
-            return "Не указана";
-        }
-
+        // Загрузка мероприятий студента через хранимую процедуру usp_StudentEvents_GetByStudentId
         private void LoadEventsForStudent(int studentId)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    studentEvents = context.StudentEvents
-                        .Include("Event")
-                        .Where(se => se.student_id == studentId)
-                        .OrderByDescending(se => se.Event.event_date)
-                        .ToList();
+                    var result = context.usp_StudentEvents_GetByStudentId(studentId);
+                    studentEvents = result.Select(r => new StudentEvent
+                    {
+                        participation_id = r.participation_id,
+                        student_id = r.student_id,
+                        event_id = r.event_id,
+                        result = r.result,
+                        Event = new Event
+                        {
+                            event_id = r.event_id,
+                            event_name = r.event_name,
+                            event_date = r.event_date,
+                            event_level = r.event_level,
+                            event_location = r.event_location
+                        }
+                    }).OrderByDescending(se => se.Event.event_date).ToList();
 
                     EventsList.Children.Clear();
                     foreach (var studentEvent in studentEvents)
@@ -315,6 +359,7 @@ namespace GenioStudentsApp
             }
         }
 
+        // Создание карточки мероприятия для отображения в списке
         private void CreateEventCard(StudentEvent studentEvent)
         {
             var border = new Border();
@@ -350,6 +395,7 @@ namespace GenioStudentsApp
             EventsList.Children.Add(border);
         }
 
+        // Выбор студента
         private void SelectStudent(int studentId)
         {
             ResetStudentSelection();
@@ -366,6 +412,7 @@ namespace GenioStudentsApp
             selectedStudentId = studentId;
         }
 
+        // Сброс выделения студентов
         private void ResetStudentSelection()
         {
             foreach (Border border in StudentsList.Children)
@@ -374,14 +421,46 @@ namespace GenioStudentsApp
             }
         }
 
+        // Загрузка информации о выбранном студенте через хранимую процедуру usp_Students_GetByIdWithDetails
         private void LoadSelectedStudentInfo(int studentId)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    selectedStudent = context.Students
-                        .FirstOrDefault(s => s.student_id == studentId);
+                    var result = context.usp_Students_GetByIdWithDetails(studentId).FirstOrDefault();
+                    if (result != null)
+                    {
+                        selectedStudent = new Student
+                        {
+                            student_id = result.student_id,
+                            last_name = result.last_name,
+                            first_name = result.first_name,
+                            middle_name = result.middle_name,
+                            birth_date = result.birth_date,
+                            phone = result.phone,
+                            home_phone = result.home_phone,
+                            admission_date = result.admission_date,
+                            graduation_date = result.graduation_date,
+                            course_number = result.course_number,
+                            group_id = result.group_id,
+                            Group = new Group
+                            {
+                                group_name = result.group_name ?? "Не указана",
+                                specialization_id = result.specialization_id ?? 0
+                            }
+                        };
+
+                        // Сохраняем специальность в словарь
+                        if (result.specialization_id.HasValue && !string.IsNullOrEmpty(result.spec_name))
+                        {
+                            studentSpecializationDict[studentId] = result.spec_name;
+                        }
+                        else
+                        {
+                            studentSpecializationDict[studentId] = "Не указана";
+                        }
+                    }
                 }
             }
             catch (Exception ex)
@@ -391,19 +470,29 @@ namespace GenioStudentsApp
             }
         }
 
+        // Получение названия специальности по ID студента
+        private string GetStudentSpecializationName(int studentId)
+        {
+            if (studentSpecializationDict.TryGetValue(studentId, out string specName))
+                return specName;
+            return "Не указана";
+        }
+
+        // Заполнение формы информацией о студенте
         private void LoadStudentInfoToForm(Student student)
         {
             StudentNameValue.Text = student.last_name + " " + student.first_name + " " + student.middle_name;
             StudentBirthDateValue.Text = student.birth_date.ToString("dd.MM.yyyy");
             StudentCourseValue.Text = student.course_number.ToString();
-            StudentGroupValue.Text = GetGroupName(student);
-            StudentSpecializationValue.Text = "Не указано";
+            StudentGroupValue.Text = student.Group?.group_name ?? "Не указана";
+            StudentSpecializationValue.Text = GetStudentSpecializationName(student.student_id);
             StudentAdmissionDateValue.Text = student.admission_date.ToString("dd.MM.yyyy");
             StudentGraduationDateValue.Text = student.graduation_date?.ToString("dd.MM.yyyy") ?? "Не указано";
             StudentPhoneValue.Text = student.phone ?? "Не указано";
             StudentHomePhoneValue.Text = student.home_phone ?? "Не указано";
         }
 
+        // Обработчик клика по карточке студента
         private void StudentItem_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             var border = sender as Border;
@@ -422,6 +511,7 @@ namespace GenioStudentsApp
             }
         }
 
+        // Отображение информации о студенте в правой панели
         private void ShowStudentInfo()
         {
             if (selectedStudent == null)
@@ -448,6 +538,7 @@ namespace GenioStudentsApp
             LoadStudentInfoToForm(selectedStudent);
         }
 
+        // Кнопка назад из режима просмотра информации о студенте
         private void BackButton_Click(object sender, RoutedEventArgs e)
         {
             RightSectionTitle.Text = "Мероприятия учащегося";
@@ -456,6 +547,7 @@ namespace GenioStudentsApp
             studentInfoVisible = false;
         }
 
+        // Кнопка добавления нового студента
         private void AddButton_Click(object sender, RoutedEventArgs e)
         {
             var mainWindow = Window.GetWindow(this) as MainWindow;
@@ -467,6 +559,7 @@ namespace GenioStudentsApp
             }
         }
 
+        // Кнопка редактирования выбранного студента
         private void EditButton_Click(object sender, RoutedEventArgs e)
         {
             if (selectedStudentId > 0)
@@ -486,6 +579,7 @@ namespace GenioStudentsApp
             }
         }
 
+        // Обработчики поля поиска
         private void SearchTextBox_GotFocus(object sender, RoutedEventArgs e)
         {
             if (SearchTextBox.Text == "Поиск...")
@@ -510,6 +604,7 @@ namespace GenioStudentsApp
             ApplyAllFilters();
         }
 
+        // Обработчик изменения фильтра по специальностям
         private void SpecializationCheckBox_Changed(object sender, RoutedEventArgs e)
         {
             var checkBox = sender as CheckBox;
@@ -524,11 +619,11 @@ namespace GenioStudentsApp
                 {
                     selectedSpecializationIds.Remove(specId);
                 }
-                // ВРЕМЕННО ОТКЛЮЧЕНО: применение фильтра по специальностям
-                // ApplyAllFilters();
+                ApplyAllFilters();
             }
         }
 
+        // Обработчик изменения фильтра по курсам
         private void CourseCheckBox_Changed(object sender, RoutedEventArgs e)
         {
             var checkBox = sender as CheckBox;
@@ -553,6 +648,7 @@ namespace GenioStudentsApp
             }
         }
 
+        // Обработчик кнопки фильтров
         private void FiltersBtn_Click(object sender, RoutedEventArgs e)
         {
             filtersVisible = !filtersVisible;
@@ -579,6 +675,7 @@ namespace GenioStudentsApp
             }
         }
 
+        // Обработчик переключения режимов (Учащиеся/Мероприятия)
         private void ViewMode_Checked(object sender, RoutedEventArgs e)
         {
             var button = sender as RadioButton;
@@ -599,6 +696,7 @@ namespace GenioStudentsApp
             }
         }
 
+        // Кнопка отчета по студенту
         private void ReportBtn_Click(object sender, RoutedEventArgs e)
         {
             var mainWindow = Window.GetWindow(this) as MainWindow;

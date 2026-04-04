@@ -293,10 +293,19 @@
     <Compile Include="usp_StudentEvents_GetByStudentId_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
+    <Compile Include="usp_Students_Filter_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="usp_Students_GetAllWithDetails_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
     <Compile Include="usp_Students_GetAll_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
     <Compile Include="usp_Students_GetByCourse_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="usp_Students_GetByIdWithDetails_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
     <Compile Include="usp_Students_GetById_Result.cs">

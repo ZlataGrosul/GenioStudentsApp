@@ -875,5 +875,36 @@ namespace GenioStudentsApp
     
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Students_Update", student_idParameter, last_nameParameter, first_nameParameter, middle_nameParameter, birth_dateParameter, phoneParameter, home_phoneParameter, admission_dateParameter, graduation_dateParameter, course_numberParameter, group_idParameter);
         }
+    
+        public virtual ObjectResult<usp_Students_Filter_Result> usp_Students_Filter(string specializationIds, string courseNumbers, string searchText)
+        {
+            var specializationIdsParameter = specializationIds != null ?
+                new ObjectParameter("SpecializationIds", specializationIds) :
+                new ObjectParameter("SpecializationIds", typeof(string));
+    
+            var courseNumbersParameter = courseNumbers != null ?
+                new ObjectParameter("CourseNumbers", courseNumbers) :
+                new ObjectParameter("CourseNumbers", typeof(string));
+    
+            var searchTextParameter = searchText != null ?
+                new ObjectParameter("SearchText", searchText) :
+                new ObjectParameter("SearchText", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Students_Filter_Result>("usp_Students_Filter", specializationIdsParameter, courseNumbersParameter, searchTextParameter);
+        }
+    
+        public virtual ObjectResult<usp_Students_GetAllWithDetails_Result> usp_Students_GetAllWithDetails()
+        {
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Students_GetAllWithDetails_Result>("usp_Students_GetAllWithDetails");
+        }
+    
+        public virtual ObjectResult<usp_Students_GetByIdWithDetails_Result> usp_Students_GetByIdWithDetails(Nullable<int> student_id)
+        {
+            var student_idParameter = student_id.HasValue ?
+                new ObjectParameter("student_id", student_id) :
+                new ObjectParameter("student_id", typeof(int));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Students_GetByIdWithDetails_Result>("usp_Students_GetByIdWithDetails", student_idParameter);
+        }
     }
 }
