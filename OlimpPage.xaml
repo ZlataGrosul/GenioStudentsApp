@@ -1,0 +1,222 @@
+﻿<Page x:Class="GenioStudentsApp.OlimpPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      mc:Ignorable="d" 
+      Title="OlimpPage"
+      Background="{StaticResource WindowBackground}">
+
+    <Page.Resources>
+        <Style x:Key="FiltersButtonActiveStyle" TargetType="Button" BasedOn="{StaticResource FiltersButtonStyle}">
+            <Setter Property="Background" Value="{StaticResource AccentColor}"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#FF5045D5"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#FF4035C5"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Page.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ШАПКА -->
+        <Border Grid.Row="0" Grid.ColumnSpan="2" Background="Transparent" Margin="20,10,20,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- ПОЛЕ ПОИСКА -->
+                <Border Grid.Column="0" Background="{StaticResource ReportFrameColor}" CornerRadius="12" Width="318" Height="38" Margin="0,0,15,0">
+                    <Grid>
+                        <TextBox x:Name="SearchTextBox" Style="{StaticResource SearchTextBoxStyle}" Padding="38,0,10,0" VerticalAlignment="Center" Text="Поиск..." GotFocus="SearchTextBox_GotFocus" LostFocus="SearchTextBox_LostFocus"/>
+                        <Image Source="/Images/searchIcon.png" Width="20" Height="20" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0" Stretch="Uniform"/>
+                    </Grid>
+                </Border>
+
+                <!-- КНОПКА ФИЛЬТРОВ -->
+                <Button x:Name="FiltersBtn" Grid.Column="1" Style="{StaticResource FiltersButtonStyle}" Width="56" Height="38" HorizontalAlignment="Left" Click="FiltersBtn_Click">
+                    <Image Source="/Images/filterIcon.png" Width="20" Height="20" Stretch="Uniform"/>
+                </Button>
+
+                <!-- ПЕРЕКЛЮЧАТЕЛЬ УЧАЩИЕСЯ/МЕРОПРИЯТИЯ -->
+                <Border Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="12" Width="251" Height="38" Margin="80,0,15,0" HorizontalAlignment="Left" Cursor="">
+                    <Grid>
+                        <Border x:Name="ModeSelector" Background="{StaticResource AccentColor}" CornerRadius="8" Width="121" Height="28" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="2,0,0,0"/>
+                        <RadioButton x:Name="StudentsModeBtn" Content="Учащиеся" GroupName="ViewMode" IsChecked="True" Style="{StaticResource ModeToggleButtonStyle}" HorizontalAlignment="Left" Width="121" Click="ViewMode_Checked"/>
+                        <RadioButton x:Name="EventsModeBtn" Content="Мероприятия" GroupName="ViewMode" Style="{StaticResource ModeToggleButtonStyle}" HorizontalAlignment="Right" Width="121" Click="ViewMode_Checked"/>
+                    </Grid>
+                </Border>
+
+                <!-- КНОПКА ОТЧЕТ -->
+                <Button x:Name="ReportBtn" Grid.Column="2" Style="{StaticResource ReportButtonStyle}" Width="120" Height="38" HorizontalAlignment="Right" Click="ReportBtn_Click">
+                    <TextBlock Text="Отчет"/>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- МЕСТО ПОД ШАПКОЙ -->
+        <Border Grid.Row="1" Grid.ColumnSpan="2" Height="15" Background="Transparent"/>
+
+        <!-- ЗАГОЛОВКИ РАЗДЕЛОВ -->
+        <TextBlock Grid.Row="2" Grid.Column="0" Text="Мероприятия" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="30,0,20,10" HorizontalAlignment="Left"/>
+
+        <TextBlock x:Name="RightSectionTitle" Grid.Row="2" Grid.Column="1" Text="Учащиеся" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="20,0,20,10" HorizontalAlignment="Left"/>
+
+        <!-- РАЗДЕЛ МЕРОПРИЯТИЙ -->
+        <Border Grid.Row="3" Grid.Column="0" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Margin="20,0,10,15" x:Name="EventsSection" Style="{StaticResource HoverFrameStyle}">
+            <ScrollViewer Style="{StaticResource CustomScrollViewerStyle}" Padding="15">
+                <StackPanel x:Name="EventsList"/>
+            </ScrollViewer>
+        </Border>
+
+        <!-- РАЗДЕЛ УЧАЩИХСЯ -->
+        <Border x:Name="StudentsSection" Grid.Row="3" Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Margin="10,0,20,15" Style="{StaticResource HoverFrameStyle}">
+            <ScrollViewer Style="{StaticResource CustomScrollViewerStyle}" Padding="15">
+                <StackPanel x:Name="StudentsList" Cursor=""/>
+            </ScrollViewer>
+        </Border>
+
+        <!-- ПАНЕЛЬ ФИЛЬТРОВ -->
+        <Border x:Name="FiltersPanel" Grid.Row="3" Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="10" Margin="10,0,20,15" Height="205" VerticalAlignment="Bottom" Visibility="Collapsed" Style="{StaticResource HoverFrameStyle}">
+            <StackPanel Margin="15">
+                <Grid Margin="0,0,0,15">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal">
+                        <Image Source="/Images/filterIcon.png" Width="20" Height="20" Stretch="Uniform" Margin="0,0,10,0"/>
+                        <TextBlock Text="Фильтры" Foreground="{StaticResource LightTextColor}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <Button x:Name="ResetFiltersButton" Grid.Column="2" Style="{StaticResource ClearFilterButtonStyle}" Width="38" Height="38" HorizontalAlignment="Right" Click="ResetFiltersButton_Click" ToolTip="Сбросить фильтры">
+                        <Image Source="/Images/cleanicon.png" Width="20" Height="20" Stretch="Uniform"/>
+                    </Button>
+                </Grid>
+
+                <ComboBox x:Name="FiltersComboBox" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}" Height="40" FontSize="13" Margin="0,0,0,15"/>
+
+                <Grid Margin="0,0,0,15">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Text="Период" Grid.Column="0" FontSize="13" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+
+                    <Border x:Name="FilterDateFromBorder" Grid.Column="1" Background="{StaticResource WindowBackground}" CornerRadius="8" Height="40" Margin="0,0,15,0">
+                        <Grid>
+                            <TextBox x:Name="FilterDateFromText" Background="Transparent" Foreground="{StaticResource LightTextColor}" BorderThickness="0" Padding="12,0,35,0" VerticalAlignment="Center" FontSize="13" IsReadOnly="True"/>
+                            <Button x:Name="FilterDateFromButton" Style="{StaticResource DatePickerButtonStyle}" HorizontalAlignment="Right" Width="35" Height="40" Click="FilterDateFromButton_Click">
+                                <Image Source="{StaticResource DatePickerIcon}" Width="18" Height="18" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="По" Grid.Column="2" FontSize="13" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center" Margin="15,0,8,0"/>
+
+                    <Border x:Name="FilterDateToBorder" Grid.Column="3" Background="{StaticResource WindowBackground}" CornerRadius="8" Height="40">
+                        <Grid>
+                            <TextBox x:Name="FilterDateToText" Background="Transparent" Foreground="{StaticResource LightTextColor}" BorderThickness="0" Padding="12,0,35,0" VerticalAlignment="Center" FontSize="13" IsReadOnly="True"/>
+                            <Button x:Name="FilterDateToButton" Style="{StaticResource DatePickerButtonStyle}" HorizontalAlignment="Right" Width="35" Height="40" Click="FilterDateToButton_Click">
+                                <Image Source="{StaticResource DatePickerIcon}" Width="18" Height="18" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- РАЗДЕЛ ИНФОРМАЦИИ О МЕРОПРИЯТИИ -->
+        <Border x:Name="EventInfoSection" Grid.Row="3" Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Margin="10,0,20,15" Visibility="Collapsed" Style="{StaticResource HoverFrameStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <ScrollViewer Grid.Row="1" Style="{StaticResource CustomScrollViewerStyle}" Padding="15,0,15,15">
+                    <Grid x:Name="EventInfoGrid" Grid.IsSharedSizeScope="True">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="150"/>
+                            <ColumnDefinition Width="15"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Дата:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Top" Margin="10,20,0,15"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Название:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Уровень:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Вид:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Результат:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Номинации:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="6" Grid.Column="0" Text="Место проведения:" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,0,0"/>
+
+                        <TextBlock x:Name="EventDateValue" Grid.Row="0" Grid.Column="2" FontSize="14" Foreground="#FFCCCCCC" VerticalAlignment="Top" Margin="0,20,10,15"/>
+                        <TextBlock x:Name="EventNameValue" Grid.Row="1" Grid.Column="2" FontSize="14" Foreground="#FFCCCCCC" VerticalAlignment="Top" Margin="0,0,10,15" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="EventLevelValue" Grid.Row="2" Grid.Column="2" FontSize="14" Foreground="#FFCCCCCC" VerticalAlignment="Top" Margin="0,0,10,15"/>
+                        <TextBlock x:Name="EventTypeValue" Grid.Row="3" Grid.Column="2" FontSize="14" Foreground="#FFCCCCCC" VerticalAlignment="Top" Margin="0,0,10,15"/>
+                        <TextBlock x:Name="EventResultValue" Grid.Row="4" Grid.Column="2" FontSize="14" Foreground="#FFCCCCCC" VerticalAlignment="Top" Margin="0,0,10,15" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="EventNominationsValue" Grid.Row="5" Grid.Column="2" FontSize="14" Foreground="#FFCCCCCC" VerticalAlignment="Top" Margin="0,0,10,15" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="EventLocationValue" Grid.Row="6" Grid.Column="2" FontSize="14" Foreground="#FFCCCCCC" VerticalAlignment="Top" Margin="0,0,10,0" TextWrapping="Wrap"/>
+                    </Grid>
+                </ScrollViewer>
+
+                <Button Grid.Row="2" Style="{StaticResource CircleButtonStyle}" Width="40" Height="40" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,15,15" Click="BackButton_Click">
+                    <Image Source="/Images/backIcon.png" Width="24" Height="24" Stretch="Uniform"/>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- ПОДВАЛ С КНОПКАМИ -->
+        <Border Grid.Row="4" Grid.Column="0" Background="Transparent" Margin="20,0,20,20" Height="60">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <Button Style="{StaticResource PurpleCircleButtonStyle}" Width="35" Height="35" Margin="0,0,10,0" Click="AddButton_Click">
+                    <Image Source="/Images/addIcon.png" Width="24" Height="24" Stretch="Uniform"/>
+                </Button>
+                <Button Style="{StaticResource PurpleCircleButtonStyle}" Width="35" Height="35" Click="EditButton_Click">
+                    <Image Source="/Images/editIcon.png" Width="17" Height="17" Stretch="Uniform"/>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!-- КАЛЕНДАРЬ -->
+        <Popup x:Name="DatePickerPopup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Slide" VerticalOffset="5">
+            <Border Background="{StaticResource CalendarBackground}" BorderBrush="{StaticResource AccentColor}" BorderThickness="2" CornerRadius="8" Padding="8">
+                <Calendar x:Name="DatePickerCalendar" Style="{StaticResource CustomCalendarStyle}" SelectionMode="SingleDate" SelectedDatesChanged="DatePickerCalendar_SelectedDatesChanged"/>
+            </Border>
+        </Popup>
+    </Grid>
+</Page>

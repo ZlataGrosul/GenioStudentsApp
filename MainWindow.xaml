@@ -3,10 +3,180 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:GenioStudentsApp"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="GenioStudents"
+        Width="1280"
+        Height="768"
+        MinWidth="1280"
+        MinHeight="768"
+        WindowState="Maximized"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource WindowBackground}"
+        Icon="Images/app_icon.png">
+
     <Grid>
-        
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="MenuColumn" Width="199"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="15"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ЛЕВОЕ МЕНЮ: ЛОГОТИП -->
+        <Border Grid.Row="0"
+                Grid.Column="0"
+                CornerRadius="25"
+                Background="{StaticResource MenuBackgroundColor}"
+                Margin="15,15,0,0"
+                Height="121">
+            <Border Width="169"
+                    Height="61"
+                    Margin="30,30,30,30"
+                    Background="Transparent">
+                <Image x:Name="LogoImage"
+                       Source="/Images/logoGenio.png"
+                       Stretch="Uniform"
+                       HorizontalAlignment="Left"
+                       VerticalAlignment="Center"
+                       Height="50"/>
+            </Border>
+        </Border>
+
+        <!-- РАЗДЕЛИТЕЛЬ -->
+        <Border Grid.Row="1"
+                Grid.Column="0"
+                Background="Transparent"/>
+
+        <!-- ЛЕВОЕ МЕНЮ: НАВИГАЦИЯ -->
+        <Border Grid.Row="2"
+                Grid.Column="0"
+                CornerRadius="25"
+                Background="{StaticResource MenuBackgroundColor}"
+                Margin="15,0,0,15"
+                VerticalAlignment="Stretch">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- ПУНКТЫ МЕНЮ -->
+                <ScrollViewer Grid.Row="0"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="0,15,0,15">
+                    <StackPanel Margin="15,0,15,0"
+                                x:Name="MenuStackPanel">
+
+                        <!-- Аналитика -->
+                        <RadioButton x:Name="AnalyticsBtn"
+                                     Content="Аналитика"
+                                     Style="{StaticResource MenuButtonStyle}"
+                                     GroupName="MenuGroup"
+                                     IsChecked="True"
+                                     Tag="{StaticResource AnalyticsIcon}"
+                                     Margin="0,0,0,5"/>
+
+                        <!-- Отчеты -->
+                        <RadioButton x:Name="ReportsBtn"
+                                     Content="Отчеты"
+                                     Style="{StaticResource MenuButtonStyle}"
+                                     GroupName="MenuGroup"
+                                     Tag="{StaticResource ReportsIcon}"
+                                     Margin="0,0,0,5"/>
+
+                        <!-- Олимпиады -->
+                        <RadioButton x:Name="OlympiadsBtn"
+                                     Content="Олимпиады"
+                                     Style="{StaticResource MenuButtonStyle}"
+                                     GroupName="MenuGroup"
+                                     Tag="{StaticResource OlympiadsIcon}"
+                                     Margin="0,0,0,5"/>
+
+                        <!-- Доска почета -->
+                        <RadioButton x:Name="HonorBoardBtn"
+                                     Content="Доска почета"
+                                     Style="{StaticResource MenuButtonStyle}"
+                                     GroupName="MenuGroup"
+                                     Tag="{StaticResource HonorBoardIcon}"
+                                     Margin="0,0,0,5"/>
+
+                        <!-- Воспитательные работы -->
+                        <RadioButton x:Name="EducationalEventsBtn"
+                                     Content="Воспит. работы"
+                                     Style="{StaticResource MenuButtonStyle}"
+                                     GroupName="MenuGroup"
+                                     Tag="{StaticResource OlympiadsIcon}"
+                                     Margin="0,0,0,5"/>
+
+                        <!-- Настройки -->
+                        <RadioButton x:Name="SettingsBtn"
+                                     Content="Настройки"
+                                     Style="{StaticResource MenuButtonStyle}"
+                                     GroupName="MenuGroup"
+                                     Tag="{StaticResource SettingsIcon}"
+                                     Margin="0,0,0,5"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- КНОПКИ: СПРАВКА И СВЕРНУТЬ/РАЗВЕРНУТЬ -->
+                <Border Grid.Row="1"
+                        Margin="0,0,0,15">
+                    <Grid HorizontalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="15"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Кнопка справки -->
+                        <Button x:Name="HelpBtn"
+                                Grid.Column="0"
+                                Style="{StaticResource CircleButtonStyle}"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Width="36"
+                                Height="36"
+                                Click="HelpButton_Click"
+                                ToolTip="Справочная система">
+                            <Image Source="/Images/iconsMenu/help_icon.png"
+                                   Width="20"
+                                   Height="20"
+                                   Stretch="Uniform"/>
+                        </Button>
+
+                        <!-- Кнопка свернуть/развернуть меню -->
+                        <Button x:Name="CollapseBtn"
+                                Grid.Column="2"
+                                Style="{StaticResource CircleButtonStyle}"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Width="36"
+                                Height="36"
+                                Click="CollapseBtn_Click"
+                                ToolTip="Свернуть меню">
+                            <Image x:Name="CollapseIcon"
+                                   Source="/Images/iconsMenu/collapse.png"
+                                   Width="20"
+                                   Height="20"
+                                   Stretch="Uniform"/>
+                        </Button>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ОСНОВНОЙ КОНТЕНТ: FRAME ДЛЯ НАВИГАЦИИ -->
+        <Frame x:Name="MainFrame"
+               Grid.Row="0"
+               Grid.RowSpan="3"
+               Grid.Column="1"
+               Margin="15,15,15,15"
+               Background="{StaticResource WindowBackground}"
+               NavigationUIVisibility="Hidden"
+               BorderThickness="0"/>
     </Grid>
 </Window>

@@ -129,6 +129,30 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </ApplicationDefinition>
+    <Compile Include="AddEditEducationalEventPage.xaml.cs">
+      <DependentUpon>AddEditEducationalEventPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="AddEditGroupPage.xaml.cs">
+      <DependentUpon>AddEditGroupPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="AddEditOlimpPage.xaml.cs">
+      <DependentUpon>AddEditOlimpPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="AddEditStudPage.xaml.cs">
+      <DependentUpon>AddEditStudPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="AddHonorPage.xaml.cs">
+      <DependentUpon>AddHonorPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="AnalyticsPage.xaml.cs">
+      <DependentUpon>AnalyticsPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="CustomMessageBox.xaml.cs">
+      <DependentUpon>CustomMessageBox.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="EducationalEventsPage.xaml.cs">
+      <DependentUpon>EducationalEventsPage.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Employee.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
@@ -155,6 +179,18 @@
     <Compile Include="HonorBoard.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
+    <Compile Include="HonorBoardPage.xaml.cs">
+      <DependentUpon>HonorBoardPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="OlimpPage.xaml.cs">
+      <DependentUpon>OlimpPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="ReportsPage.xaml.cs">
+      <DependentUpon>ReportsPage.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="SettingsPage.xaml.cs">
+      <DependentUpon>SettingsPage.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Specialization.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
@@ -169,6 +205,9 @@
     </Compile>
     <Compile Include="StudentEvent.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="StudentsPage.xaml.cs">
+      <DependentUpon>StudentsPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="sysdiagram.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
@@ -263,6 +302,42 @@
     <Compile Include="usp_Students_GetById_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
+    <Page Include="AddEditEducationalEventPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="AddEditGroupPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="AddEditOlimpPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="AddEditStudPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="AddHonorPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="AnalyticsPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="CustomMessageBox.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="EducationalEventsPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="HonorBoardPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="MainWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -285,6 +360,22 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
+    <Page Include="OlimpPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="ReportsPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="SettingsPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="StudentsPage.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs">
@@ -331,9 +422,34 @@
       <DependentUpon>GenioStudentModel.edmx</DependentUpon>
       <LastGenOutput>GenioStudentModel.cs</LastGenOutput>
     </Content>
+    <Resource Include="images\logoGenioShort.png" />
+    <Resource Include="images\iconsMenu\collapse.png" />
+    <Resource Include="images\addIcon.png" />
+    <Resource Include="images\app_icon.png" />
+    <Resource Include="images\backIcon.png" />
+    <Resource Include="images\cleanicon.png" />
+    <Resource Include="images\datePicker_icon.png" />
+    <Resource Include="images\editIcon.png" />
+    <Resource Include="images\filterIcon.png" />
+    <Resource Include="images\iconRemove.png" />
+    <Resource Include="images\iconsMenu\analytics_icon.png" />
+    <Resource Include="images\iconsMenu\help_icon.png" />
+    <Resource Include="images\iconsMenu\honorboard_icon.png" />
+    <Resource Include="images\iconsMenu\olympiads_icon.png" />
+    <Resource Include="images\iconsMenu\reports_icon.png" />
+    <Resource Include="images\iconsMenu\settings_icon.png" />
+    <Resource Include="images\infoIcon.png" />
+    <Resource Include="images\logoGenio.png" />
+    <Resource Include="images\questionIcon.png" />
+    <Resource Include="images\saveIcon.png" />
+    <Resource Include="images\searchIcon.png" />
+    <Resource Include="images\wordIcon.png" />
   </ItemGroup>
   <ItemGroup>
     <Service Include="{508349B6-6B84-4DF5-91F0-309BEEBAD82D}" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="help\" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">

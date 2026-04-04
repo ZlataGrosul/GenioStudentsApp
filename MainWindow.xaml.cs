@@ -1,28 +1,328 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace GenioStudentsApp
 {
-    /// <summary>
-    /// Логика взаимодействия для MainWindow.xaml
-    /// </summary>
     public partial class MainWindow : Window
     {
+        private bool isMenuCollapsed = false;
+        private readonly double expandedWidth = 199;
+        private readonly double collapsedWidth = 100;
+
         public MainWindow()
         {
             InitializeComponent();
+            Loaded += MainWindow_Loaded;
+        }
+
+        private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+        {
+            SubscribeMenuEvents();
+            LoadPage("Analytics");
+        }
+
+        private void SubscribeMenuEvents()
+        {
+            AnalyticsBtn.Checked += MenuButton_Checked;
+            ReportsBtn.Checked += MenuButton_Checked;
+            OlympiadsBtn.Checked += MenuButton_Checked;
+            HonorBoardBtn.Checked += MenuButton_Checked;
+            EducationalEventsBtn.Checked += MenuButton_Checked;
+            SettingsBtn.Checked += MenuButton_Checked;
+        }
+
+        private void UnsubscribeMenuEvents()
+        {
+            AnalyticsBtn.Checked -= MenuButton_Checked;
+            ReportsBtn.Checked -= MenuButton_Checked;
+            OlympiadsBtn.Checked -= MenuButton_Checked;
+            HonorBoardBtn.Checked -= MenuButton_Checked;
+            EducationalEventsBtn.Checked -= MenuButton_Checked;
+            SettingsBtn.Checked -= MenuButton_Checked;
+        }
+
+        private void MenuButton_Checked(object sender, RoutedEventArgs e)
+        {
+            RadioButton button = sender as RadioButton;
+            if (button == null) return;
+            if (!button.IsChecked.HasValue) return;
+            if (!button.IsChecked.Value) return;
+
+            if (button.Name == "AnalyticsBtn")
+            {
+                LoadPage("Analytics");
+            }
+            else if (button.Name == "ReportsBtn")
+            {
+                LoadPage("Reports");
+            }
+            else if (button.Name == "OlympiadsBtn")
+            {
+                LoadPage("Olympiads");
+            }
+            else if (button.Name == "HonorBoardBtn")
+            {
+                LoadPage("HonorBoard");
+            }
+            else if (button.Name == "EducationalEventsBtn")
+            {
+                LoadPage("EducationalEvents");
+            }
+            else if (button.Name == "SettingsBtn")
+            {
+                LoadPage("Settings");
+            }
+        }
+
+        private void CollapseBtn_Click(object sender, RoutedEventArgs e)
+        {
+            ToggleMenuCollapse();
+        }
+
+        private void ToggleMenuCollapse()
+        {
+            isMenuCollapsed = !isMenuCollapsed;
+
+            // Изменяем ширину колонки меню
+            MenuColumn.Width = new GridLength(isMenuCollapsed ? collapsedWidth : expandedWidth);
+
+            // Меняем логотип
+            if (LogoImage != null)
+            {
+                if (isMenuCollapsed)
+                {
+                    LogoImage.Source = new BitmapImage(new Uri("/Images/logoGenioShort.png", UriKind.Relative));
+                    LogoImage.HorizontalAlignment = HorizontalAlignment.Center;
+                    LogoImage.Width = 40;
+                    LogoImage.Height = 40;
+                }
+                else
+                {
+                    LogoImage.Source = new BitmapImage(new Uri("/Images/logoGenio.png", UriKind.Relative));
+                    LogoImage.HorizontalAlignment = HorizontalAlignment.Left;
+                    LogoImage.Width = double.NaN;
+                    LogoImage.Height = 50;
+                }
+            }
+
+            // Обновляем все пункты меню
+            foreach (object child in MenuStackPanel.Children)
+            {
+                RadioButton rb = child as RadioButton;
+                if (rb != null)
+                {
+                    if (isMenuCollapsed)
+                    {
+                        // При свернутом меню - только иконки, текст пустой
+                        rb.Content = "";
+                        rb.ToolTip = GetButtonToolTip(rb.Name);
+                        rb.HorizontalContentAlignment = HorizontalAlignment.Center;
+                        rb.Padding = new Thickness(0);
+                    }
+                    else
+                    {
+                        // При развернутом - показываем текст
+                        rb.Content = GetButtonContent(rb.Name);
+                        rb.ToolTip = null;
+                        rb.HorizontalContentAlignment = HorizontalAlignment.Left;
+                    }
+                }
+            }
+
+            // Меняем иконку свертывания/развертывания
+            if (CollapseIcon != null)
+            {
+                CollapseIcon.RenderTransformOrigin = new Point(0.5, 0.5);
+                CollapseIcon.RenderTransform = new ScaleTransform
+                {
+                    ScaleX = isMenuCollapsed ? -1 : 1
+                };
+
+                // Меняем подсказку
+                if (isMenuCollapsed)
+                {
+                    CollapseBtn.ToolTip = "Развернуть меню";
+                }
+                else
+                {
+                    CollapseBtn.ToolTip = "Свернуть меню";
+                }
+            }
+        }
+
+        private string GetButtonContent(string btnName)
+        {
+            if (btnName == "AnalyticsBtn") return "Аналитика";
+            if (btnName == "ReportsBtn") return "Отчеты";
+            if (btnName == "OlympiadsBtn") return "Олимпиады";
+            if (btnName == "HonorBoardBtn") return "Доска почета";
+            if (btnName == "EducationalEventsBtn") return "Воспит. работы";
+            if (btnName == "SettingsBtn") return "Настройки";
+            return "";
+        }
+
+        private string GetButtonToolTip(string btnName)
+        {
+            if (btnName == "AnalyticsBtn") return "Аналитика";
+            if (btnName == "ReportsBtn") return "Отчеты";
+            if (btnName == "OlympiadsBtn") return "Олимпиады и конкурсы";
+            if (btnName == "HonorBoardBtn") return "Доска почета";
+            if (btnName == "EducationalEventsBtn") return "Воспитательные мероприятия";
+            if (btnName == "SettingsBtn") return "Настройки";
+            return "";
+        }
+
+        public void LoadPage(string pageName)
+        {
+            UnsubscribeMenuEvents();
+
+            try
+            {
+                // Блокируем меню при открытии страниц редактирования
+                if (pageName == "AddEditOlimp" || pageName == "AddEditStud" || pageName == "AddEditStudEdit" ||
+                    pageName == "AddEditEvent" || pageName == "AddEditEducationalEvent")
+                {
+                    LockMenu(true);
+                }
+                else
+                {
+                    LockMenu(false);
+                }
+
+                // Сбрасываем выделение со всех кнопок
+                AnalyticsBtn.IsChecked = false;
+                ReportsBtn.IsChecked = false;
+                OlympiadsBtn.IsChecked = false;
+                HonorBoardBtn.IsChecked = false;
+                EducationalEventsBtn.IsChecked = false;
+                SettingsBtn.IsChecked = false;
+
+                // Выделяем нужную кнопку
+                if (pageName == "Analytics") AnalyticsBtn.IsChecked = true;
+                else if (pageName == "Reports") ReportsBtn.IsChecked = true;
+                else if (pageName == "Olympiads" || pageName == "Students") OlympiadsBtn.IsChecked = true;
+                else if (pageName == "HonorBoard") HonorBoardBtn.IsChecked = true;
+                else if (pageName == "EducationalEvents") EducationalEventsBtn.IsChecked = true;
+                else if (pageName == "Settings") SettingsBtn.IsChecked = true;
+            }
+            finally
+            {
+                SubscribeMenuEvents();
+            }
+
+            // Навигация по страницам
+            if (pageName == "Analytics")
+            {
+                try
+                {
+                    MainFrame.Navigate(new AnalyticsPage());
+                }
+                catch (Exception ex1)
+                {
+                    CustomMessageBox.Show("Ошибка загрузки страницы Аналитика: " + ex1.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                }
+            }
+            else if (pageName == "Reports")
+            {
+                MainFrame.Navigate(new ReportsPage());
+            }
+            else if (pageName == "Olympiads")
+            {
+                MainFrame.Navigate(new OlimpPage());
+            }
+            else if (pageName == "Students")
+            {
+                MainFrame.Navigate(new StudentsPage());
+            }
+            else if (pageName == "HonorBoard")
+            {
+                try
+                {
+                    MainFrame.Navigate(new HonorBoardPage());
+                }
+                catch (Exception ex2)
+                {
+                    CustomMessageBox.Show("Ошибка загрузки страницы Доска почета: " + ex2.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                }
+            }
+            else if (pageName == "EducationalEvents")
+            {
+                try
+                {
+                    MainFrame.Navigate(new EducationalEventsPage());
+                }
+                catch (Exception ex3)
+                {
+                    CustomMessageBox.Show("Ошибка загрузки страницы Воспитательные работы: " + ex3.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                }
+            }
+            else if (pageName == "Settings")
+            {
+                try
+                {
+                    MainFrame.Navigate(new SettingsPage());
+                }
+                catch (Exception ex4)
+                {
+                    CustomMessageBox.Show("Ошибка загрузки страницы Настройки: " + ex4.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                }
+            }
+            else if (pageName == "AddEditOlimp" || pageName == "AddEditEvent")
+            {
+                MainFrame.Navigate(new AddEditOlimpPage());
+            }
+            else if (pageName == "AddEditEducationalEvent")
+            {
+                MainFrame.Navigate(new AddEditEducationalEventPage());
+            }
+        }
+
+        public void LockMenu(bool isLocked)
+        {
+            AnalyticsBtn.IsEnabled = !isLocked;
+            ReportsBtn.IsEnabled = !isLocked;
+            OlympiadsBtn.IsEnabled = !isLocked;
+            HonorBoardBtn.IsEnabled = !isLocked;
+            EducationalEventsBtn.IsEnabled = !isLocked;
+            SettingsBtn.IsEnabled = !isLocked;
+            HelpBtn.IsEnabled = !isLocked;
+            CollapseBtn.IsEnabled = !isLocked;
+        }
+
+        private void HelpButton_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                string helpPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "help", "help.chm");
+
+                if (File.Exists(helpPath))
+                {
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = helpPath,
+                        UseShellExecute = true
+                    });
+                }
+                else
+                {
+                    CustomMessageBox.Show("Файл справки не найден.",
+                        "Справка", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка открытия справки: " + ex.Message,
+                    "Ошибка", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
         }
     }
 }
