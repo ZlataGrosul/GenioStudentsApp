@@ -452,11 +452,13 @@ namespace GenioStudentsApp
         private void ReportBtn_Click(object sender, RoutedEventArgs e)
         {
             var mainWindow = Window.GetWindow(this) as MainWindow;
-            if (mainWindow != null)
+            if (mainWindow?.MainFrame != null)
             {
-                var page = new ReportsPage("Olympiad");
-                mainWindow.MainFrame.Navigate(page);
-                mainWindow.LoadPage("Reports");
+                // Передаем тип отчета "Olympiad"
+                mainWindow.MainFrame.Navigate(new ReportsPage("Olympiad"));
+
+                // Обновляем активную кнопку меню
+                mainWindow.UpdateActiveMenuButton("Reports");
             }
         }
 

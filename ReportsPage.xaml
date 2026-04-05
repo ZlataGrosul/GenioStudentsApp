@@ -49,6 +49,7 @@
         <!-- ПАРАМЕТРЫ -->
         <ScrollViewer Grid.Row="1" Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="20,0,10,15">
             <StackPanel>
+
                 <!-- ТИП ОТЧЕТА -->
                 <Border Background="{StaticResource ReportFrameColor}" CornerRadius="8" Padding="18" Margin="0,0,0,12" Style="{StaticResource HoverFrameStyle}">
                     <Grid>
@@ -185,10 +186,12 @@
             </Grid>
         </Border>
 
+        <!-- КАЛЕНДАРЬ ДЛЯ ДАТЫ -->
         <Popup x:Name="DatePickerPopup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Slide" VerticalOffset="5">
             <Border Background="{StaticResource CalendarBackground}" BorderBrush="{StaticResource AccentColor}" BorderThickness="2" CornerRadius="8" Padding="8">
                 <Calendar x:Name="DatePickerCalendar" Style="{StaticResource CustomCalendarStyle}" SelectionMode="SingleDate"/>
             </Border>
         </Popup>
+
     </Grid>
 </Page>

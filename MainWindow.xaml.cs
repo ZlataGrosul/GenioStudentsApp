@@ -93,28 +93,203 @@ namespace GenioStudentsApp
 
             if (button.Name == "AnalyticsBtn")
             {
-                LoadPage("Analytics");
+                NavigateToPage("Analytics");
             }
             else if (button.Name == "ReportsBtn")
             {
-                LoadPage("Reports");
+                NavigateToPage("Reports");
             }
             else if (button.Name == "OlympiadsBtn")
             {
-                LoadPage("Olympiads");
+                NavigateToPage("Olympiads");
             }
             else if (button.Name == "HonorBoardBtn")
             {
-                LoadPage("HonorBoard");
+                NavigateToPage("HonorBoard");
             }
             else if (button.Name == "EducationalEventsBtn")
             {
-                LoadPage("EducationalEvents");
+                NavigateToPage("EducationalEvents");
             }
             else if (button.Name == "SettingsBtn")
             {
-                LoadPage("Settings");
+                NavigateToPage("Settings");
             }
+        }
+
+        // Новый метод для навигации без сброса состояния кнопок
+        private void NavigateToPage(string pageName)
+        {
+            UnsubscribeMenuEvents();
+
+            try
+            {
+                if (pageName == "AddEditOlimp" || pageName == "AddEditStud" || pageName == "AddEditStudEdit" ||
+                    pageName == "AddEditEvent" || pageName == "AddEditEducationalEvent")
+                {
+                    LockMenu(true);
+                }
+                else
+                {
+                    LockMenu(false);
+                }
+
+                // Обновляем состояние кнопок
+                AnalyticsBtn.IsChecked = (pageName == "Analytics");
+                ReportsBtn.IsChecked = (pageName == "Reports");
+                OlympiadsBtn.IsChecked = (pageName == "Olympiads" || pageName == "Students");
+                HonorBoardBtn.IsChecked = (pageName == "HonorBoard");
+                EducationalEventsBtn.IsChecked = (pageName == "EducationalEvents");
+                SettingsBtn.IsChecked = (pageName == "Settings");
+            }
+            finally
+            {
+                SubscribeMenuEvents();
+            }
+
+            // Навигация без вызова LoadPage для Reports
+            if (pageName == "Analytics")
+            {
+                try
+                {
+                    MainFrame.Navigate(new AnalyticsPage());
+                }
+                catch (Exception ex1)
+                {
+                    CustomMessageBox.Show("Ошибка загрузки страницы Аналитика: " + ex1.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                }
+            }
+            else if (pageName == "Reports")
+            {
+                // Не создаем новую страницу, если она уже открыта с правильным типом
+                if (!(MainFrame.Content is ReportsPage))
+                {
+                    MainFrame.Navigate(new ReportsPage("Olympiad"));
+                }
+            }
+            else if (pageName == "Olympiads")
+            {
+                MainFrame.Navigate(new OlimpPage());
+            }
+            else if (pageName == "Students")
+            {
+                MainFrame.Navigate(new StudentsPage());
+            }
+            else if (pageName == "HonorBoard")
+            {
+                try
+                {
+                    MainFrame.Navigate(new HonorBoardPage());
+                }
+                catch (Exception ex2)
+                {
+                    CustomMessageBox.Show("Ошибка загрузки страницы Доска почета: " + ex2.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                }
+            }
+            else if (pageName == "EducationalEvents")
+            {
+                try
+                {
+                    MainFrame.Navigate(new EducationalEventsPage());
+                }
+                catch (Exception ex3)
+                {
+                    CustomMessageBox.Show("Ошибка загрузки страницы Воспитательные работы: " + ex3.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                }
+            }
+            else if (pageName == "Settings")
+            {
+                try
+                {
+                    MainFrame.Navigate(new SettingsPage());
+                }
+                catch (Exception ex4)
+                {
+                    CustomMessageBox.Show("Ошибка загрузки страницы Настройки: " + ex4.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                }
+            }
+            else if (pageName == "AddEditOlimp" || pageName == "AddEditEvent")
+            {
+                MainFrame.Navigate(new AddEditOlimpPage());
+            }
+            else if (pageName == "AddEditEducationalEvent")
+            {
+                MainFrame.Navigate(new AddEditEducationalEventPage());
+            }
+        }
+
+        public void LoadPage(string pageName)
+        {
+            NavigateToPage(pageName);
+        }
+
+        // Метод для обновления активной кнопки меню без навигации
+        public void UpdateActiveMenuButton(string pageName)
+        {
+            UnsubscribeMenuEvents();
+
+            try
+            {
+                AnalyticsBtn.IsChecked = (pageName == "Analytics");
+                ReportsBtn.IsChecked = (pageName == "Reports");
+                OlympiadsBtn.IsChecked = (pageName == "Olympiads" || pageName == "Students");
+                HonorBoardBtn.IsChecked = (pageName == "HonorBoard");
+                EducationalEventsBtn.IsChecked = (pageName == "EducationalEvents");
+                SettingsBtn.IsChecked = (pageName == "Settings");
+            }
+            finally
+            {
+                SubscribeMenuEvents();
+            }
+        }
+
+        public void LockMenu(bool isLocked)
+        {
+            AnalyticsBtn.IsEnabled = !isLocked;
+            ReportsBtn.IsEnabled = !isLocked;
+            OlympiadsBtn.IsEnabled = !isLocked;
+            HonorBoardBtn.IsEnabled = !isLocked;
+            EducationalEventsBtn.IsEnabled = !isLocked;
+            SettingsBtn.IsEnabled = !isLocked;
+            HelpBtn.IsEnabled = !isLocked;
+            CollapseBtn.IsEnabled = !isLocked;
+            ThemeToggleBtn.IsEnabled = !isLocked;
+        }
+
+        private void HelpButton_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                string helpPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "help", "help.chm");
+
+                if (File.Exists(helpPath))
+                {
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = helpPath,
+                        UseShellExecute = true
+                    });
+                }
+                else
+                {
+                    CustomMessageBox.Show("Файл справки не найден.",
+                        "Справка", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка открытия справки: " + ex.Message,
+                    "Ошибка", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void ThemeToggleBtn_Click(object sender, RoutedEventArgs e)
+        {
+            ThemeManager.Instance.IsDarkTheme = !ThemeManager.Instance.IsDarkTheme;
         }
 
         private void CollapseBtn_Click(object sender, RoutedEventArgs e)
@@ -277,156 +452,6 @@ namespace GenioStudentsApp
             if (btnName == "EducationalEventsBtn") return "Воспитательные мероприятия";
             if (btnName == "SettingsBtn") return "Настройки";
             return "";
-        }
-
-        public void LoadPage(string pageName)
-        {
-            UnsubscribeMenuEvents();
-
-            try
-            {
-                if (pageName == "AddEditOlimp" || pageName == "AddEditStud" || pageName == "AddEditStudEdit" ||
-                    pageName == "AddEditEvent" || pageName == "AddEditEducationalEvent")
-                {
-                    LockMenu(true);
-                }
-                else
-                {
-                    LockMenu(false);
-                }
-
-                AnalyticsBtn.IsChecked = false;
-                ReportsBtn.IsChecked = false;
-                OlympiadsBtn.IsChecked = false;
-                HonorBoardBtn.IsChecked = false;
-                EducationalEventsBtn.IsChecked = false;
-                SettingsBtn.IsChecked = false;
-
-                if (pageName == "Analytics") AnalyticsBtn.IsChecked = true;
-                else if (pageName == "Reports") ReportsBtn.IsChecked = true;
-                else if (pageName == "Olympiads" || pageName == "Students") OlympiadsBtn.IsChecked = true;
-                else if (pageName == "HonorBoard") HonorBoardBtn.IsChecked = true;
-                else if (pageName == "EducationalEvents") EducationalEventsBtn.IsChecked = true;
-                else if (pageName == "Settings") SettingsBtn.IsChecked = true;
-            }
-            finally
-            {
-                SubscribeMenuEvents();
-            }
-
-            if (pageName == "Analytics")
-            {
-                try
-                {
-                    MainFrame.Navigate(new AnalyticsPage());
-                }
-                catch (Exception ex1)
-                {
-                    CustomMessageBox.Show("Ошибка загрузки страницы Аналитика: " + ex1.Message, "Ошибка",
-                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-                }
-            }
-            else if (pageName == "Reports")
-            {
-                MainFrame.Navigate(new ReportsPage());
-            }
-            else if (pageName == "Olympiads")
-            {
-                MainFrame.Navigate(new OlimpPage());
-            }
-            else if (pageName == "Students")
-            {
-                MainFrame.Navigate(new StudentsPage());
-            }
-            else if (pageName == "HonorBoard")
-            {
-                try
-                {
-                    MainFrame.Navigate(new HonorBoardPage());
-                }
-                catch (Exception ex2)
-                {
-                    CustomMessageBox.Show("Ошибка загрузки страницы Доска почета: " + ex2.Message, "Ошибка",
-                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-                }
-            }
-            else if (pageName == "EducationalEvents")
-            {
-                try
-                {
-                    MainFrame.Navigate(new EducationalEventsPage());
-                }
-                catch (Exception ex3)
-                {
-                    CustomMessageBox.Show("Ошибка загрузки страницы Воспитательные работы: " + ex3.Message, "Ошибка",
-                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-                }
-            }
-            else if (pageName == "Settings")
-            {
-                try
-                {
-                    MainFrame.Navigate(new SettingsPage());
-                }
-                catch (Exception ex4)
-                {
-                    CustomMessageBox.Show("Ошибка загрузки страницы Настройки: " + ex4.Message, "Ошибка",
-                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-                }
-            }
-            else if (pageName == "AddEditOlimp" || pageName == "AddEditEvent")
-            {
-                MainFrame.Navigate(new AddEditOlimpPage());
-            }
-            else if (pageName == "AddEditEducationalEvent")
-            {
-                MainFrame.Navigate(new AddEditEducationalEventPage());
-            }
-        }
-
-        public void LockMenu(bool isLocked)
-        {
-            AnalyticsBtn.IsEnabled = !isLocked;
-            ReportsBtn.IsEnabled = !isLocked;
-            OlympiadsBtn.IsEnabled = !isLocked;
-            HonorBoardBtn.IsEnabled = !isLocked;
-            EducationalEventsBtn.IsEnabled = !isLocked;
-            SettingsBtn.IsEnabled = !isLocked;
-            HelpBtn.IsEnabled = !isLocked;
-            CollapseBtn.IsEnabled = !isLocked;
-            ThemeToggleBtn.IsEnabled = !isLocked;
-        }
-
-        private void HelpButton_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                string helpPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "help", "help.chm");
-
-                if (File.Exists(helpPath))
-                {
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = helpPath,
-                        UseShellExecute = true
-                    });
-                }
-                else
-                {
-                    CustomMessageBox.Show("Файл справки не найден.",
-                        "Справка", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
-                }
-            }
-            catch (Exception ex)
-            {
-                CustomMessageBox.Show("Ошибка открытия справки: " + ex.Message,
-                    "Ошибка", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-            }
-        }
-
-        private void ThemeToggleBtn_Click(object sender, RoutedEventArgs e)
-        {
-            ThemeManager.Instance.IsDarkTheme = !ThemeManager.Instance.IsDarkTheme;
         }
     }
 }

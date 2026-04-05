@@ -710,17 +710,22 @@ namespace GenioStudentsApp
             }
         }
 
-        // Кнопка отчета по студенту
+        // Обработчик кнопки отчета на странице студентов
         private void ReportBtn_Click(object sender, RoutedEventArgs e)
         {
             var mainWindow = Window.GetWindow(this) as MainWindow;
-            if (mainWindow != null)
+            if (mainWindow?.MainFrame != null)
             {
-                int? studentId = selectedStudentId > 0 ? selectedStudentId : (int?)null;
-                var page = new ReportsPage("Student", studentId);
-                mainWindow.MainFrame.Navigate(page);
-                mainWindow.LoadPage("Reports");
+                // Сохраняем ID выбранного студента в статическое свойство
+                ReportsPage.SelectedStudentId = selectedStudentId;
+
+                // Передаем тип отчета "Student"
+                mainWindow.MainFrame.Navigate(new ReportsPage("Student"));
+
+                // Обновляем активную кнопку меню
+                mainWindow.UpdateActiveMenuButton("Reports");
             }
         }
+        
     }
 }
