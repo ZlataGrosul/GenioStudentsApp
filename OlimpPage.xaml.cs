@@ -29,6 +29,22 @@ namespace GenioStudentsApp
         {
             InitializeComponent();
             Loaded += OlimpPage_Loaded;
+            ThemeManager.Instance.ThemeChanged += OnThemeChanged;
+        }
+
+        private void OnThemeChanged(object sender, bool isDarkTheme)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                if (filteredEvents.Any())
+                {
+                    UpdateEventsList();
+                }
+                if (selectedEventId > 0 && eventParticipants.Any())
+                {
+                    LoadParticipantsForEvent(selectedEventId);
+                }
+            });
         }
 
         private void OlimpPage_Loaded(object sender, RoutedEventArgs e)
@@ -355,14 +371,14 @@ namespace GenioStudentsApp
             FilterDateFromText.Text = filterStartDate.ToString("dd.MM.yyyy");
             FilterDateToText.Text = filterEndDate.ToString("dd.MM.yyyy");
         }
-
         // Обработчики поля поиска
         private void SearchTextBox_GotFocus(object sender, RoutedEventArgs e)
         {
             if (SearchTextBox.Text == "Поиск...")
             {
                 SearchTextBox.Text = "";
-                SearchTextBox.Foreground = Brushes.White;
+                // Используем DynamicResource через FindResource
+                SearchTextBox.Foreground = (SolidColorBrush)Application.Current.Resources["LightTextColor"];
             }
         }
 
@@ -371,7 +387,8 @@ namespace GenioStudentsApp
             if (string.IsNullOrWhiteSpace(SearchTextBox.Text))
             {
                 SearchTextBox.Text = "Поиск...";
-                SearchTextBox.Foreground = new SolidColorBrush(Color.FromArgb(255, 140, 140, 140));
+                // Используем серый цвет для текста-подсказки
+                SearchTextBox.Foreground = new SolidColorBrush(Color.FromArgb(255, 150, 150, 150));
             }
         }
 

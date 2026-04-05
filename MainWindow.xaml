@@ -4,14 +4,13 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        Title="GenioStudents"
         Width="1280"
         Height="768"
         MinWidth="1280"
         MinHeight="768"
         WindowState="Maximized"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource WindowBackground}"
+        Background="{DynamicResource WindowBackground}"
         Icon="Images/app_icon.png">
 
     <Grid>
@@ -26,22 +25,21 @@
         </Grid.RowDefinitions>
 
         <!-- ЛЕВОЕ МЕНЮ: ЛОГОТИП -->
-        <Border Grid.Row="0"
-                Grid.Column="0"
-                CornerRadius="25"
-                Background="{StaticResource MenuBackgroundColor}"
-                Margin="15,15,0,0"
-                Height="121">
-            <Border Width="169"
-                    Height="61"
-                    Margin="30,30,30,30"
-                    Background="Transparent">
+        <Border x:Name="LogoBorder" 
+        Grid.Row="0" 
+        Grid.Column="0"
+        CornerRadius="25"
+        Background="{DynamicResource MenuBackgroundColor}"
+        Margin="15,15,0,0"
+        Height="121">
+            <Border x:Name="LogoInnerBorder"
+            Background="Transparent">
                 <Image x:Name="LogoImage"
-                       Source="/Images/logoGenio.png"
-                       Stretch="Uniform"
-                       HorizontalAlignment="Left"
-                       VerticalAlignment="Center"
-                       Height="50"/>
+               Source="/Images/logoGenio.png"
+               Stretch="Uniform"
+               HorizontalAlignment="Center"
+               VerticalAlignment="Center"
+               Height="50"/>
             </Border>
         </Border>
 
@@ -54,7 +52,7 @@
         <Border Grid.Row="2"
                 Grid.Column="0"
                 CornerRadius="25"
-                Background="{StaticResource MenuBackgroundColor}"
+                Background="{DynamicResource MenuBackgroundColor}"
                 Margin="15,0,0,15"
                 VerticalAlignment="Stretch">
             <Grid>
@@ -122,50 +120,52 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- КНОПКИ: СПРАВКА И СВЕРНУТЬ/РАЗВЕРНУТЬ -->
-                <Border Grid.Row="1"
-                        Margin="0,0,0,15">
-                    <Grid HorizontalAlignment="Center">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="15"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
+                <!-- КОНТЕЙНЕР ДЛЯ КНОПОК (меняет ориентацию в зависимости от состояния меню) -->
+                <StackPanel x:Name="ButtonsContainer"
+                            Grid.Row="1"
+                            Margin="15,0,15,15"
+                            HorizontalAlignment="Center">
 
-                        <!-- Кнопка справки -->
-                        <Button x:Name="HelpBtn"
-                                Grid.Column="0"
-                                Style="{StaticResource CircleButtonStyle}"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Width="36"
-                                Height="36"
-                                Click="HelpButton_Click"
-                                ToolTip="Справочная система">
-                            <Image Source="/Images/iconsMenu/help_icon.png"
-                                   Width="20"
-                                   Height="20"
-                                   Stretch="Uniform"/>
-                        </Button>
+                    <!-- Кнопка переключения темы -->
+                    <Button x:Name="ThemeToggleBtn"
+            Style="{StaticResource ThemeToggleButtonStyle}"
+            Width="36"
+            Height="36"
+            Margin="0,0,0,15"
+            Click="ThemeToggleBtn_Click"
+            ToolTip="Сменить тему">
+                        <Image x:Name="ThemeIcon" Margin="0,7,0,0" Source="/Images/iconsMenu/moon.png" Width="24" Height="25" Stretch="Uniform"/>
+                    </Button>
 
-                        <!-- Кнопка свернуть/развернуть меню -->
-                        <Button x:Name="CollapseBtn"
-                                Grid.Column="2"
-                                Style="{StaticResource CircleButtonStyle}"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Width="36"
-                                Height="36"
-                                Click="CollapseBtn_Click"
-                                ToolTip="Свернуть меню">
-                            <Image x:Name="CollapseIcon"
-                                   Source="/Images/iconsMenu/collapse.png"
-                                   Width="20"
-                                   Height="20"
-                                   Stretch="Uniform"/>
-                        </Button>
-                    </Grid>
-                </Border>
+                    <Button x:Name="HelpBtn"
+            Style="{StaticResource HelpButtonStyle}"
+            Width="36"
+            Height="36"
+            Margin="0,0,0,15"
+            Click="HelpButton_Click"
+            ToolTip="Справочная система">
+                        <Image Source="/Images/iconsMenu/help_icon.png"
+               Width="29"
+               Height="29"
+               Stretch="Uniform"/>
+                    </Button>
+
+                    <!-- Кнопка свернуть/развернуть меню -->
+                    <Button x:Name="CollapseBtn"
+                            Style="{StaticResource TransparentIconButtonStyle}"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Width="36"
+                            Height="36"
+                            Click="CollapseBtn_Click"
+                            ToolTip="Свернуть меню">
+                        <Image x:Name="CollapseIcon"
+                               Source="/Images/iconsMenu/collapse.png"
+                               Width="20"
+                               Height="20"
+                               Stretch="Uniform"/>
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 
@@ -175,7 +175,7 @@
                Grid.RowSpan="3"
                Grid.Column="1"
                Margin="15,15,15,15"
-               Background="{StaticResource WindowBackground}"
+               Background="{DynamicResource WindowBackground}"
                NavigationUIVisibility="Hidden"
                BorderThickness="0"/>
     </Grid>

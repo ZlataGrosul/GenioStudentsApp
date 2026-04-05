@@ -18,12 +18,50 @@ namespace GenioStudentsApp
         {
             InitializeComponent();
             Loaded += MainWindow_Loaded;
+
+            // Подписываемся на изменение темы
+            ThemeManager.Instance.ThemeChanged += OnThemeChanged;
+        }
+
+        private void OnThemeChanged(object sender, bool isDarkTheme)
+        {
+            // Обновляем иконку темы
+            UpdateThemeIcon(isDarkTheme);
+
+            // Обновляем текущую страницу
+            if (MainFrame.Content is Page currentPage)
+            {
+                ThemeManager.Instance.RefreshPage(currentPage);
+            }
+        }
+
+        public void UpdateThemeIcon(bool isDarkTheme)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                if (ThemeIcon != null)
+                {
+                    if (isDarkTheme)
+                    {
+                        ThemeIcon.Source = new BitmapImage(new Uri("/Images/iconsMenu/moon.png", UriKind.Relative));
+                        ThemeToggleBtn.ToolTip = "Светлая тема";
+                    }
+                    else
+                    {
+                        ThemeIcon.Source = new BitmapImage(new Uri("/Images/iconsMenu/sun.png", UriKind.Relative));
+                        ThemeToggleBtn.ToolTip = "Темная тема";
+                    }
+                }
+            });
         }
 
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
             SubscribeMenuEvents();
             LoadPage("Analytics");
+            UpdateThemeIcon(ThemeManager.Instance.IsDarkTheme);
+            UpdateButtonsLayout();
+            CenterLogo();
         }
 
         private void SubscribeMenuEvents()
@@ -84,33 +122,97 @@ namespace GenioStudentsApp
             ToggleMenuCollapse();
         }
 
+        private void UpdateButtonsLayout()
+        {
+            if (ButtonsContainer == null) return;
+
+            if (isMenuCollapsed)
+            {
+                ButtonsContainer.Orientation = Orientation.Vertical;
+                ButtonsContainer.HorizontalAlignment = HorizontalAlignment.Center;
+
+                ThemeToggleBtn.Margin = new Thickness(0, 0, 0, 15);
+                ThemeIcon.Margin = new Thickness(0, 7, 0, 0);
+                HelpBtn.Margin = new Thickness(0, 0, 0, 15);
+                CollapseBtn.Margin = new Thickness(0, 0, 0, 0);
+            }
+            else
+            {
+                ButtonsContainer.Orientation = Orientation.Horizontal;
+                ButtonsContainer.HorizontalAlignment = HorizontalAlignment.Center;
+
+                ThemeToggleBtn.Margin = new Thickness(0, 0, 15, 0);
+                HelpBtn.Margin = new Thickness(0, 0, 15, 0);
+                CollapseBtn.Margin = new Thickness(0, 0, 0, 0);
+            }
+        }
+
+        private void CenterLogo()
+        {
+            if (LogoBorder == null) return;
+
+            LogoBorder.SizeChanged -= LogoBorder_SizeChanged;
+            LogoBorder.SizeChanged += LogoBorder_SizeChanged;
+            UpdateLogoPosition();
+        }
+
+        private void LogoBorder_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            UpdateLogoPosition();
+        }
+
+        private void UpdateLogoPosition()
+        {
+            if (LogoBorder == null || LogoInnerBorder == null || LogoImage == null) return;
+
+            if (isMenuCollapsed)
+            {
+                LogoInnerBorder.Width = 70;
+                LogoInnerBorder.Height = 70;
+                LogoInnerBorder.HorizontalAlignment = HorizontalAlignment.Center;
+                LogoInnerBorder.VerticalAlignment = VerticalAlignment.Center;
+
+                LogoImage.HorizontalAlignment = HorizontalAlignment.Center;
+                LogoImage.VerticalAlignment = VerticalAlignment.Center;
+                LogoImage.Width = 40;
+                LogoImage.Height = 40;
+                LogoImage.Margin = new Thickness(0);
+            }
+            else
+            {
+                LogoInnerBorder.Width = double.NaN;
+                LogoInnerBorder.Height = double.NaN;
+                LogoInnerBorder.HorizontalAlignment = HorizontalAlignment.Stretch;
+                LogoInnerBorder.VerticalAlignment = VerticalAlignment.Stretch;
+
+                LogoImage.HorizontalAlignment = HorizontalAlignment.Center;
+                LogoImage.VerticalAlignment = VerticalAlignment.Center;
+                LogoImage.Width = double.NaN;
+                LogoImage.Height = 50;
+                LogoImage.Margin = new Thickness(0);
+            }
+        }
+
         private void ToggleMenuCollapse()
         {
             isMenuCollapsed = !isMenuCollapsed;
 
-            // Изменяем ширину колонки меню
             MenuColumn.Width = new GridLength(isMenuCollapsed ? collapsedWidth : expandedWidth);
 
-            // Меняем логотип
             if (LogoImage != null)
             {
                 if (isMenuCollapsed)
                 {
                     LogoImage.Source = new BitmapImage(new Uri("/Images/logoGenioShort.png", UriKind.Relative));
-                    LogoImage.HorizontalAlignment = HorizontalAlignment.Center;
-                    LogoImage.Width = 40;
-                    LogoImage.Height = 40;
                 }
                 else
                 {
                     LogoImage.Source = new BitmapImage(new Uri("/Images/logoGenio.png", UriKind.Relative));
-                    LogoImage.HorizontalAlignment = HorizontalAlignment.Left;
-                    LogoImage.Width = double.NaN;
-                    LogoImage.Height = 50;
                 }
             }
 
-            // Обновляем все пункты меню
+            UpdateLogoPosition();
+
             foreach (object child in MenuStackPanel.Children)
             {
                 RadioButton rb = child as RadioButton;
@@ -118,23 +220,24 @@ namespace GenioStudentsApp
                 {
                     if (isMenuCollapsed)
                     {
-                        // При свернутом меню - только иконки, текст пустой
                         rb.Content = "";
                         rb.ToolTip = GetButtonToolTip(rb.Name);
                         rb.HorizontalContentAlignment = HorizontalAlignment.Center;
                         rb.Padding = new Thickness(0);
+                        rb.Margin = new Thickness(0, 0, 0, 5);
                     }
                     else
                     {
-                        // При развернутом - показываем текст
                         rb.Content = GetButtonContent(rb.Name);
                         rb.ToolTip = null;
                         rb.HorizontalContentAlignment = HorizontalAlignment.Left;
+                        rb.Margin = new Thickness(0, 0, 0, 5);
                     }
                 }
             }
 
-            // Меняем иконку свертывания/развертывания
+            UpdateButtonsLayout();
+
             if (CollapseIcon != null)
             {
                 CollapseIcon.RenderTransformOrigin = new Point(0.5, 0.5);
@@ -143,7 +246,6 @@ namespace GenioStudentsApp
                     ScaleX = isMenuCollapsed ? -1 : 1
                 };
 
-                // Меняем подсказку
                 if (isMenuCollapsed)
                 {
                     CollapseBtn.ToolTip = "Развернуть меню";
@@ -183,7 +285,6 @@ namespace GenioStudentsApp
 
             try
             {
-                // Блокируем меню при открытии страниц редактирования
                 if (pageName == "AddEditOlimp" || pageName == "AddEditStud" || pageName == "AddEditStudEdit" ||
                     pageName == "AddEditEvent" || pageName == "AddEditEducationalEvent")
                 {
@@ -194,7 +295,6 @@ namespace GenioStudentsApp
                     LockMenu(false);
                 }
 
-                // Сбрасываем выделение со всех кнопок
                 AnalyticsBtn.IsChecked = false;
                 ReportsBtn.IsChecked = false;
                 OlympiadsBtn.IsChecked = false;
@@ -202,7 +302,6 @@ namespace GenioStudentsApp
                 EducationalEventsBtn.IsChecked = false;
                 SettingsBtn.IsChecked = false;
 
-                // Выделяем нужную кнопку
                 if (pageName == "Analytics") AnalyticsBtn.IsChecked = true;
                 else if (pageName == "Reports") ReportsBtn.IsChecked = true;
                 else if (pageName == "Olympiads" || pageName == "Students") OlympiadsBtn.IsChecked = true;
@@ -215,7 +314,6 @@ namespace GenioStudentsApp
                 SubscribeMenuEvents();
             }
 
-            // Навигация по страницам
             if (pageName == "Analytics")
             {
                 try
@@ -296,6 +394,7 @@ namespace GenioStudentsApp
             SettingsBtn.IsEnabled = !isLocked;
             HelpBtn.IsEnabled = !isLocked;
             CollapseBtn.IsEnabled = !isLocked;
+            ThemeToggleBtn.IsEnabled = !isLocked;
         }
 
         private void HelpButton_Click(object sender, RoutedEventArgs e)
@@ -323,6 +422,11 @@ namespace GenioStudentsApp
                 CustomMessageBox.Show("Ошибка открытия справки: " + ex.Message,
                     "Ошибка", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
+        }
+
+        private void ThemeToggleBtn_Click(object sender, RoutedEventArgs e)
+        {
+            ThemeManager.Instance.IsDarkTheme = !ThemeManager.Instance.IsDarkTheme;
         }
     }
 }

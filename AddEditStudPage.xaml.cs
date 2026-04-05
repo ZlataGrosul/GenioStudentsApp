@@ -28,6 +28,7 @@ namespace GenioStudentsApp
         {
             InitializeComponent();
             Loaded += AddEditStudPage_Loaded;
+            ThemeManager.Instance.ThemeChanged += OnThemeChanged;
         }
 
         public AddEditStudPage(bool editMode) : this()
@@ -52,6 +53,14 @@ namespace GenioStudentsApp
                 cameFromAddEditOlimp = true;
             else if (cameFromPage == "StudentsPage")
                 cameFromStudentsPage = true;
+        }
+
+        private void OnThemeChanged(object sender, bool isDarkTheme)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                RefreshStudentsList();
+            });
         }
 
         private void AddEditStudPage_Loaded(object sender, RoutedEventArgs e)

@@ -32,6 +32,7 @@ namespace GenioStudentsApp
             InitializeComponent();
             DatePickerCalendar.SelectedDatesChanged += DatePickerCalendar_SelectedDatesChanged;
             UpdateDateTexts();
+            ThemeManager.Instance.ThemeChanged += OnThemeChanged;
         }
 
         public ReportsPage(string reportType, int? studentId = null, int? groupId = null) : this()
@@ -39,6 +40,17 @@ namespace GenioStudentsApp
             currentReportType = reportType;
             selectedStudentId = studentId;
             selectedGroupId = groupId;
+        }
+
+        private void OnThemeChanged(object sender, bool isDarkTheme)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                if (isReportGenerated)
+                {
+                    DisplayReportInFlowDocument();
+                }
+            });
         }
 
         private void Page_Loaded(object sender, RoutedEventArgs e)

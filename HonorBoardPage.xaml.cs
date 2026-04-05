@@ -48,6 +48,20 @@ namespace GenioStudentsApp
         public HonorBoardPage()
         {
             InitializeComponent();
+            ThemeManager.Instance.ThemeChanged += OnThemeChanged;
+        }
+
+        private void OnThemeChanged(object sender, bool isDarkTheme)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                if (HonorBoardGrid != null)
+                {
+                    var itemsSource = HonorBoardGrid.ItemsSource;
+                    HonorBoardGrid.ItemsSource = null;
+                    HonorBoardGrid.ItemsSource = itemsSource;
+                }
+            });
         }
 
         private void Page_Loaded(object sender, RoutedEventArgs e)
@@ -371,7 +385,8 @@ namespace GenioStudentsApp
             if (SearchTextBox.Text == "Поиск...")
             {
                 SearchTextBox.Text = "";
-                SearchTextBox.Foreground = Brushes.White;
+                // Используем DynamicResource через FindResource
+                SearchTextBox.Foreground = (SolidColorBrush)Application.Current.Resources["LightTextColor"];
             }
         }
 
@@ -380,7 +395,8 @@ namespace GenioStudentsApp
             if (string.IsNullOrWhiteSpace(SearchTextBox.Text))
             {
                 SearchTextBox.Text = "Поиск...";
-                SearchTextBox.Foreground = Brushes.Gray;
+                // Используем серый цвет для текста-подсказки
+                SearchTextBox.Foreground = new SolidColorBrush(Color.FromArgb(255, 150, 150, 150));
             }
         }
 

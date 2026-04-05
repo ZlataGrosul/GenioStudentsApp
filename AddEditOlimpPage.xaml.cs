@@ -50,6 +50,7 @@ namespace GenioStudentsApp
         {
             InitializeComponent();
             Loaded += AddEditOlimpPage_Loaded;
+            ThemeManager.Instance.ThemeChanged += OnThemeChanged;
         }
 
         public AddEditOlimpPage(int eventId) : this()
@@ -57,6 +58,19 @@ namespace GenioStudentsApp
             this.eventId = eventId;
             this.isEditMode = true;
         }
+
+        private void OnThemeChanged(object sender, bool isDarkTheme)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                LoadAllStudents();
+                foreach (var participation in studentParticipations)
+                {
+                    UpdateParticipantCard(participation);
+                }
+            });
+        }
+
 
         private void AddEditOlimpPage_Loaded(object sender, RoutedEventArgs e)
         {

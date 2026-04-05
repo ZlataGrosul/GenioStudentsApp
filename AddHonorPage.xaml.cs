@@ -23,6 +23,7 @@ namespace GenioStudentsApp
         {
             InitializeComponent();
             Loaded += AddHonorPage_Loaded;
+            ThemeManager.Instance.ThemeChanged += OnThemeChanged;
         }
 
         public AddHonorPage(int honorIdOrYear) : this()
@@ -37,6 +38,14 @@ namespace GenioStudentsApp
                 this.honorId = honorIdOrYear;
                 this.isEditMode = true;
             }
+        }
+
+        private void OnThemeChanged(object sender, bool isDarkTheme)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                RefreshStudentsList();
+            });
         }
 
         private void AddHonorPage_Loaded(object sender, RoutedEventArgs e)

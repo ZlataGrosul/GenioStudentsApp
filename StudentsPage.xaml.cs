@@ -28,6 +28,26 @@ namespace GenioStudentsApp
         {
             InitializeComponent();
             Loaded += StudentsPage_Loaded;
+            ThemeManager.Instance.ThemeChanged += OnThemeChanged;
+        }
+
+        private void OnThemeChanged(object sender, bool isDarkTheme)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                if (filteredStudents.Any())
+                {
+                    UpdateStudentsList();
+                }
+                if (selectedStudent != null && studentEvents.Any())
+                {
+                    LoadEventsForStudent(selectedStudentId);
+                }
+                if (selectedStudent != null && studentInfoVisible)
+                {
+                    LoadStudentInfoToForm(selectedStudent);
+                }
+            });
         }
 
         private void StudentsPage_Loaded(object sender, RoutedEventArgs e)
@@ -278,15 +298,12 @@ namespace GenioStudentsApp
             var border = new Border();
             if (student.student_id == selectedStudentId)
             {
-                border.Background = (SolidColorBrush)FindResource("AccentColor");
+                border.Style = (Style)FindResource("SelectedStudentItemStyle");
             }
             else
             {
-                border.Background = (SolidColorBrush)FindResource("CalendarDayHover");
+                border.Style = (Style)FindResource("UnselectedStudentItemStyle");
             }
-            border.CornerRadius = new CornerRadius(4);
-            border.Height = 27;
-            border.Margin = new Thickness(0, 0, 0, 7);
             border.Tag = student.student_id;
             border.Cursor = Cursors.Hand;
             border.MouseLeftButtonDown += StudentItem_MouseLeftButtonDown;
@@ -296,11 +313,7 @@ namespace GenioStudentsApp
             var textBlock = new TextBlock
             {
                 Text = student.last_name + " " + student.first_name + " " + student.middle_name + " • " + groupName,
-                Foreground = Brushes.White,
-                FontSize = 13,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(10, 0, 0, 0),
-                TextTrimming = TextTrimming.CharacterEllipsis
+                Style = (Style)FindResource("StudentListItemTextStyle")
             };
             border.Child = textBlock;
             StudentsList.Children.Add(border);
@@ -579,13 +592,13 @@ namespace GenioStudentsApp
             }
         }
 
-        // Обработчики поля поиска
         private void SearchTextBox_GotFocus(object sender, RoutedEventArgs e)
         {
             if (SearchTextBox.Text == "Поиск...")
             {
                 SearchTextBox.Text = "";
-                SearchTextBox.Foreground = Brushes.White;
+                // Используем DynamicResource через FindResource
+                SearchTextBox.Foreground = (SolidColorBrush)Application.Current.Resources["LightTextColor"];
             }
         }
 
@@ -594,7 +607,8 @@ namespace GenioStudentsApp
             if (string.IsNullOrWhiteSpace(SearchTextBox.Text))
             {
                 SearchTextBox.Text = "Поиск...";
-                SearchTextBox.Foreground = new SolidColorBrush(Color.FromArgb(255, 140, 140, 140));
+                // Используем серый цвет для текста-подсказки
+                SearchTextBox.Foreground = new SolidColorBrush(Color.FromArgb(255, 150, 150, 150));
             }
         }
 

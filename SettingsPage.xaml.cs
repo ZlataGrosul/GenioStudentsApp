@@ -1,31 +1,169 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data.Entity.Core.Objects;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 
 namespace GenioStudentsApp
 {
     public partial class SettingsPage : Page
     {
+        // Данные для специальностей
         private List<Specialization> allSpecializations = new List<Specialization>();
-        private List<EventType> allEventTypes = new List<EventType>();
         private Specialization currentEditingSpecialization = null;
+
+        // Данные для типов мероприятий
+        private List<EventType> allEventTypes = new List<EventType>();
         private EventType currentEditingEventType = null;
+
+        // Данные для групп
+        private List<Group> allGroups = new List<Group>();
+        private Group currentEditingGroup = null;
+        private string currentGroupLetter = "";
+
+        // Данные для сотрудников
+        private List<Employee> allEmployeesList = new List<Employee>();
+        private Employee currentEditingEmployee = null;
+        private bool isPhoneTextChanging = false;
+
+        // Состояния свертывания фреймов
+        private bool isSpecialtiesCollapsed = false;
+        private bool isEventTypesCollapsed = false;
+        private bool isGroupsCollapsed = false;
+        private bool isEmployeesCollapsed = false;
+
+        // Карта соответствия специальностей и букв для группы
+        private Dictionary<string, string> specializationLetterMap = new Dictionary<string, string>();
 
         public SettingsPage()
         {
             InitializeComponent();
             Loaded += SettingsPage_Loaded;
+            InitializeSpecializationLetterMap();
+            ThemeManager.Instance.ThemeChanged += OnThemeChanged;
+        }
+
+        private void OnThemeChanged(object sender, bool isDarkTheme)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                RefreshSpecialtiesList();
+                RefreshEventTypesList();
+                RefreshGroupsList();
+                RefreshEmployeesList();
+            });
+        }
+
+        private void InitializeSpecializationLetterMap()
+        {
+            specializationLetterMap["Правоведение"] = "П";
+            specializationLetterMap["Разработка и сопровождение программного обеспечения информационных систем"] = "Т";
+            specializationLetterMap["Бухгалтерский учёт анализ и контроль"] = "Б";
+            specializationLetterMap["Банковская деятельность"] = "Д";
+            specializationLetterMap["Операционная деятельность в логистике"] = "Л";
+            specializationLetterMap["Торговая деятельность"] = "К";
+            specializationLetterMap["Планово-экономическая и аналитическая деятельность"] = "Э";
         }
 
         private void SettingsPage_Loaded(object sender, RoutedEventArgs e)
         {
             LoadSpecializationsFromDatabase();
             LoadEventTypesFromDatabase();
+            LoadEmployeesFromDatabase();
+            LoadGroupsFromDatabase();
+            SetupCollapseButtons();
         }
+
+        // ==================== ФОРМАТИРОВАНИЕ ТЕЛЕФОНА ====================
+
+        private void EmployeePhoneTextBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+        {
+            foreach (char c in e.Text)
+                if (!char.IsDigit(c) && c != '+' && c != '-' && c != '(' && c != ')' && c != ' ')
+                {
+                    e.Handled = true;
+                    return;
+                }
+        }
+
+        private void EmployeePhoneTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (!isPhoneTextChanging)
+            {
+                isPhoneTextChanging = true;
+                FormatPhoneNumber(EmployeePhoneTextBox);
+                isPhoneTextChanging = false;
+            }
+        }
+
+        private void FormatPhoneNumber(TextBox textBox)
+        {
+            string originalText = textBox.Text;
+            int cursorPosition = textBox.SelectionStart;
+            string digitsOnly = Regex.Replace(originalText, @"[^\d+]", "");
+            bool hasPlus = digitsOnly.StartsWith("+");
+            if (hasPlus) digitsOnly = digitsOnly.Substring(1);
+            if (digitsOnly.Length > 12) digitsOnly = digitsOnly.Substring(0, 12);
+            string formatted = hasPlus ? "+" : "";
+            if (digitsOnly.Length >= 3)
+            {
+                formatted += digitsOnly.Substring(0, 3);
+                if (digitsOnly.Length > 3) formatted += " (" + digitsOnly.Substring(3, Math.Min(2, digitsOnly.Length - 3));
+                if (digitsOnly.Length > 5) formatted += ") " + digitsOnly.Substring(5, Math.Min(3, digitsOnly.Length - 5));
+                if (digitsOnly.Length > 8) formatted += "-" + digitsOnly.Substring(8, Math.Min(2, digitsOnly.Length - 8));
+                if (digitsOnly.Length > 10) formatted += "-" + digitsOnly.Substring(10, Math.Min(2, digitsOnly.Length - 10));
+            }
+            else formatted += digitsOnly;
+            textBox.Text = formatted;
+            if (cursorPosition <= originalText.Length)
+            {
+                int formattingDifference = formatted.Length - originalText.Length;
+                int newPosition = cursorPosition + formattingDifference;
+                newPosition = Math.Max(0, Math.Min(formatted.Length, newPosition));
+                textBox.SelectionStart = newPosition;
+            }
+        }
+
+        // ==================== НАСТРОЙКА КНОПОК СВЕРТЫВАНИЯ ====================
+
+        private void SetupCollapseButtons()
+        {
+            CollapseSpecialtiesBtn.Click += (s, e) => ToggleFrameCollapse("Specialties");
+            CollapseEventTypesBtn.Click += (s, e) => ToggleFrameCollapse("EventTypes");
+            CollapseGroupsBtn.Click += (s, e) => ToggleFrameCollapse("Groups");
+            CollapseEmployeesBtn.Click += (s, e) => ToggleFrameCollapse("Employees");
+        }
+
+        private void ToggleFrameCollapse(string frameName)
+        {
+            switch (frameName)
+            {
+                case "Specialties":
+                    isSpecialtiesCollapsed = !isSpecialtiesCollapsed;
+                    SpecialtiesContentGrid.Visibility = isSpecialtiesCollapsed ? Visibility.Collapsed : Visibility.Visible;
+                    break;
+                case "EventTypes":
+                    isEventTypesCollapsed = !isEventTypesCollapsed;
+                    EventTypesContentGrid.Visibility = isEventTypesCollapsed ? Visibility.Collapsed : Visibility.Visible;
+                    break;
+                case "Groups":
+                    isGroupsCollapsed = !isGroupsCollapsed;
+                    GroupsContentGrid.Visibility = isGroupsCollapsed ? Visibility.Collapsed : Visibility.Visible;
+                    break;
+                case "Employees":
+                    isEmployeesCollapsed = !isEmployeesCollapsed;
+                    EmployeesContentGrid.Visibility = isEmployeesCollapsed ? Visibility.Collapsed : Visibility.Visible;
+                    break;
+            }
+        }
+
+        // ==================== ЗАГРУЗКА ДАННЫХ ИЗ БД ====================
 
         private void LoadSpecializationsFromDatabase()
         {
@@ -33,8 +171,14 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    allSpecializations = context.Specializations.ToList();
+                    var result = context.usp_Specializations_GetAll();
+                    allSpecializations = result.Select(r => new Specialization
+                    {
+                        specialization_id = r.specialization_id,
+                        spec_name = r.spec_name
+                    }).ToList();
                     RefreshSpecialtiesList();
+                    LoadSpecializationsToComboBox();
                 }
             }
             catch (Exception ex)
@@ -50,7 +194,12 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    allEventTypes = context.EventTypes.ToList();
+                    var result = context.usp_EventTypes_GetAll();
+                    allEventTypes = result.Select(r => new EventType
+                    {
+                        event_type_id = r.event_type_id,
+                        type_name = r.type_name
+                    }).ToList();
                     RefreshEventTypesList();
                 }
             }
@@ -61,10 +210,90 @@ namespace GenioStudentsApp
             }
         }
 
+        private void LoadGroupsFromDatabase()
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var result = context.usp_Groups_GetAll();
+                    allGroups = result.Select(r => new Group
+                    {
+                        group_id = r.group_id,
+                        group_name = r.group_name,
+                        specialization_id = r.specialization_id,
+                        curator_id = r.curator_id
+                    }).ToList();
+                    RefreshGroupsList();
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка загрузки групп: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadEmployeesFromDatabase()
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var result = context.usp_Employees_GetAll();
+                    allEmployeesList = result.Select(r => new Employee
+                    {
+                        employee_id = r.employee_id,
+                        last_name = r.last_name,
+                        first_name = r.first_name,
+                        middle_name = r.middle_name,
+                        phone = r.phone
+                    }).ToList();
+                    RefreshEmployeesList();
+                    LoadEmployeesToComboBox();
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка загрузки сотрудников: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadSpecializationsToComboBox()
+        {
+            GroupSpecialtyComboBox.Items.Clear();
+            foreach (var spec in allSpecializations)
+            {
+                GroupSpecialtyComboBox.Items.Add(new ComboBoxItem
+                {
+                    Content = spec.spec_name,
+                    Tag = spec.specialization_id
+                });
+            }
+        }
+
+        private void LoadEmployeesToComboBox()
+        {
+            GroupCuratorComboBox.Items.Clear();
+            GroupCuratorComboBox.Items.Add(new ComboBoxItem { Content = "Не выбран", Tag = null });
+            foreach (var emp in allEmployeesList)
+            {
+                string fullName = emp.last_name + " " + emp.first_name + " " + emp.middle_name;
+                GroupCuratorComboBox.Items.Add(new ComboBoxItem
+                {
+                    Content = fullName,
+                    Tag = emp.employee_id
+                });
+            }
+            GroupCuratorComboBox.SelectedIndex = 0;
+        }
+
+        // ==================== ОБНОВЛЕНИЕ СПИСКОВ ====================
+
         private void RefreshSpecialtiesList()
         {
             SpecialtiesList.Children.Clear();
-
             foreach (var specialization in allSpecializations)
             {
                 CreateSpecialtyItem(specialization);
@@ -74,17 +303,35 @@ namespace GenioStudentsApp
         private void RefreshEventTypesList()
         {
             EventTypesList.Children.Clear();
-
             foreach (var eventType in allEventTypes)
             {
                 CreateEventTypeItem(eventType);
             }
         }
 
+        private void RefreshGroupsList()
+        {
+            GroupsList.Children.Clear();
+            foreach (var group in allGroups)
+            {
+                CreateGroupItem(group);
+            }
+        }
+
+        private void RefreshEmployeesList()
+        {
+            EmployeesList.Children.Clear();
+            foreach (var employee in allEmployeesList)
+            {
+                CreateEmployeeItem(employee);
+            }
+        }
+
+        // ==================== СОЗДАНИЕ ЭЛЕМЕНТОВ СПИСКОВ ====================
+
         private void CreateSpecialtyItem(Specialization specialization)
         {
             var border = new Border();
-
             if (currentEditingSpecialization != null && currentEditingSpecialization.specialization_id == specialization.specialization_id)
             {
                 border.Style = (Style)FindResource("SelectedStudentItemStyle");
@@ -99,11 +346,9 @@ namespace GenioStudentsApp
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            TextBox textBox = null;
-
             if (currentEditingSpecialization != null && currentEditingSpecialization.specialization_id == specialization.specialization_id)
             {
-                textBox = new TextBox
+                var textBox = new TextBox
                 {
                     Text = specialization.spec_name,
                     Style = (Style)FindResource("SearchTextBoxStyle"),
@@ -114,7 +359,6 @@ namespace GenioStudentsApp
                     Margin = new Thickness(10, 0, 10, 0),
                     BorderThickness = new Thickness(0)
                 };
-
                 Grid.SetColumn(textBox, 0);
                 grid.Children.Add(textBox);
             }
@@ -128,7 +372,6 @@ namespace GenioStudentsApp
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(10, 0, 10, 0)
                 };
-
                 Grid.SetColumn(textBlock, 0);
                 grid.Children.Add(textBlock);
             }
@@ -151,15 +394,13 @@ namespace GenioStudentsApp
 
             if (currentEditingSpecialization != null && currentEditingSpecialization.specialization_id == specialization.specialization_id)
             {
-                editSaveImage.Source = new System.Windows.Media.Imaging.BitmapImage(
-                    new Uri("pack://application:,,,/Images/saveIcon.png"));
+                editSaveImage.Source = new BitmapImage(new Uri("pack://application:,,,/Images/saveIcon.png"));
                 editSaveButton.ToolTip = "Сохранить изменения";
                 editSaveButton.Click += SaveSpecialtyButton_Click;
             }
             else
             {
-                editSaveImage.Source = new System.Windows.Media.Imaging.BitmapImage(
-                    new Uri("pack://application:,,,/Images/editIcon.png"));
+                editSaveImage.Source = new BitmapImage(new Uri("pack://application:,,,/Images/editIcon.png"));
                 editSaveButton.ToolTip = "Редактировать";
                 editSaveButton.Click += EditSpecialtyButton_Click;
             }
@@ -179,8 +420,7 @@ namespace GenioStudentsApp
 
             var deleteImage = new Image
             {
-                Source = new System.Windows.Media.Imaging.BitmapImage(
-                    new Uri("pack://application:,,,/Images/iconRemove.png")),
+                Source = new BitmapImage(new Uri("pack://application:,,,/Images/iconRemove.png")),
                 Stretch = Stretch.Uniform,
                 Width = 15,
                 Height = 15
@@ -194,14 +434,12 @@ namespace GenioStudentsApp
 
             border.Child = grid;
             border.Tag = specialization;
-
             SpecialtiesList.Children.Add(border);
         }
 
         private void CreateEventTypeItem(EventType eventType)
         {
             var border = new Border();
-
             if (currentEditingEventType != null && currentEditingEventType.event_type_id == eventType.event_type_id)
             {
                 border.Style = (Style)FindResource("SelectedStudentItemStyle");
@@ -216,11 +454,9 @@ namespace GenioStudentsApp
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            TextBox textBox = null;
-
             if (currentEditingEventType != null && currentEditingEventType.event_type_id == eventType.event_type_id)
             {
-                textBox = new TextBox
+                var textBox = new TextBox
                 {
                     Text = eventType.type_name,
                     Style = (Style)FindResource("SearchTextBoxStyle"),
@@ -231,7 +467,6 @@ namespace GenioStudentsApp
                     Margin = new Thickness(10, 0, 10, 0),
                     BorderThickness = new Thickness(0)
                 };
-
                 Grid.SetColumn(textBox, 0);
                 grid.Children.Add(textBox);
             }
@@ -245,7 +480,6 @@ namespace GenioStudentsApp
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(10, 0, 10, 0)
                 };
-
                 Grid.SetColumn(textBlock, 0);
                 grid.Children.Add(textBlock);
             }
@@ -268,15 +502,13 @@ namespace GenioStudentsApp
 
             if (currentEditingEventType != null && currentEditingEventType.event_type_id == eventType.event_type_id)
             {
-                editSaveImage.Source = new System.Windows.Media.Imaging.BitmapImage(
-                    new Uri("pack://application:,,,/Images/saveIcon.png"));
+                editSaveImage.Source = new BitmapImage(new Uri("pack://application:,,,/Images/saveIcon.png"));
                 editSaveButton.ToolTip = "Сохранить изменения";
                 editSaveButton.Click += SaveEventTypeButton_Click;
             }
             else
             {
-                editSaveImage.Source = new System.Windows.Media.Imaging.BitmapImage(
-                    new Uri("pack://application:,,,/Images/editIcon.png"));
+                editSaveImage.Source = new BitmapImage(new Uri("pack://application:,,,/Images/editIcon.png"));
                 editSaveButton.ToolTip = "Редактировать";
                 editSaveButton.Click += EditEventTypeButton_Click;
             }
@@ -296,8 +528,7 @@ namespace GenioStudentsApp
 
             var deleteImage = new Image
             {
-                Source = new System.Windows.Media.Imaging.BitmapImage(
-                    new Uri("pack://application:,,,/Images/iconRemove.png")),
+                Source = new BitmapImage(new Uri("pack://application:,,,/Images/iconRemove.png")),
                 Stretch = Stretch.Uniform,
                 Width = 15,
                 Height = 15
@@ -311,9 +542,163 @@ namespace GenioStudentsApp
 
             border.Child = grid;
             border.Tag = eventType;
-
             EventTypesList.Children.Add(border);
         }
+
+        private void CreateGroupItem(Group group)
+        {
+            var border = new Border();
+            border.Style = (Style)FindResource("UnselectedStudentItemStyle");
+            border.Cursor = Cursors.Hand;
+
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var spec = allSpecializations.FirstOrDefault(s => s.specialization_id == group.specialization_id);
+            string specName = spec?.spec_name ?? "Не указана";
+
+            string curatorName = "Не указан";
+            var curator = allEmployeesList.FirstOrDefault(e => e.employee_id == group.curator_id);
+            if (curator != null)
+            {
+                curatorName = curator.last_name + " " + curator.first_name;
+            }
+
+            var textBlock = new TextBlock
+            {
+                Text = group.group_name + " · " + specName + " · " + curatorName,
+                Foreground = (SolidColorBrush)FindResource("LightTextColor"),
+                FontSize = 13,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(10, 0, 10, 0),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            Grid.SetColumn(textBlock, 0);
+            grid.Children.Add(textBlock);
+
+            var editButton = new Button
+            {
+                Style = (Style)FindResource("StudentSelectionButtonStyle"),
+                Width = 27,
+                Height = 27,
+                Tag = group,
+                Margin = new Thickness(5, 0, 5, 0)
+            };
+            var editImage = new Image
+            {
+                Source = new BitmapImage(new Uri("pack://application:,,,/Images/editIcon.png")),
+                Stretch = Stretch.Uniform,
+                Width = 15,
+                Height = 15
+            };
+            editButton.Content = editImage;
+            editButton.ToolTip = "Редактировать";
+            editButton.Click += EditGroupButton_Click;
+            Grid.SetColumn(editButton, 1);
+            grid.Children.Add(editButton);
+
+            var deleteButton = new Button
+            {
+                Style = (Style)FindResource("DeleteListItemButtonStyle"),
+                Width = 27,
+                Height = 27,
+                Tag = group,
+                Margin = new Thickness(0, 0, 5, 0)
+            };
+            var deleteImage = new Image
+            {
+                Source = new BitmapImage(new Uri("pack://application:,,,/Images/iconRemove.png")),
+                Stretch = Stretch.Uniform,
+                Width = 15,
+                Height = 15
+            };
+            deleteButton.Content = deleteImage;
+            deleteButton.ToolTip = "Удалить";
+            deleteButton.Click += DeleteGroupButton_Click;
+            Grid.SetColumn(deleteButton, 2);
+            grid.Children.Add(deleteButton);
+
+            border.Child = grid;
+            border.Tag = group;
+            GroupsList.Children.Add(border);
+        }
+
+        private void CreateEmployeeItem(Employee employee)
+        {
+            var border = new Border();
+            border.Style = (Style)FindResource("UnselectedStudentItemStyle");
+            border.Cursor = Cursors.Hand;
+
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            string fullName = employee.last_name + " " + employee.first_name + " " + employee.middle_name;
+            string phoneInfo = !string.IsNullOrEmpty(employee.phone) ? " · " + employee.phone : "";
+
+            var textBlock = new TextBlock
+            {
+                Text = fullName + phoneInfo,
+                Foreground = (SolidColorBrush)FindResource("LightTextColor"),
+                FontSize = 13,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(10, 0, 10, 0),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            Grid.SetColumn(textBlock, 0);
+            grid.Children.Add(textBlock);
+
+            var editButton = new Button
+            {
+                Style = (Style)FindResource("StudentSelectionButtonStyle"),
+                Width = 27,
+                Height = 27,
+                Tag = employee,
+                Margin = new Thickness(5, 0, 5, 0)
+            };
+            var editImage = new Image
+            {
+                Source = new BitmapImage(new Uri("pack://application:,,,/Images/editIcon.png")),
+                Stretch = Stretch.Uniform,
+                Width = 15,
+                Height = 15
+            };
+            editButton.Content = editImage;
+            editButton.ToolTip = "Редактировать";
+            editButton.Click += EditEmployeeButton_Click;
+            Grid.SetColumn(editButton, 1);
+            grid.Children.Add(editButton);
+
+            var deleteButton = new Button
+            {
+                Style = (Style)FindResource("DeleteListItemButtonStyle"),
+                Width = 27,
+                Height = 27,
+                Tag = employee,
+                Margin = new Thickness(0, 0, 5, 0)
+            };
+            var deleteImage = new Image
+            {
+                Source = new BitmapImage(new Uri("pack://application:,,,/Images/iconRemove.png")),
+                Stretch = Stretch.Uniform,
+                Width = 15,
+                Height = 15
+            };
+            deleteButton.Content = deleteImage;
+            deleteButton.ToolTip = "Удалить";
+            deleteButton.Click += DeleteEmployeeButton_Click;
+            Grid.SetColumn(deleteButton, 2);
+            grid.Children.Add(deleteButton);
+
+            border.Child = grid;
+            border.Tag = employee;
+            EmployeesList.Children.Add(border);
+        }
+
+        // ==================== ОБРАБОТЧИКИ ДЛЯ СПЕЦИАЛЬНОСТЕЙ ====================
 
         private void AddSpecialtyButton_Click(object sender, RoutedEventArgs e)
         {
@@ -328,23 +713,11 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    bool exists = context.Specializations.Any(s => s.spec_name.ToLower().Trim() == SpecialtyTextBox.Text.Trim().ToLower());
-
-                    if (exists)
-                    {
-                        CustomMessageBox.Show("Такая специальность уже существует!", "Ошибка дублирования",
-                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
-                        SpecialtyTextBox.Focus();
-                        SpecialtyTextBox.SelectAll();
-                        return;
-                    }
-
-                    var newSpecialization = new Specialization { spec_name = SpecialtyTextBox.Text.Trim() };
-                    context.Specializations.Add(newSpecialization);
+                    var outputParam = new ObjectParameter("specialization_id", typeof(int));
+                    context.usp_Specializations_Insert(SpecialtyTextBox.Text.Trim(), outputParam);
                     context.SaveChanges();
 
                     LoadSpecializationsFromDatabase();
-
                     SpecialtyTextBox.Text = "";
                     SpecialtyTextBox.Focus();
 
@@ -355,47 +728,6 @@ namespace GenioStudentsApp
             catch (Exception ex)
             {
                 CustomMessageBox.Show("Ошибка добавления специальности: " + ex.Message, "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-            }
-        }
-
-        private void AddEventTypeButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (string.IsNullOrWhiteSpace(EventTypeTextBox.Text))
-            {
-                CustomMessageBox.Show("Введите название вида мероприятия", "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
-                return;
-            }
-
-            try
-            {
-                using (var context = new GenioStudentsEntities())
-                {
-                    bool exists = context.EventTypes.Any(et => et.type_name.ToLower().Trim() == EventTypeTextBox.Text.Trim().ToLower());
-
-                    if (exists)
-                    {
-                        CustomMessageBox.Show("Такой вид мероприятия уже существует!", "Ошибка",
-                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
-                        return;
-                    }
-
-                    var newEventType = new EventType { type_name = EventTypeTextBox.Text.Trim() };
-                    context.EventTypes.Add(newEventType);
-                    context.SaveChanges();
-
-                    LoadEventTypesFromDatabase();
-
-                    EventTypeTextBox.Text = "";
-
-                    CustomMessageBox.Show("Вид мероприятия успешно добавлен", "Успешно",
-                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
-                }
-            }
-            catch (Exception ex)
-            {
-                CustomMessageBox.Show("Ошибка добавления вида мероприятия: " + ex.Message, "Ошибка",
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
@@ -421,41 +753,22 @@ namespace GenioStudentsApp
                     if (border != null && border.Children[0] is TextBox textBox)
                     {
                         string newName = textBox.Text.Trim();
-
                         if (string.IsNullOrWhiteSpace(newName))
                         {
                             CustomMessageBox.Show("Название специальности не может быть пустым", "Ошибка",
                                 CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
                             return;
                         }
-
                         if (newName == specialization.spec_name)
                         {
                             currentEditingSpecialization = null;
                             LoadSpecializationsFromDatabase();
                             return;
                         }
-
                         using (var context = new GenioStudentsEntities())
                         {
-                            bool exists = context.Specializations.Any(s => s.specialization_id != specialization.specialization_id &&
-                                   s.spec_name.ToLower().Trim() == newName.ToLower());
-
-                            if (exists)
-                            {
-                                CustomMessageBox.Show("Такая специальность уже существует!", "Ошибка дублирования",
-                                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
-                                textBox.Focus();
-                                textBox.SelectAll();
-                                return;
-                            }
-
-                            var specToUpdate = context.Specializations.Find(specialization.specialization_id);
-                            if (specToUpdate != null)
-                            {
-                                specToUpdate.spec_name = newName;
-                                context.SaveChanges();
-                            }
+                            context.usp_Specializations_Update(specialization.specialization_id, newName);
+                            context.SaveChanges();
 
                             currentEditingSpecialization = null;
                             LoadSpecializationsFromDatabase();
@@ -478,41 +791,21 @@ namespace GenioStudentsApp
             var button = sender as Button;
             if (button != null && button.Tag is Specialization specialization)
             {
-                var result = CustomMessageBox.Show("Вы уверены, что хотите удалить специальность \"" + specialization.spec_name + "\"?\n\n" +
-                    "Внимание: Это действие нельзя отменить.",
-                    "Подтверждение удаления",
-                    CustomMessageBoxButton.YesNo, CustomMessageBoxIcon.Warning);
-
+                var result = CustomMessageBox.Show("Вы уверены, что хотите удалить специальность \"" + specialization.spec_name + "\"?\n\nВнимание: Это действие нельзя отменить.",
+                    "Подтверждение удаления", CustomMessageBoxButton.YesNo, CustomMessageBoxIcon.Warning);
                 if (result == CustomMessageBoxResult.Yes)
                 {
                     try
                     {
                         using (var context = new GenioStudentsEntities())
                         {
-                            // ВРЕМЕННО ОТКЛЮЧЕНО: проверка на наличие студентов
-                            // bool hasStudents = context.Students.Any(s => s.group.specialization_id == specialization.specialization_id);
-                            // if (hasStudents)
-                            // {
-                            //     var studentCount = context.Students.Count(s => s.group.specialization_id == specialization.specialization_id);
-                            //     CustomMessageBox.Show("Невозможно удалить специальность, так как с ней связано " + studentCount + " студент(ов).\n\n" +
-                            //         "Сначала измените специальность у этих студентов или удалите их.", "Ошибка",
-                            //         CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-                            //     return;
-                            // }
+                            context.usp_Specializations_Delete(specialization.specialization_id);
+                            context.SaveChanges();
 
-                            var specToDelete = context.Specializations.Find(specialization.specialization_id);
-                            if (specToDelete != null)
-                            {
-                                context.Specializations.Remove(specToDelete);
-                                context.SaveChanges();
-                            }
-
-                            if (currentEditingSpecialization != null &&
-                                currentEditingSpecialization.specialization_id == specialization.specialization_id)
+                            if (currentEditingSpecialization != null && currentEditingSpecialization.specialization_id == specialization.specialization_id)
                             {
                                 currentEditingSpecialization = null;
                             }
-
                             LoadSpecializationsFromDatabase();
 
                             CustomMessageBox.Show("Специальность успешно удалена", "Успешно",
@@ -525,6 +818,38 @@ namespace GenioStudentsApp
                             CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
                     }
                 }
+            }
+        }
+
+        // ==================== ОБРАБОТЧИКИ ДЛЯ ТИПОВ МЕРОПРИЯТИЙ ====================
+
+        private void AddEventTypeButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(EventTypeTextBox.Text))
+            {
+                CustomMessageBox.Show("Введите название вида мероприятия", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var outputParam = new ObjectParameter("event_type_id", typeof(int));
+                    context.usp_EventTypes_Insert(EventTypeTextBox.Text.Trim(), outputParam);
+                    context.SaveChanges();
+
+                    LoadEventTypesFromDatabase();
+                    EventTypeTextBox.Text = "";
+
+                    CustomMessageBox.Show("Вид мероприятия успешно добавлен", "Успешно",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка добавления вида мероприятия: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
 
@@ -549,32 +874,16 @@ namespace GenioStudentsApp
                     if (border != null && border.Children[0] is TextBox textBox)
                     {
                         string newName = textBox.Text.Trim();
-
                         if (string.IsNullOrWhiteSpace(newName))
                         {
                             CustomMessageBox.Show("Название вида мероприятия не может быть пустым", "Ошибка",
                                 CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
                             return;
                         }
-
                         using (var context = new GenioStudentsEntities())
                         {
-                            bool exists = context.EventTypes.Any(et => et.event_type_id != eventType.event_type_id &&
-                                   et.type_name.ToLower().Trim() == newName.ToLower());
-
-                            if (exists)
-                            {
-                                CustomMessageBox.Show("Такой вид мероприятия уже существует!", "Ошибка",
-                                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
-                                return;
-                            }
-
-                            var typeToUpdate = context.EventTypes.Find(eventType.event_type_id);
-                            if (typeToUpdate != null)
-                            {
-                                typeToUpdate.type_name = newName;
-                                context.SaveChanges();
-                            }
+                            context.usp_EventTypes_Update(eventType.event_type_id, newName);
+                            context.SaveChanges();
 
                             currentEditingEventType = null;
                             LoadEventTypesFromDatabase();
@@ -598,39 +907,20 @@ namespace GenioStudentsApp
             if (button != null && button.Tag is EventType eventType)
             {
                 var result = CustomMessageBox.Show("Вы уверены, что хотите удалить вид мероприятия \"" + eventType.type_name + "\"?",
-                    "Подтверждение удаления",
-                    CustomMessageBoxButton.YesNo, CustomMessageBoxIcon.Warning);
-
+                    "Подтверждение удаления", CustomMessageBoxButton.YesNo, CustomMessageBoxIcon.Warning);
                 if (result == CustomMessageBoxResult.Yes)
                 {
                     try
                     {
                         using (var context = new GenioStudentsEntities())
                         {
-                            // ВРЕМЕННО ОТКЛЮЧЕНО: проверка на наличие мероприятий
-                            // bool hasEvents = context.Events.Any(o => o.event_type_id == eventType.event_type_id);
-                            // if (hasEvents)
-                            // {
-                            //     var eventCount = context.Events.Count(o => o.event_type_id == eventType.event_type_id);
-                            //     CustomMessageBox.Show("Невозможно удалить вид мероприятия, так как с ним связано " + eventCount + " мероприятие(й).\n\n" +
-                            //         "Сначала измените вид у этих мероприятий.", "Ошибка",
-                            //         CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-                            //     return;
-                            // }
+                            context.usp_EventTypes_Delete(eventType.event_type_id);
+                            context.SaveChanges();
 
-                            var typeToDelete = context.EventTypes.Find(eventType.event_type_id);
-                            if (typeToDelete != null)
-                            {
-                                context.EventTypes.Remove(typeToDelete);
-                                context.SaveChanges();
-                            }
-
-                            if (currentEditingEventType != null &&
-                                currentEditingEventType.event_type_id == eventType.event_type_id)
+                            if (currentEditingEventType != null && currentEditingEventType.event_type_id == eventType.event_type_id)
                             {
                                 currentEditingEventType = null;
                             }
-
                             LoadEventTypesFromDatabase();
 
                             CustomMessageBox.Show("Вид мероприятия успешно удален", "Успешно",
@@ -646,19 +936,544 @@ namespace GenioStudentsApp
             }
         }
 
+        // ==================== ОБРАБОТЧИКИ ДЛЯ ГРУПП ====================
+
+        private void UpdateGroupLetter()
+        {
+            if (GroupSpecialtyComboBox.SelectedItem is ComboBoxItem selectedItem && selectedItem.Tag != null)
+            {
+                int specId = (int)selectedItem.Tag;
+                var spec = allSpecializations.FirstOrDefault(s => s.specialization_id == specId);
+                if (spec != null && specializationLetterMap.TryGetValue(spec.spec_name, out string letter))
+                {
+                    currentGroupLetter = letter;
+                    GroupLetterTextBox.Text = currentGroupLetter;
+                    return;
+                }
+            }
+            GroupLetterTextBox.Text = "?";
+            currentGroupLetter = "";
+        }
+
+        private void GroupSpecialtyComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            UpdateGroupLetter();
+        }
+
+        private void EditGroupButton_Click(object sender, RoutedEventArgs e)
+        {
+            var button = sender as Button;
+            if (button != null && button.Tag is Group group)
+            {
+                currentEditingGroup = group;
+
+                GroupFormTitle.Text = "Редактировать группу";
+                AddGroupButton.Visibility = Visibility.Collapsed;
+                SaveGroupButton.Visibility = Visibility.Visible;
+                CancelGroupEditButton.Visibility = Visibility.Visible;
+
+                var specItem = GroupSpecialtyComboBox.Items.Cast<ComboBoxItem>().FirstOrDefault(item => (int)item.Tag == group.specialization_id);
+                if (specItem != null)
+                {
+                    GroupSpecialtyComboBox.SelectedItem = specItem;
+                }
+
+                string groupName = group.group_name;
+                if (groupName.Contains("-"))
+                {
+                    string[] parts = groupName.Split('-');
+                    if (parts.Length == 2)
+                    {
+                        GroupLetterTextBox.Text = parts[0];
+                        GroupNumberTextBox.Text = parts[1];
+                        currentGroupLetter = parts[0];
+                    }
+                }
+
+                if (group.curator_id.HasValue)
+                {
+                    var curatorItem = GroupCuratorComboBox.Items.Cast<ComboBoxItem>().FirstOrDefault(item => item.Tag != null && (int)item.Tag == group.curator_id.Value);
+                    if (curatorItem != null)
+                    {
+                        GroupCuratorComboBox.SelectedItem = curatorItem;
+                    }
+                    else
+                    {
+                        GroupCuratorComboBox.SelectedIndex = 0;
+                    }
+                }
+                else
+                {
+                    GroupCuratorComboBox.SelectedIndex = 0;
+                }
+            }
+        }
+
+        private void SaveGroupButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (currentEditingGroup == null)
+            {
+                CustomMessageBox.Show("Ошибка: не выбрана группа для редактирования", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                return;
+            }
+
+            if (GroupSpecialtyComboBox.SelectedItem == null)
+            {
+                CustomMessageBox.Show("Выберите специальность", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            ComboBoxItem specItem = GroupSpecialtyComboBox.SelectedItem as ComboBoxItem;
+            if (specItem == null || specItem.Tag == null)
+            {
+                CustomMessageBox.Show("Выберите специальность", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(GroupNumberTextBox.Text))
+            {
+                CustomMessageBox.Show("Введите номер группы (три цифры)", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            string groupNumber = GroupNumberTextBox.Text.Trim();
+            if (!Regex.IsMatch(groupNumber, @"^\d{3}$"))
+            {
+                CustomMessageBox.Show("Номер группы должен состоять из трех цифр (например: 291)", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            if (string.IsNullOrEmpty(currentGroupLetter))
+            {
+                CustomMessageBox.Show("Не удалось определить букву для выбранной специальности", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            string newGroupName = currentGroupLetter + "-" + groupNumber;
+            int specializationId = (int)specItem.Tag;
+            int? curatorId = null;
+
+            ComboBoxItem curatorItem = GroupCuratorComboBox.SelectedItem as ComboBoxItem;
+            if (curatorItem != null && curatorItem.Tag != null)
+            {
+                curatorId = (int)curatorItem.Tag;
+            }
+
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var existingGroups = context.usp_Groups_GetAll();
+                    bool exists = existingGroups.Any(g => g.group_id != currentEditingGroup.group_id && g.group_name == newGroupName);
+                    if (exists)
+                    {
+                        CustomMessageBox.Show("Группа с таким названием уже существует!", "Ошибка",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    context.usp_Groups_Update(currentEditingGroup.group_id, newGroupName, specializationId, curatorId);
+                    context.SaveChanges();
+
+                    ResetGroupForm();
+                    LoadGroupsFromDatabase();
+
+                    CustomMessageBox.Show("Группа успешно обновлена", "Успешно",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка обновления группы: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void CancelGroupEditButton_Click(object sender, RoutedEventArgs e)
+        {
+            ResetGroupForm();
+        }
+
+        private void ResetGroupForm()
+        {
+            currentEditingGroup = null;
+            GroupFormTitle.Text = "Добавить новую группу";
+            AddGroupButton.Visibility = Visibility.Visible;
+            SaveGroupButton.Visibility = Visibility.Collapsed;
+            CancelGroupEditButton.Visibility = Visibility.Collapsed;
+
+            GroupSpecialtyComboBox.SelectedIndex = 0;
+            GroupNumberTextBox.Text = "";
+            GroupCuratorComboBox.SelectedIndex = 0;
+            GroupLetterTextBox.Text = "";
+            currentGroupLetter = "";
+        }
+
+        private void AddGroupButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (GroupSpecialtyComboBox.SelectedItem == null)
+            {
+                CustomMessageBox.Show("Выберите специальность", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            ComboBoxItem specItem = GroupSpecialtyComboBox.SelectedItem as ComboBoxItem;
+            if (specItem == null || specItem.Tag == null)
+            {
+                CustomMessageBox.Show("Выберите специальность", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(GroupNumberTextBox.Text))
+            {
+                CustomMessageBox.Show("Введите номер группы (три цифры)", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            string groupNumber = GroupNumberTextBox.Text.Trim();
+            if (!Regex.IsMatch(groupNumber, @"^\d{3}$"))
+            {
+                CustomMessageBox.Show("Номер группы должен состоять из трех цифр (например: 291)", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            if (string.IsNullOrEmpty(currentGroupLetter))
+            {
+                CustomMessageBox.Show("Не удалось определить букву для выбранной специальности", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            string groupName = currentGroupLetter + "-" + groupNumber;
+            int specializationId = (int)specItem.Tag;
+            int? curatorId = null;
+
+            ComboBoxItem curatorItem = GroupCuratorComboBox.SelectedItem as ComboBoxItem;
+            if (curatorItem != null && curatorItem.Tag != null)
+            {
+                curatorId = (int)curatorItem.Tag;
+            }
+
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var existingGroups = context.usp_Groups_GetAll();
+                    bool exists = existingGroups.Any(g => g.group_name == groupName);
+                    if (exists)
+                    {
+                        CustomMessageBox.Show("Группа с таким названием уже существует!", "Ошибка",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    var outputParam = new ObjectParameter("group_id", typeof(int));
+                    context.usp_Groups_Insert(groupName, specializationId, curatorId, outputParam);
+                    context.SaveChanges();
+
+                    LoadGroupsFromDatabase();
+                    GroupNumberTextBox.Text = "";
+                    GroupSpecialtyComboBox.SelectedIndex = 0;
+                    GroupCuratorComboBox.SelectedIndex = 0;
+                    GroupLetterTextBox.Text = "";
+
+                    CustomMessageBox.Show("Группа \"" + groupName + "\" успешно добавлена", "Успешно",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка добавления группы: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void DeleteGroupButton_Click(object sender, RoutedEventArgs e)
+        {
+            var button = sender as Button;
+            if (button != null && button.Tag is Group group)
+            {
+                var result = CustomMessageBox.Show("Вы уверены, что хотите удалить группу \"" + group.group_name + "\"?",
+                    "Подтверждение удаления", CustomMessageBoxButton.YesNo, CustomMessageBoxIcon.Warning);
+                if (result == CustomMessageBoxResult.Yes)
+                {
+                    try
+                    {
+                        using (var context = new GenioStudentsEntities())
+                        {
+                            context.usp_Groups_Delete(group.group_id);
+                            context.SaveChanges();
+
+                            if (currentEditingGroup != null && currentEditingGroup.group_id == group.group_id)
+                            {
+                                ResetGroupForm();
+                            }
+                            LoadGroupsFromDatabase();
+
+                            CustomMessageBox.Show("Группа успешно удалена", "Успешно",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        CustomMessageBox.Show("Ошибка удаления группы: " + ex.Message, "Ошибка",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                    }
+                }
+            }
+        }
+
+        // ==================== ОБРАБОТЧИКИ ДЛЯ СОТРУДНИКОВ ====================
+
+        private void AddEmployeeButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(EmployeeFullNameTextBox.Text))
+            {
+                CustomMessageBox.Show("Введите ФИО сотрудника (Фамилия Имя Отчество через пробел)", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            string fullName = EmployeeFullNameTextBox.Text.Trim();
+            string[] nameParts = fullName.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+
+            string lastName = nameParts.Length > 0 ? nameParts[0] : "";
+            string firstName = nameParts.Length > 1 ? nameParts[1] : "";
+            string middleName = nameParts.Length > 2 ? nameParts[2] : "";
+
+            if (string.IsNullOrEmpty(lastName) || string.IsNullOrEmpty(firstName))
+            {
+                CustomMessageBox.Show("Введите как минимум фамилию и имя (Фамилия Имя)", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            string phone = string.IsNullOrWhiteSpace(EmployeePhoneTextBox.Text) ? null : EmployeePhoneTextBox.Text.Trim();
+
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var outputParam = new ObjectParameter("employee_id", typeof(int));
+                    context.usp_Employees_Insert(lastName, firstName, middleName, phone, outputParam);
+                    context.SaveChanges();
+
+                    LoadEmployeesFromDatabase();
+                    EmployeeFullNameTextBox.Text = "";
+                    EmployeePhoneTextBox.Text = "";
+
+                    CustomMessageBox.Show("Сотрудник успешно добавлен", "Успешно",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка добавления сотрудника: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void EditEmployeeButton_Click(object sender, RoutedEventArgs e)
+        {
+            var button = sender as Button;
+            if (button != null && button.Tag is Employee employee)
+            {
+                currentEditingEmployee = employee;
+
+                EmployeeFormTitle.Text = "Редактировать сотрудника";
+                AddEmployeeButton.Visibility = Visibility.Collapsed;
+                SaveEmployeeButton.Visibility = Visibility.Visible;
+                CancelEmployeeEditButton.Visibility = Visibility.Visible;
+
+                string fullName = employee.last_name + " " + employee.first_name + " " + employee.middle_name;
+                EmployeeFullNameTextBox.Text = fullName.Trim();
+                EmployeePhoneTextBox.Text = employee.phone;
+            }
+        }
+
+        private void SaveEmployeeButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (currentEditingEmployee == null)
+            {
+                CustomMessageBox.Show("Ошибка: не выбран сотрудник для редактирования", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(EmployeeFullNameTextBox.Text))
+            {
+                CustomMessageBox.Show("Введите ФИО сотрудника", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            string fullName = EmployeeFullNameTextBox.Text.Trim();
+            string[] nameParts = fullName.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+
+            string lastName = nameParts.Length > 0 ? nameParts[0] : currentEditingEmployee.last_name;
+            string firstName = nameParts.Length > 1 ? nameParts[1] : currentEditingEmployee.first_name;
+            string middleName = nameParts.Length > 2 ? nameParts[2] : currentEditingEmployee.middle_name;
+
+            if (string.IsNullOrEmpty(lastName) || string.IsNullOrEmpty(firstName))
+            {
+                CustomMessageBox.Show("Введите как минимум фамилию и имя (Фамилия Имя)", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            string phone = string.IsNullOrWhiteSpace(EmployeePhoneTextBox.Text) ? null : EmployeePhoneTextBox.Text.Trim();
+
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    context.usp_Employees_Update(currentEditingEmployee.employee_id, lastName, firstName, middleName, phone);
+                    context.SaveChanges();
+
+                    ResetEmployeeForm();
+                    LoadEmployeesFromDatabase();
+                    LoadEmployeesToComboBox();
+
+                    CustomMessageBox.Show("Данные сотрудника обновлены", "Успешно",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка обновления сотрудника: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void CancelEmployeeEditButton_Click(object sender, RoutedEventArgs e)
+        {
+            ResetEmployeeForm();
+        }
+
+        private void ResetEmployeeForm()
+        {
+            currentEditingEmployee = null;
+            EmployeeFormTitle.Text = "Добавить сотрудника";
+            AddEmployeeButton.Visibility = Visibility.Visible;
+            SaveEmployeeButton.Visibility = Visibility.Collapsed;
+            CancelEmployeeEditButton.Visibility = Visibility.Collapsed;
+
+            EmployeeFullNameTextBox.Text = "";
+            EmployeePhoneTextBox.Text = "";
+        }
+
+        private void DeleteEmployeeButton_Click(object sender, RoutedEventArgs e)
+        {
+            var button = sender as Button;
+            if (button != null && button.Tag is Employee employee)
+            {
+                var result = CustomMessageBox.Show("Вы уверены, что хотите удалить сотрудника \"" + employee.last_name + " " + employee.first_name + "\"?",
+                    "Подтверждение удаления", CustomMessageBoxButton.YesNo, CustomMessageBoxIcon.Warning);
+                if (result == CustomMessageBoxResult.Yes)
+                {
+                    try
+                    {
+                        using (var context = new GenioStudentsEntities())
+                        {
+                            context.usp_Employees_Delete(employee.employee_id);
+                            context.SaveChanges();
+
+                            if (currentEditingEmployee != null && currentEditingEmployee.employee_id == employee.employee_id)
+                            {
+                                ResetEmployeeForm();
+                            }
+                            LoadEmployeesFromDatabase();
+                            LoadEmployeesToComboBox();
+
+                            CustomMessageBox.Show("Сотрудник успешно удален", "Успешно",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        CustomMessageBox.Show("Ошибка удаления сотрудника: " + ex.Message, "Ошибка",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                    }
+                }
+            }
+        }
+
+        // ==================== ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ ====================
+
         private void SpecialtyTextBox_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter)
-            {
-                AddSpecialtyButton_Click(sender, e);
-            }
+            if (e.Key == Key.Enter) AddSpecialtyButton_Click(sender, e);
         }
 
         private void EventTypeTextBox_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter)
+            if (e.Key == Key.Enter) AddEventTypeButton_Click(sender, e);
+        }
+
+        private void GroupNumberTextBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+        {
+            foreach (char c in e.Text)
             {
-                AddEventTypeButton_Click(sender, e);
+                if (!char.IsDigit(c))
+                {
+                    e.Handled = true;
+                    return;
+                }
+            }
+        }
+
+        // ==================== ОЧИСТКА ФОРМ ====================
+
+        private void ClearSpecialtyButton_Click(object sender, RoutedEventArgs e)
+        {
+            SpecialtyTextBox.Text = "";
+            SpecialtyTextBox.Focus();
+        }
+
+        private void ClearEventTypeButton_Click(object sender, RoutedEventArgs e)
+        {
+            EventTypeTextBox.Text = "";
+            EventTypeTextBox.Focus();
+        }
+
+        private void ClearGroupFormButton_Click(object sender, RoutedEventArgs e)
+        {
+            // Очищаем форму группы
+            if (currentEditingGroup != null)
+            {
+                ResetGroupForm();
+            }
+            else
+            {
+                GroupSpecialtyComboBox.SelectedIndex = 0;
+                GroupNumberTextBox.Text = "";
+                GroupCuratorComboBox.SelectedIndex = 0;
+                GroupLetterTextBox.Text = "";
+                currentGroupLetter = "";
+            }
+        }
+
+        private void ClearEmployeeFormButton_Click(object sender, RoutedEventArgs e)
+        {
+            // Очищаем форму сотрудника
+            if (currentEditingEmployee != null)
+            {
+                ResetEmployeeForm();
+            }
+            else
+            {
+                EmployeeFullNameTextBox.Text = "";
+                EmployeePhoneTextBox.Text = "";
             }
         }
     }

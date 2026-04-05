@@ -212,6 +212,7 @@
     <Compile Include="sysdiagram.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
+    <Compile Include="ThemeManager.cs" />
     <Compile Include="usp_EmployeeEvents_GetAll_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
@@ -385,6 +386,14 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Include="Themes\DarkTheme.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Themes\LightTheme.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs">
@@ -431,6 +440,9 @@
       <DependentUpon>GenioStudentModel.edmx</DependentUpon>
       <LastGenOutput>GenioStudentModel.cs</LastGenOutput>
     </Content>
+    <Resource Include="images\iconsMenu\help_icon.png" />
+    <Resource Include="images\iconsMenu\sun.png" />
+    <Resource Include="images\iconsMenu\moon.png" />
     <Resource Include="images\logoGenioShort.png" />
     <Resource Include="images\iconsMenu\collapse.png" />
     <Resource Include="images\addIcon.png" />
@@ -442,7 +454,6 @@
     <Resource Include="images\filterIcon.png" />
     <Resource Include="images\iconRemove.png" />
     <Resource Include="images\iconsMenu\analytics_icon.png" />
-    <Resource Include="images\iconsMenu\help_icon.png" />
     <Resource Include="images\iconsMenu\honorboard_icon.png" />
     <Resource Include="images\iconsMenu\olympiads_icon.png" />
     <Resource Include="images\iconsMenu\reports_icon.png" />

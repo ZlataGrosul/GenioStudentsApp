@@ -25,6 +25,7 @@ namespace GenioStudentsApp
         private List<RatingItem> currentRatingList = new List<RatingItem>();
         private List<SpecializationStat> currentSpecStats = new List<SpecializationStat>();
         private GroupStat currentActiveGroup = null;
+        private bool isRefreshing = false;
 
         public AnalyticsPage()
         {
@@ -34,6 +35,41 @@ namespace GenioStudentsApp
             timer = new DispatcherTimer();
             timer.Interval = TimeSpan.FromMinutes(5);
             timer.Tick += Timer_Tick;
+
+            ThemeManager.Instance.ThemeChanged += OnThemeChanged;
+        }
+
+        private async void OnThemeChanged(object sender, bool isDarkTheme)
+        {
+            if (isRefreshing) return;
+            isRefreshing = true;
+
+            try
+            {
+                // Обновляем DataGrid
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    if (RatingDataGrid != null)
+                    {
+                        var itemsSource = RatingDataGrid.ItemsSource;
+                        RatingDataGrid.ItemsSource = null;
+                        RatingDataGrid.ItemsSource = itemsSource;
+                    }
+                });
+
+                // Перерисовываем графики
+                await Dispatcher.InvokeAsync(async () =>
+                {
+                    if (currentMonthsData.Any())
+                        await BuildBarChartAsync();
+                    if (currentSpecStats.Any())
+                        await LoadSpecializationStatsAsync();
+                });
+            }
+            finally
+            {
+                isRefreshing = false;
+            }
         }
 
         private void InitializeColors()
@@ -57,13 +93,13 @@ namespace GenioStudentsApp
 
         private void Page_Loaded(object sender, RoutedEventArgs e)
         {
-            LoadAnalyticsData();
+            _ = LoadAnalyticsDataAsync();
             timer.Start();
         }
 
-        private void Timer_Tick(object sender, EventArgs e) => LoadAnalyticsData();
+        private void Timer_Tick(object sender, EventArgs e) => _ = LoadAnalyticsDataAsync();
 
-        private async void LoadAnalyticsData()
+        private async Task LoadAnalyticsDataAsync()
         {
             try
             {
@@ -74,8 +110,11 @@ namespace GenioStudentsApp
             }
             catch (Exception ex)
             {
-                CustomMessageBox.Show("Ошибка загрузки аналитики: " + ex.Message, "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    CustomMessageBox.Show("Ошибка загрузки аналитики: " + ex.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                });
             }
         }
 
@@ -89,14 +128,18 @@ namespace GenioStudentsApp
                 var eventsThisMonth = await db.Events
                     .Where(o => o.event_date >= firstDayOfMonth && o.event_date <= lastDayOfMonth)
                     .CountAsync();
-                EventCountText.Text = eventsThisMonth.ToString();
+
+                await Dispatcher.InvokeAsync(() => EventCountText.Text = eventsThisMonth.ToString());
                 await BuildBarChartAsync();
             }
             catch (Exception ex)
             {
-                CustomMessageBox.Show("Ошибка загрузки статистики мероприятий: " + ex.Message, "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-                EventCountText.Text = "0";
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    CustomMessageBox.Show("Ошибка загрузки статистики мероприятий: " + ex.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                    EventCountText.Text = "0";
+                });
             }
         }
 
@@ -105,7 +148,8 @@ namespace GenioStudentsApp
             try
             {
                 var currentDate = DateTime.Now;
-                currentMonthsData.Clear();
+                var monthsData = new List<MonthData>();
+
                 for (int i = 3; i >= 0; i--)
                 {
                     var monthDate = currentDate.AddMonths(-i);
@@ -114,7 +158,8 @@ namespace GenioStudentsApp
                     var count = await db.Events
                         .Where(o => o.event_date >= firstDayOfMonth && o.event_date <= lastDayOfMonth)
                         .CountAsync();
-                    currentMonthsData.Add(new MonthData
+
+                    monthsData.Add(new MonthData
                     {
                         MonthName = monthDate.ToString("MMM", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")).ToUpper(),
                         MonthNumber = monthDate.Month,
@@ -122,79 +167,98 @@ namespace GenioStudentsApp
                         EventCount = count
                     });
                 }
-                BarChartGrid.Children.Clear();
-                MonthLegendPanel.Children.Clear();
-                int maxCount = currentMonthsData.Max(m => m.EventCount);
-                if (maxCount == 0) maxCount = 1;
-                double columnWidth = 28;
-                double spacing = 35;
-                double startX = 0;
-                double maxHeight = 110;
-                for (int i = 0; i < currentMonthsData.Count; i++)
+
+                currentMonthsData = monthsData;
+
+                await Dispatcher.InvokeAsync(() =>
                 {
-                    var month = currentMonthsData[i];
-                    var columnContainer = new StackPanel
+                    BarChartGrid.Children.Clear();
+                    MonthLegendPanel.Children.Clear();
+
+                    int maxCount = currentMonthsData.Max(m => m.EventCount);
+                    if (maxCount == 0) maxCount = 1;
+                    double columnWidth = 28;
+                    double spacing = 35;
+                    double startX = 0;
+                    double maxHeight = 110;
+
+                    for (int i = 0; i < currentMonthsData.Count; i++)
                     {
-                        Width = columnWidth,
-                        VerticalAlignment = System.Windows.VerticalAlignment.Bottom,
-                        Margin = new System.Windows.Thickness(startX + i * (columnWidth + spacing), 0, 0, 0),
-                        HorizontalAlignment = System.Windows.HorizontalAlignment.Left
-                    };
-                    double normalizedHeight = (double)month.EventCount / maxCount * maxHeight;
-                    if (normalizedHeight < 8 && month.EventCount > 0) normalizedHeight = 8;
-                    var countText = new TextBlock
-                    {
-                        Text = month.EventCount.ToString(),
-                        Foreground = Brushes.White,
-                        FontSize = 11,
-                        FontWeight = FontWeights.Bold,
-                        HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                        Margin = new System.Windows.Thickness(0, 0, 0, 6)
-                    };
-                    var column = new Border
-                    {
-                        Height = normalizedHeight,
-                        Width = columnWidth,
-                        Background = chartColors[i % chartColors.Length],
-                        CornerRadius = new CornerRadius(4, 4, 0, 0),
-                        Cursor = Cursors.Hand,
-                        ToolTip = month.MonthName + ": " + month.EventCount + " мероприятий"
-                    };
-                    column.MouseEnter += (s, e) => column.Background = new SolidColorBrush(Color.FromRgb(80, 69, 213));
-                    column.MouseLeave += (s, e) => column.Background = chartColors[i % chartColors.Length];
-                    columnContainer.Children.Add(countText);
-                    columnContainer.Children.Add(column);
-                    BarChartGrid.Children.Add(columnContainer);
-                    var legendItem = new StackPanel
-                    {
-                        Orientation = System.Windows.Controls.Orientation.Horizontal,
-                        Margin = new System.Windows.Thickness(0, 0, 25, 0),
-                        VerticalAlignment = System.Windows.VerticalAlignment.Center
-                    };
-                    var colorBox = new Border
-                    {
-                        Width = 12,
-                        Height = 12,
-                        Background = chartColors[i % chartColors.Length],
-                        Margin = new System.Windows.Thickness(0, 0, 6, 0),
-                        CornerRadius = new CornerRadius(2)
-                    };
-                    var monthText = new TextBlock
-                    {
-                        Text = month.MonthName,
-                        Foreground = new SolidColorBrush(Color.FromArgb(255, 180, 180, 180)),
-                        FontSize = 11,
-                        FontWeight = FontWeights.SemiBold
-                    };
-                    legendItem.Children.Add(colorBox);
-                    legendItem.Children.Add(monthText);
-                    MonthLegendPanel.Children.Add(legendItem);
-                }
+                        var month = currentMonthsData[i];
+                        var columnContainer = new StackPanel
+                        {
+                            Width = columnWidth,
+                            VerticalAlignment = System.Windows.VerticalAlignment.Bottom,
+                            Margin = new System.Windows.Thickness(startX + i * (columnWidth + spacing), 0, 0, 0),
+                            HorizontalAlignment = System.Windows.HorizontalAlignment.Left
+                        };
+                        double normalizedHeight = (double)month.EventCount / maxCount * maxHeight;
+                        if (normalizedHeight < 8 && month.EventCount > 0) normalizedHeight = 8;
+
+                        var countText = new TextBlock
+                        {
+                            Text = month.EventCount.ToString(),
+                            Foreground = Brushes.White,
+                            FontSize = 11,
+                            FontWeight = FontWeights.Bold,
+                            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                            Margin = new System.Windows.Thickness(0, 0, 0, 6)
+                        };
+
+                        var column = new Border
+                        {
+                            Height = normalizedHeight,
+                            Width = columnWidth,
+                            Background = chartColors[i % chartColors.Length],
+                            CornerRadius = new CornerRadius(4, 4, 0, 0),
+                            Cursor = Cursors.Hand,
+                            ToolTip = month.MonthName + ": " + month.EventCount + " мероприятий"
+                        };
+
+                        column.MouseEnter += (s, ev) => column.Background = new SolidColorBrush(Color.FromRgb(80, 69, 213));
+                        column.MouseLeave += (s, ev) => column.Background = chartColors[i % chartColors.Length];
+
+                        columnContainer.Children.Add(countText);
+                        columnContainer.Children.Add(column);
+                        BarChartGrid.Children.Add(columnContainer);
+
+                        var legendItem = new StackPanel
+                        {
+                            Orientation = System.Windows.Controls.Orientation.Horizontal,
+                            Margin = new System.Windows.Thickness(0, 0, 25, 0),
+                            VerticalAlignment = System.Windows.VerticalAlignment.Center
+                        };
+
+                        var colorBox = new Border
+                        {
+                            Width = 12,
+                            Height = 12,
+                            Background = chartColors[i % chartColors.Length],
+                            Margin = new System.Windows.Thickness(0, 0, 6, 0),
+                            CornerRadius = new CornerRadius(2)
+                        };
+
+                        var monthText = new TextBlock
+                        {
+                            Text = month.MonthName,
+                            Foreground = new SolidColorBrush(Color.FromArgb(255, 180, 180, 180)),
+                            FontSize = 11,
+                            FontWeight = FontWeights.SemiBold
+                        };
+
+                        legendItem.Children.Add(colorBox);
+                        legendItem.Children.Add(monthText);
+                        MonthLegendPanel.Children.Add(legendItem);
+                    }
+                });
             }
             catch (Exception ex)
             {
-                CustomMessageBox.Show("Ошибка построения графика: " + ex.Message, "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    CustomMessageBox.Show("Ошибка построения графика: " + ex.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                });
             }
         }
 
@@ -223,11 +287,12 @@ namespace GenioStudentsApp
                     .ThenBy(s => s.FullName)
                     .Take(10)
                     .ToListAsync();
-                currentRatingList.Clear();
+
+                var ratingList = new List<RatingItem>();
                 int position = 1;
                 foreach (var student in students)
                 {
-                    currentRatingList.Add(new RatingItem
+                    ratingList.Add(new RatingItem
                     {
                         Position = position++,
                         FullName = student.FullName,
@@ -237,19 +302,29 @@ namespace GenioStudentsApp
                         Group = student.GroupName
                     });
                 }
-                RatingDataGrid.ItemsSource = null;
-                RatingDataGrid.ItemsSource = currentRatingList;
-                if (!currentRatingList.Any())
+
+                currentRatingList = ratingList;
+
+                await Dispatcher.InvokeAsync(() =>
                 {
-                    currentRatingList.Add(new RatingItem { Position = 1, FullName = "Нет данных", EventCount = 0, WinsCount = 0, Course = 0, Group = "" });
                     RatingDataGrid.ItemsSource = null;
                     RatingDataGrid.ItemsSource = currentRatingList;
-                }
+
+                    if (!currentRatingList.Any())
+                    {
+                        currentRatingList.Add(new RatingItem { Position = 1, FullName = "Нет данных", EventCount = 0, WinsCount = 0, Course = 0, Group = "" });
+                        RatingDataGrid.ItemsSource = null;
+                        RatingDataGrid.ItemsSource = currentRatingList;
+                    }
+                });
             }
             catch (Exception ex)
             {
-                CustomMessageBox.Show("Ошибка загрузки рейтинговой таблицы: " + ex.Message, "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    CustomMessageBox.Show("Ошибка загрузки рейтинговой таблицы: " + ex.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                });
             }
         }
 
@@ -272,40 +347,52 @@ namespace GenioStudentsApp
                     .Where(s => s.EventCount > 0)
                     .OrderByDescending(s => s.EventCount)
                     .ToListAsync();
-                currentSpecStats.Clear();
-                PieChartCanvas.Children.Clear();
-                SpecializationLegend.Children.Clear();
+
+                var specStats = new List<SpecializationStat>();
+
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    PieChartCanvas.Children.Clear();
+                    SpecializationLegend.Children.Clear();
+                });
+
                 if (!stats.Any())
                 {
-                    var noDataText = new TextBlock
+                    await Dispatcher.InvokeAsync(() =>
                     {
-                        Text = "Нет данных",
-                        Foreground = Brushes.White,
-                        FontSize = 16,
-                        FontWeight = FontWeights.Bold,
-                        HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                        VerticalAlignment = System.Windows.VerticalAlignment.Center
-                    };
-                    Canvas.SetLeft(noDataText, 100);
-                    Canvas.SetTop(noDataText, 130);
-                    PieChartCanvas.Children.Add(noDataText);
+                        var noDataText = new TextBlock
+                        {
+                            Text = "Нет данных",
+                            Foreground = Brushes.White,
+                            FontSize = 16,
+                            FontWeight = FontWeights.Bold,
+                            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                            VerticalAlignment = System.Windows.VerticalAlignment.Center
+                        };
+                        Canvas.SetLeft(noDataText, 100);
+                        Canvas.SetTop(noDataText, 130);
+                        PieChartCanvas.Children.Add(noDataText);
+                    });
                     return;
                 }
+
                 double total = stats.Sum(s => s.EventCount);
                 double startAngle = 0;
                 double centerX = 150;
                 double centerY = 150;
                 double radius = 100;
                 int index = 0;
+
                 foreach (var stat in stats)
                 {
-                    currentSpecStats.Add(new SpecializationStat
+                    specStats.Add(new SpecializationStat
                     {
                         Specialization = stat.Specialization,
                         StudentCount = stat.StudentCount,
                         EventCount = stat.EventCount,
                         Color = chartColors[index % chartColors.Length]
                     });
+
                     double percentage = (double)stat.EventCount / total;
                     double sweepAngle = percentage * 360;
                     var path = CreatePieSlice(centerX, centerY, radius, startAngle, sweepAngle);
@@ -313,41 +400,55 @@ namespace GenioStudentsApp
                     path.Stroke = new SolidColorBrush(Color.FromRgb(48, 48, 48));
                     path.StrokeThickness = 2;
                     path.Cursor = Cursors.Hand;
-                    path.MouseEnter += (s, e) => path.Opacity = 0.85;
-                    path.MouseLeave += (s, e) => path.Opacity = 1.0;
-                    path.Tag = stat;
+
+                    path.MouseEnter += (s, ev) => path.Opacity = 0.85;
+                    path.MouseLeave += (s, ev) => path.Opacity = 1.0;
                     path.ToolTip = stat.Specialization + "\nУчастий: " + stat.EventCount + " (" + percentage.ToString("P1") + ")";
-                    path.MouseLeftButtonDown += (s, e) =>
+                    path.MouseLeftButtonDown += (s, ev) =>
                     {
                         CustomMessageBox.Show(stat.Specialization + "\nУчащихся: " + stat.StudentCount + "\nУчастий в мероприятиях: " + stat.EventCount,
                             "Статистика специальности");
                     };
-                    PieChartCanvas.Children.Add(path);
-                    var legendItem = CreateLegendItem(stat.Specialization, stat.EventCount, stat.StudentCount, percentage, chartColors[index % chartColors.Length]);
-                    SpecializationLegend.Children.Add(legendItem);
+
+                    await Dispatcher.InvokeAsync(() =>
+                    {
+                        PieChartCanvas.Children.Add(path);
+                        var legendItem = CreateLegendItem(stat.Specialization, stat.EventCount, stat.StudentCount, percentage, chartColors[index % chartColors.Length]);
+                        SpecializationLegend.Children.Add(legendItem);
+                    });
+
                     startAngle += sweepAngle;
                     index++;
                 }
-                var centerText = new StackPanel
+
+                currentSpecStats = specStats;
+
+                await Dispatcher.InvokeAsync(() =>
                 {
-                    Orientation = System.Windows.Controls.Orientation.Vertical,
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                    VerticalAlignment = System.Windows.VerticalAlignment.Center,
-                    Width = 120,
-                    Height = 50
-                };
-                var totalText = new TextBlock { Text = "Всего", Foreground = Brushes.LightGray, FontSize = 13, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
-                var countText = new TextBlock { Text = total.ToString(), Foreground = Brushes.White, FontSize = 22, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
-                centerText.Children.Add(totalText);
-                centerText.Children.Add(countText);
-                Canvas.SetLeft(centerText, centerX - 60);
-                Canvas.SetTop(centerText, centerY - 25);
-                PieChartCanvas.Children.Add(centerText);
+                    var centerText = new StackPanel
+                    {
+                        Orientation = System.Windows.Controls.Orientation.Vertical,
+                        HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                        VerticalAlignment = System.Windows.VerticalAlignment.Center,
+                        Width = 120,
+                        Height = 50
+                    };
+                    var totalText = new TextBlock { Text = "Всего", Foreground = Brushes.LightGray, FontSize = 13, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+                    var countText = new TextBlock { Text = total.ToString(), Foreground = Brushes.White, FontSize = 22, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+                    centerText.Children.Add(totalText);
+                    centerText.Children.Add(countText);
+                    Canvas.SetLeft(centerText, centerX - 60);
+                    Canvas.SetTop(centerText, centerY - 25);
+                    PieChartCanvas.Children.Add(centerText);
+                });
             }
             catch (Exception ex)
             {
-                CustomMessageBox.Show("Ошибка загрузки статистики специальностей: " + ex.Message, "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    CustomMessageBox.Show("Ошибка загрузки статистики специальностей: " + ex.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                });
             }
         }
 
@@ -388,21 +489,28 @@ namespace GenioStudentsApp
                     .Select(g => new { GroupName = g.Key, StudentCount = g.Count() })
                     .OrderByDescending(g => g.StudentCount)
                     .FirstOrDefaultAsync();
-                if (activeGroup != null)
+
+                await Dispatcher.InvokeAsync(() =>
                 {
-                    ActiveGroupText.Text = activeGroup.GroupName;
-                    currentActiveGroup = new GroupStat { GroupName = activeGroup.GroupName, StudentCount = activeGroup.StudentCount };
-                }
-                else
-                {
-                    ActiveGroupText.Text = "Нет данных";
-                }
+                    if (activeGroup != null)
+                    {
+                        ActiveGroupText.Text = activeGroup.GroupName;
+                        currentActiveGroup = new GroupStat { GroupName = activeGroup.GroupName, StudentCount = activeGroup.StudentCount };
+                    }
+                    else
+                    {
+                        ActiveGroupText.Text = "Нет данных";
+                    }
+                });
             }
             catch (Exception ex)
             {
-                CustomMessageBox.Show("Ошибка загрузки активной группы: " + ex.Message, "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-                ActiveGroupText.Text = "Ошибка";
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    CustomMessageBox.Show("Ошибка загрузки активной группы: " + ex.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                    ActiveGroupText.Text = "Ошибка";
+                });
             }
         }
 

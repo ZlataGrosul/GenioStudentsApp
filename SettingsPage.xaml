@@ -5,7 +5,8 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       mc:Ignorable="d" 
       Title="SettingsPage"
-      Background="{StaticResource WindowBackground}">
+      Background="{StaticResource WindowBackground}"
+      ScrollViewer.VerticalScrollBarVisibility="Auto">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -13,81 +14,333 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="Настройки" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="30,15,20,20" HorizontalAlignment="Left"/>
+        <!-- Шапка с заголовком и переключателем темы -->
+        <Border Grid.Row="0" Background="Transparent" Margin="30,15,20,20">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
 
-        <Grid Grid.Row="1" Margin="20,0,20,20">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="10"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="Настройки" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
 
-            <!-- ЛЕВЫЙ ФРЕЙМ - СПЕЦИАЛЬНОСТИ -->
-            <Border Grid.Column="0" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Style="{StaticResource HoverFrameStyle}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Style="{StaticResource CustomScrollViewerStyle}">
+            <StackPanel Margin="20,0,20,20">
 
-                    <TextBlock Grid.Row="0" Text="Специальности" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="15,15,15,10" HorizontalAlignment="Left"/>
+                <!-- ==================== ФРЕЙМ 1: СПЕЦИАЛЬНОСТИ ==================== -->
+                <Border Background="{StaticResource ReportFrameColor}" CornerRadius="8" Margin="0,0,0,15" Style="{StaticResource HoverFrameStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
 
-                    <Border Grid.Row="1" Background="Transparent" Margin="15,0,15,15">
-                        <Grid>
+                        <Border Grid.Row="0" Background="Transparent" Padding="15,10,15,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Специальности" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center"/>
+                                <Button x:Name="CollapseSpecialtiesBtn" Grid.Column="1" Style="{StaticResource TransparentIconButtonStyle}" Width="30" Height="30" HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Hand">
+                                    <Image x:Name="CollapseSpecialtiesIcon" Source="/Images/iconsMenu/collapse.png" Width="16" Height="16" Stretch="Uniform"/>
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <Grid x:Name="SpecialtiesContentGrid" Grid.Row="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <Border Grid.Row="0" Background="Transparent" Margin="15,0,15,15">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="SpecialtyTextBox" Style="{StaticResource SearchTextBoxStyle}" Background="{StaticResource MenuItemHoverColor}" Foreground="{StaticResource LightTextColor}" FontSize="12" Padding="7" Height="35" MaxLength="100" VerticalContentAlignment="Center"/>
+                                    <Button x:Name="AddSpecialtyButton" Grid.Column="1" Style="{StaticResource PurpleCircleButtonStyle}" Width="36" Height="36" Margin="10,0,0,0" Click="AddSpecialtyButton_Click">
+                                        <Image Source="/Images/addIcon.png" Width="18" Height="18" Stretch="Uniform"/>
+                                    </Button>
+                                    <Button x:Name="ClearSpecialtyButton" Grid.Column="2" Style="{StaticResource DeleteButtonStyle}" Width="36" Height="36" Margin="10,0,0,0" Click="ClearSpecialtyButton_Click" ToolTip="Очистить поле">
+                                        <Image Source="/Images/cleanicon.png" Width="19" Height="19" Stretch="Uniform"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <ScrollViewer Grid.Row="1" Style="{StaticResource CustomScrollViewerStyle}" Padding="15" MaxHeight="250">
+                                <StackPanel x:Name="SpecialtiesList"/>
+                            </ScrollViewer>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- ==================== ФРЕЙМ 2: ВИДЫ МЕРОПРИЯТИЙ ==================== -->
+                <Border Background="{StaticResource ReportFrameColor}" CornerRadius="8" Margin="0,0,0,15" Style="{StaticResource HoverFrameStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Background="Transparent" Padding="15,10,15,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Виды мероприятий" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center"/>
+                                <Button x:Name="CollapseEventTypesBtn" Grid.Column="1" Style="{StaticResource TransparentIconButtonStyle}" Width="30" Height="30" HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Hand">
+                                    <Image x:Name="CollapseEventTypesIcon" Source="/Images/iconsMenu/collapse.png" Width="16" Height="16" Stretch="Uniform"/>
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <Grid x:Name="EventTypesContentGrid" Grid.Row="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <Border Grid.Row="0" Background="Transparent" Margin="15,0,15,15">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="EventTypeTextBox" Style="{StaticResource SearchTextBoxStyle}" Background="{StaticResource MenuItemHoverColor}" Foreground="{StaticResource LightTextColor}" FontSize="12" Padding="7" Height="35" MaxLength="100" VerticalContentAlignment="Center"/>
+                                    <Button x:Name="AddEventTypeButton" Grid.Column="1" Style="{StaticResource PurpleCircleButtonStyle}" Width="36" Height="36" Margin="10,0,0,0" Click="AddEventTypeButton_Click">
+                                        <Image Source="/Images/addIcon.png" Width="18" Height="18" Stretch="Uniform"/>
+                                    </Button>
+                                    <Button x:Name="ClearEventTypeButton" Grid.Column="2" Style="{StaticResource DeleteButtonStyle}" Width="36" Height="36" Margin="10,0,0,0" Click="ClearEventTypeButton_Click" ToolTip="Очистить поле">
+                                        <Image Source="/Images/cleanicon.png" Width="19" Height="19" Stretch="Uniform"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <ScrollViewer Grid.Row="1" Style="{StaticResource CustomScrollViewerStyle}" Padding="15" MaxHeight="250">
+                                <StackPanel x:Name="EventTypesList"/>
+                            </ScrollViewer>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- ==================== ФРЕЙМ 3: ГРУППЫ ==================== -->
+                <Border Background="{StaticResource ReportFrameColor}" CornerRadius="8" Margin="0,0,0,15" Style="{StaticResource HoverFrameStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Background="Transparent" Padding="15,10,15,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Группы" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center"/>
+                                <Button x:Name="CollapseGroupsBtn" Grid.Column="1" Style="{StaticResource TransparentIconButtonStyle}" Width="30" Height="30" HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Hand">
+                                    <Image x:Name="CollapseGroupsIcon" Source="/Images/iconsMenu/collapse.png" Width="16" Height="16" Stretch="Uniform"/>
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <Grid x:Name="GroupsContentGrid" Grid.Row="1" Margin="0,0,0,15">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="0.5*"/>
+                                <ColumnDefinition Width="20"/>
+                                <ColumnDefinition Width="0.5*"/>
                             </Grid.ColumnDefinitions>
 
-                            <TextBox x:Name="SpecialtyTextBox" Style="{StaticResource SearchTextBoxStyle}" Background="{StaticResource MenuItemHoverColor}" Foreground="{StaticResource LightTextColor}" FontSize="12" Padding="7" Height="35" MaxLength="100" VerticalContentAlignment="Center"/>
+                            <!-- Левая часть: список существующих групп -->
+                            <Border Grid.Column="0" Background="Transparent" Margin="10,0,5,0">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="Существующие группы" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="10,0,0,10"/>
+                                    <ScrollViewer Grid.Row="1" Style="{StaticResource CustomScrollViewerStyle}" Padding="10,0,20,15" MaxHeight="350">
+                                        <StackPanel x:Name="GroupsList"/>
+                                    </ScrollViewer>
+                                </Grid>
+                            </Border>
 
-                            <Button x:Name="AddSpecialtyButton" Grid.Column="1" Style="{StaticResource PurpleCircleButtonStyle}" Width="36" Height="36" Margin="10,0,0,0" Click="AddSpecialtyButton_Click">
-                                <Image Source="/Images/addIcon.png" Width="18" Height="18" Stretch="Uniform"/>
-                            </Button>
+                            <!-- Разделитель -->
+                            <Border Grid.Column="1" Width="1" Background="{StaticResource IconGrayColor}" Opacity="0.3" Margin="5,10,5,10"/>
+
+                            <!-- Правая часть: форма добавления/редактирования группы -->
+                            <Border Grid.Column="2" Background="Transparent" Margin="5,0,10,0">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+
+                                    <TextBlock x:Name="GroupFormTitle" Grid.Row="0" Text="Добавить новую группу" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,15"/>
+
+                                    <!-- Выбор специальности -->
+                                    <TextBlock Grid.Row="1" Text="Специальность:" FontSize="12" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,5"/>
+                                    <ComboBox x:Name="GroupSpecialtyComboBox" Grid.Row="2" Style="{StaticResource CustomComboBoxStyle}" Height="35" Margin="0,0,0,15" SelectionChanged="GroupSpecialtyComboBox_SelectionChanged"/>
+
+                                    <!-- Номер группы и куратор в одной строке -->
+                                    <Grid Grid.Row="3" Margin="0,0,0,15">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="15"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- Номер группы -->
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="Номер:" FontSize="12" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <Border Background="{StaticResource MenuItemHoverColor}" CornerRadius="8" Height="35" Width="100">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="45"/>
+                                                        <ColumnDefinition Width="10"/>
+                                                        <ColumnDefinition Width="45"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox x:Name="GroupLetterTextBox" Style="{StaticResource SearchTextBoxStyle}" Background="Transparent" Foreground="{StaticResource LightTextColor}" FontSize="14" FontWeight="Bold" TextAlignment="Center" VerticalContentAlignment="Center" BorderThickness="0" IsReadOnly="True" IsEnabled="False"/>
+                                                    <TextBlock Grid.Column="1" Text="-" Foreground="{StaticResource LightTextColor}" FontSize="14" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                    <TextBox x:Name="GroupNumberTextBox" Grid.Column="2" Style="{StaticResource SearchTextBoxStyle}" Background="Transparent" Foreground="{StaticResource LightTextColor}" FontSize="14" TextAlignment="Center" VerticalContentAlignment="Center" BorderThickness="0" MaxLength="3" PreviewTextInput="GroupNumberTextBox_PreviewTextInput"/>
+                                                </Grid>
+                                            </Border>
+                                        </StackPanel>
+
+                                        <!-- Куратор -->
+                                        <Grid Grid.Column="2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="Куратор:" FontSize="12" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <ComboBox x:Name="GroupCuratorComboBox" Grid.Column="1" Style="{StaticResource SearchableComboBoxStyle}" Height="35"/>
+                                        </Grid>
+                                    </Grid>
+
+                                    <!-- Кнопки управления -->
+                                    <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                        <Button x:Name="CancelGroupEditButton" Style="{StaticResource CircleButtonStyle}" Width="36" Height="36" Margin="0,0,10,0" Click="CancelGroupEditButton_Click" Visibility="Collapsed" ToolTip="Отменить редактирование">
+                                            <Image Source="/Images/backIcon.png" Width="20" Height="20" Stretch="Uniform"/>
+                                        </Button>
+                                        <Button x:Name="AddGroupButton" Style="{StaticResource PurpleCircleButtonStyle}" Width="36" Height="36" Margin="0,0,10,0" Click="AddGroupButton_Click" ToolTip="Добавить группу">
+                                            <Image Source="/Images/addIcon.png" Width="20" Height="20" Stretch="Uniform"/>
+                                        </Button>
+                                        <Button x:Name="SaveGroupButton" Style="{StaticResource PurpleCircleButtonStyle}" Width="36" Height="36" Margin="0,0,10,0" Click="SaveGroupButton_Click" Visibility="Collapsed" ToolTip="Сохранить изменения">
+                                            <Image Source="/Images/saveIcon.png" Width="18" Height="18" Stretch="Uniform"/>
+                                        </Button>
+                                        <Button x:Name="ClearGroupFormButton" Style="{StaticResource DeleteButtonStyle}" Width="36" Height="36" Margin="0,0,0,0" Click="ClearGroupFormButton_Click" ToolTip="Очистить форму">
+                                            <Image Source="/Images/cleanicon.png" Width="19" Height="19" Stretch="Uniform"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
                         </Grid>
-                    </Border>
+                    </Grid>
+                </Border>
 
-                    <ScrollViewer Grid.Row="2" Style="{StaticResource CustomScrollViewerStyle}" Padding="15,0,15,15">
-                        <StackPanel x:Name="SpecialtiesList"/>
-                    </ScrollViewer>
-                </Grid>
-            </Border>
+                <!-- ==================== ФРЕЙМ 4: СОТРУДНИКИ ==================== -->
+                <Border Background="{StaticResource ReportFrameColor}" CornerRadius="8" Margin="0,0,0,15" Style="{StaticResource HoverFrameStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
 
-            <!-- РАЗДЕЛИТЕЛЬ -->
-            <Border Grid.Column="1" Background="Transparent"/>
+                        <Border Grid.Row="0" Background="Transparent" Padding="15,10,15,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Сотрудники (кураторы)" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center"/>
+                                <Button x:Name="CollapseEmployeesBtn" Grid.Column="1" Style="{StaticResource TransparentIconButtonStyle}" Width="30" Height="30" HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="Hand">
+                                    <Image x:Name="CollapseEmployeesIcon" Source="/Images/iconsMenu/collapse.png" Width="16" Height="16" Stretch="Uniform"/>
+                                </Button>
+                            </Grid>
+                        </Border>
 
-            <!-- ПРАВЫЙ ФРЕЙМ - ВИДЫ МЕРОПРИЯТИЙ -->
-            <Border Grid.Column="2" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Style="{StaticResource HoverFrameStyle}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-
-                    <TextBlock Grid.Row="0" Text="Виды мероприятий" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="15,15,15,10" HorizontalAlignment="Left"/>
-
-                    <Border Grid.Row="1" Background="Transparent" Margin="15,0,15,15">
-                        <Grid>
+                        <Grid x:Name="EmployeesContentGrid" Grid.Row="1" Margin="0,0,0,15">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="0.5*"/>
+                                <ColumnDefinition Width="20"/>
+                                <ColumnDefinition Width="0.5*"/>
                             </Grid.ColumnDefinitions>
 
-                            <TextBox x:Name="EventTypeTextBox" Style="{StaticResource SearchTextBoxStyle}" Background="{StaticResource MenuItemHoverColor}" Foreground="{StaticResource LightTextColor}" FontSize="12" Padding="7" Height="35" MaxLength="100" VerticalContentAlignment="Center"/>
+                            <!-- Левая часть: список существующих сотрудников -->
+                            <Border Grid.Column="0" Background="Transparent" Margin="10,0,5,0">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="Существующие сотрудники" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="10,0,0,10"/>
+                                    <ScrollViewer Grid.Row="1" Style="{StaticResource CustomScrollViewerStyle}" Padding="10,0,20,15" MaxHeight="350">
+                                        <StackPanel x:Name="EmployeesList"/>
+                                    </ScrollViewer>
+                                </Grid>
+                            </Border>
 
-                            <Button x:Name="AddEventTypeButton" Grid.Column="1" Style="{StaticResource PurpleCircleButtonStyle}" Width="36" Height="36" Margin="10,0,0,0" Click="AddEventTypeButton_Click">
-                                <Image Source="/Images/addIcon.png" Width="18" Height="18" Stretch="Uniform"/>
-                            </Button>
+                            <!-- Разделитель -->
+                            <Border Grid.Column="1" Width="1" Background="{StaticResource IconGrayColor}" Opacity="0.3" Margin="5,10,5,10"/>
+
+                            <!-- Правая часть: форма добавления/редактирования сотрудника -->
+                            <Border Grid.Column="2" Background="Transparent" Margin="5,0,10,0">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+
+                                    <TextBlock x:Name="EmployeeFormTitle" Grid.Row="0" Text="Добавить сотрудника" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,15"/>
+
+                                    <!-- ФИО -->
+                                    <TextBlock Grid.Row="1" Text="ФИО:" FontSize="12" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,5"/>
+                                    <TextBox x:Name="EmployeeFullNameTextBox" Grid.Row="2" Style="{StaticResource SearchTextBoxStyle}" Background="{StaticResource MenuItemHoverColor}" Foreground="{StaticResource LightTextColor}" FontSize="12" Padding="7" Height="35" Margin="0,0,0,15" ToolTip="Введите Фамилию Имя Отчество через пробел"/>
+
+                                    <!-- Телефон -->
+                                    <TextBlock Grid.Row="3" Text="Телефон:" FontSize="12" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,5"/>
+                                    <TextBox x:Name="EmployeePhoneTextBox" Grid.Row="4" Style="{StaticResource SearchTextBoxStyle}" Background="{StaticResource MenuItemHoverColor}" Foreground="{StaticResource LightTextColor}" FontSize="12" Padding="7" Height="35" Margin="0,0,0,15" MaxLength="20" PreviewTextInput="EmployeePhoneTextBox_PreviewTextInput" TextChanged="EmployeePhoneTextBox_TextChanged"/>
+
+                                    <!-- Кнопки управления -->
+                                    <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                        <Button x:Name="CancelEmployeeEditButton" Style="{StaticResource CircleButtonStyle}" Width="36" Height="36" Margin="0,0,10,0" Click="CancelEmployeeEditButton_Click" Visibility="Collapsed" ToolTip="Отменить редактирование">
+                                            <Image Source="/Images/backIcon.png" Width="20" Height="20" Stretch="Uniform"/>
+                                        </Button>
+                                        <Button x:Name="AddEmployeeButton" Style="{StaticResource PurpleCircleButtonStyle}" Width="36" Height="36" Margin="0,0,10,0" Click="AddEmployeeButton_Click" ToolTip="Добавить сотрудника">
+                                            <Image Source="/Images/addIcon.png" Width="20" Height="20" Stretch="Uniform"/>
+                                        </Button>
+                                        <Button x:Name="SaveEmployeeButton" Style="{StaticResource PurpleCircleButtonStyle}" Width="36" Height="36" Margin="0,0,10,0" Click="SaveEmployeeButton_Click" Visibility="Collapsed" ToolTip="Сохранить изменения">
+                                            <Image Source="/Images/saveIcon.png" Width="18" Height="18" Stretch="Uniform"/>
+                                        </Button>
+                                        <Button x:Name="ClearEmployeeFormButton" Style="{StaticResource DeleteButtonStyle}" Width="36" Height="36" Margin="0,0,0,0" Click="ClearEmployeeFormButton_Click" ToolTip="Очистить форму">
+                                            <Image Source="/Images/cleanicon.png" Width="19" Height="19" Stretch="Uniform"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
                         </Grid>
-                    </Border>
+                    </Grid>
+                </Border>
 
-                    <ScrollViewer Grid.Row="2" Style="{StaticResource CustomScrollViewerStyle}" Padding="15,0,15,15">
-                        <StackPanel x:Name="EventTypesList"/>
-                    </ScrollViewer>
-                </Grid>
-            </Border>
-        </Grid>
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Page>
