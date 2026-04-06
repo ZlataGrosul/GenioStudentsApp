@@ -1,7 +1,9 @@
 ﻿using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -16,10 +18,15 @@ namespace GenioStudentsApp
         public static int? SelectedStudentId { get; set; }
         public static int? SelectedGroupId { get; set; }
 
+        // Цвета для таблицы (лавандово-светлый)
+        private static readonly SolidColorBrush HeaderBackground = new SolidColorBrush(Color.FromRgb(230, 230, 250));
+        private static readonly SolidColorBrush RowBackground = new SolidColorBrush(Color.FromRgb(245, 245, 255));
+        private static readonly SolidColorBrush AlternatingRowBackground = new SolidColorBrush(Color.FromRgb(255, 255, 255));
+
         private List<string> selectedSpecialties = new List<string>();
         private List<int> selectedCourses = new List<int>();
         private DateTime startDate = new DateTime(2024, 9, 1);
-        private DateTime endDate = new DateTime(2025, 5, 15);
+        private DateTime endDate = DateTime.Now;
         private bool isReportGenerated = false;
         private TextBox currentDateTextBox = null;
         private Dictionary<CheckBox, string> specialtyCheckBoxes = new Dictionary<CheckBox, string>();
@@ -30,9 +37,21 @@ namespace GenioStudentsApp
         private List<Group> allGroups = new List<Group>();
         private List<EventType> eventTypes = new List<EventType>();
 
-        // Флаг для отложенного применения типа отчета после загрузки страницы
+        // Данные для отчета (сохраняем после загрузки)
+        private List<StudentEvent> currentParticipations = new List<StudentEvent>();
+        private StudentReportData currentStudentData = null;
+        private GroupReportData currentGroupData = null;
+
         private bool _pendingReportTypeSet = false;
         private bool _isPageLoaded = false;
+
+        private string TemplatesPath
+        {
+            get
+            {
+                return Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "Templates");
+            }
+        }
 
         public ReportsPage()
         {
@@ -42,13 +61,11 @@ namespace GenioStudentsApp
             ThemeManager.Instance.ThemeChanged += OnThemeChanged;
         }
 
-        // Конструктор для перехода с других страниц
         public ReportsPage(string reportType) : this()
         {
             currentReportType = reportType;
             _pendingReportTypeSet = true;
 
-            // Получаем переданные ID из статических свойств
             if (reportType == "Student" && SelectedStudentId.HasValue && SelectedStudentId.Value > 0)
             {
                 selectedStudentId = SelectedStudentId.Value;
@@ -58,7 +75,6 @@ namespace GenioStudentsApp
                 selectedGroupId = SelectedGroupId.Value;
             }
 
-            // Очищаем статические свойства после использования
             SelectedStudentId = null;
             SelectedGroupId = null;
         }
@@ -82,19 +98,16 @@ namespace GenioStudentsApp
             LoadGroupsFromDatabase();
             LoadDefaultSelections();
 
-            // Устанавливаем выбранного студента если ID передан
             if (selectedStudentId.HasValue && selectedStudentId.Value > 0)
             {
                 SetSelectedStudent(selectedStudentId.Value);
             }
 
-            // Устанавливаем выбранную группу если ID передан
             if (selectedGroupId.HasValue && selectedGroupId.Value > 0)
             {
                 SetSelectedGroup(selectedGroupId.Value);
             }
 
-            // Применяем тип отчета
             if (_pendingReportTypeSet && !string.IsNullOrEmpty(currentReportType))
             {
                 SetReportType(currentReportType);
@@ -135,7 +148,6 @@ namespace GenioStudentsApp
         {
             currentReportType = reportType;
 
-            // Ждем, пока элементы будут загружены
             if (ReportTypeComboBox.Items.Count == 0) return;
 
             foreach (var item in ReportTypeComboBox.Items)
@@ -172,7 +184,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Загрузка студентов через хранимую процедуру usp_Students_GetAll
         private void LoadStudentsFromDatabase()
         {
             try
@@ -210,7 +221,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Загрузка групп через хранимую процедуру usp_Groups_GetAll
         private void LoadGroupsFromDatabase()
         {
             try
@@ -245,7 +255,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Загрузка типов мероприятий через хранимую процедуру usp_EventTypes_GetAll
         private void LoadEventTypesFromDatabase()
         {
             try
@@ -267,7 +276,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Загрузка специальностей через хранимую процедуру usp_Specializations_GetAll
         private void LoadSpecialtiesFromDatabase()
         {
             try
@@ -337,7 +345,6 @@ namespace GenioStudentsApp
 
         private void ReportTypeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            // Игнорируем событие при начальной загрузке
             if (!_isPageLoaded) return;
 
             var selectedItem = ReportTypeComboBox.SelectedItem as ComboBoxItem;
@@ -383,6 +390,8 @@ namespace GenioStudentsApp
                     UpdateSelectedSpecialties();
                     UpdateSelectedCourses();
                 }
+
+                LoadReportData();
                 DisplayReportInFlowDocument();
                 isReportGenerated = true;
                 UpdateExportButtonsState();
@@ -396,7 +405,49 @@ namespace GenioStudentsApp
             }
         }
 
-        // Получение отфильтрованных участий для отчета по мероприятиям
+        private void LoadReportData()
+        {
+            using (var db = new GenioStudentsEntities())
+            {
+                switch (currentReportType)
+                {
+                    case "Olympiad":
+                        currentParticipations = GetFilteredOlympiadParticipations(db);
+                        break;
+                    case "Student":
+                        if (selectedStudentId.HasValue && selectedStudentId.Value > 0)
+                        {
+                            currentStudentData = GetStudentReportData(db, selectedStudentId.Value);
+                        }
+                        else
+                        {
+                            var selectedStudent = StudentComboBox.SelectedItem as ComboBoxItem;
+                            if (selectedStudent != null && (int)selectedStudent.Tag > 0)
+                            {
+                                currentStudentData = GetStudentReportData(db, (int)selectedStudent.Tag);
+                                selectedStudentId = (int)selectedStudent.Tag;
+                            }
+                        }
+                        break;
+                    case "Group":
+                        if (selectedGroupId.HasValue && selectedGroupId.Value > 0)
+                        {
+                            currentGroupData = GetGroupReportData(db, selectedGroupId.Value);
+                        }
+                        else
+                        {
+                            var selectedGroup = GroupComboBox.SelectedItem as ComboBoxItem;
+                            if (selectedGroup != null && (int)selectedGroup.Tag > 0)
+                            {
+                                currentGroupData = GetGroupReportData(db, (int)selectedGroup.Tag);
+                                selectedGroupId = (int)selectedGroup.Tag;
+                            }
+                        }
+                        break;
+                }
+            }
+        }
+
         private List<StudentEvent> GetFilteredOlympiadParticipations(GenioStudentsEntities db)
         {
             var participations = db.StudentEvents
@@ -425,16 +476,30 @@ namespace GenioStudentsApp
                 participations = participations.Where(se => studentIds.Contains(se.student_id)).ToList();
             }
 
+            // Загружаем связанные данные в память
+            foreach (var p in participations)
+            {
+                if (p.Student != null)
+                {
+                    var studentName = p.Student.last_name + " " + p.Student.first_name;
+                }
+                if (p.Event != null)
+                {
+                    var eventName = p.Event.event_name;
+                }
+            }
+
             return participations.OrderByDescending(se => se.Event.event_date).ToList();
         }
 
-        // Получение данных для отчета по студенту
         private StudentReportData GetStudentReportData(GenioStudentsEntities db, int studentId)
         {
             var studentResult = db.usp_Students_GetByIdWithDetails(studentId).FirstOrDefault();
             Student student = null;
+            string groupName = "";
             if (studentResult != null)
             {
+                groupName = studentResult.group_name;
                 student = new Student
                 {
                     student_id = studentResult.student_id,
@@ -479,11 +544,11 @@ namespace GenioStudentsApp
             {
                 Student = student,
                 Events = events,
-                HonorBoardEntries = honorBoardEntries
+                HonorBoardEntries = honorBoardEntries,
+                GroupName = groupName
             };
         }
 
-        // Получение данных для отчета по группе
         private GroupReportData GetGroupReportData(GenioStudentsEntities db, int groupId)
         {
             var groupResult = db.usp_Groups_GetById(groupId).FirstOrDefault();
@@ -502,9 +567,9 @@ namespace GenioStudentsApp
             var studentIds = students.Select(s => s.student_id).ToList();
 
             var participations = new List<StudentEvent>();
-            foreach (var studentId in studentIds)
+            foreach (var studentIdItem in studentIds)
             {
-                var eventsResult = db.usp_StudentEvents_GetByStudentId(studentId);
+                var eventsResult = db.usp_StudentEvents_GetByStudentId(studentIdItem);
                 var studentEvents = eventsResult
                     .Where(r => r.event_date >= startDate && r.event_date <= endDate)
                     .Select(r => new StudentEvent
@@ -551,21 +616,26 @@ namespace GenioStudentsApp
             if (ReportDocument == null) return;
             ReportDocument.Blocks.Clear();
 
+            var headerParagraph = new Paragraph
+            {
+                TextAlignment = TextAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 5)
+            };
+            headerParagraph.Inlines.Add(new Run("Частное учреждение образования") { FontSize = 12 });
+            headerParagraph.Inlines.Add(new LineBreak());
+            headerParagraph.Inlines.Add(new Run("«Колледж бизнеса и права»") { FontSize = 12, FontWeight = FontWeights.Bold });
+            ReportDocument.Blocks.Add(headerParagraph);
+
+            ReportDocument.Blocks.Add(new Paragraph { Margin = new Thickness(0, 0, 0, 10) });
+
             var title = new Paragraph
             {
                 FontSize = 16,
                 FontWeight = FontWeights.Bold,
                 TextAlignment = TextAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 10)
+                Margin = new Thickness(0, 0, 0, 5)
             };
-            string reportTitle = "";
-            switch (currentReportType)
-            {
-                case "Olympiad": reportTitle = "ОТЧЕТ ПО МЕРОПРИЯТИЯМ"; break;
-                case "Student": reportTitle = "ОТЧЕТ ПО УЧАЩЕМУСЯ"; break;
-                case "Group": reportTitle = "ОТЧЕТ ПО ГРУППЕ"; break;
-            }
-            title.Inlines.Add(new Run(reportTitle));
+            title.Inlines.Add(new Run("Отчет"));
             ReportDocument.Blocks.Add(title);
 
             var subtitle = new Paragraph
@@ -575,23 +645,7 @@ namespace GenioStudentsApp
                 TextAlignment = TextAlignment.Center,
                 Margin = new Thickness(0, 0, 0, 10)
             };
-            string subtitleText = "";
-            switch (currentReportType)
-            {
-                case "Olympiad":
-                    subtitleText = "Сводный по мероприятиям";
-                    break;
-                case "Student":
-                    var student = allStudents.FirstOrDefault(s => s.student_id == selectedStudentId);
-                    if (student != null)
-                        subtitleText = $"{student.last_name} {student.first_name} {student.middle_name}".Trim();
-                    break;
-                case "Group":
-                    var group = allGroups.FirstOrDefault(g => g.group_id == selectedGroupId);
-                    if (group != null)
-                        subtitleText = "Группа " + group.group_name;
-                    break;
-            }
+            string subtitleText = GetReportTitle();
             subtitle.Inlines.Add(new Run(subtitleText));
             ReportDocument.Blocks.Add(subtitle);
 
@@ -599,81 +653,36 @@ namespace GenioStudentsApp
             {
                 FontSize = 12,
                 TextAlignment = TextAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 10)
+                Margin = new Thickness(0, 0, 0, 5)
             };
-            periodInfo.Inlines.Add(new Run("Период: " + startDate.ToString("dd.MM.yyyy") + " - " + endDate.ToString("dd.MM.yyyy")));
+            periodInfo.Inlines.Add(new Run($"Период: {startDate:dd.MM.yyyy} - {endDate:dd.MM.yyyy}"));
             ReportDocument.Blocks.Add(periodInfo);
 
             var dateGenerated = new Paragraph
             {
                 FontSize = 11,
                 TextAlignment = TextAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 20)
+                Margin = new Thickness(0, 0, 0, 20),
+                FontStyle = FontStyles.Italic
             };
-            dateGenerated.Inlines.Add(new Run("Дата формирования: " + DateTime.Now.ToString("dd.MM.yyyy HH:mm")));
+            dateGenerated.Inlines.Add(new Run($"{DateTime.Now:dd.MM.yyyy HH:mm}"));
             ReportDocument.Blocks.Add(dateGenerated);
-
-            if (currentReportType == "Olympiad")
-            {
-                var coursesStr = selectedCourses.Any() ? string.Join(", ", selectedCourses) : "Все";
-                var specsStr = selectedSpecialties.Any() ? string.Join(", ", selectedSpecialties) : "Все";
-                var filtersInfo = new Paragraph
-                {
-                    FontSize = 11,
-                    TextAlignment = TextAlignment.Left,
-                    Margin = new Thickness(0, 0, 0, 20)
-                };
-                filtersInfo.Inlines.Add(new Run("Курсы: " + coursesStr));
-                filtersInfo.Inlines.Add(new LineBreak());
-                filtersInfo.Inlines.Add(new Run("Специальности: " + specsStr));
-                ReportDocument.Blocks.Add(filtersInfo);
-            }
 
             try
             {
-                using (var db = new GenioStudentsEntities())
+                switch (currentReportType)
                 {
-                    switch (currentReportType)
-                    {
-                        case "Olympiad":
-                            var olympiadParticipations = GetFilteredOlympiadParticipations(db);
-                            DisplayOlympiadTableInFlowDocument(olympiadParticipations);
-                            break;
-                        case "Student":
-                            if (selectedStudentId.HasValue && selectedStudentId.Value > 0)
-                            {
-                                var studentData = GetStudentReportData(db, selectedStudentId.Value);
-                                DisplayStudentReportInFlowDocument(studentData);
-                            }
-                            else
-                            {
-                                var selectedStudent = StudentComboBox.SelectedItem as ComboBoxItem;
-                                if (selectedStudent != null && (int)selectedStudent.Tag > 0)
-                                {
-                                    int studentId = (int)selectedStudent.Tag;
-                                    var studentData = GetStudentReportData(db, studentId);
-                                    DisplayStudentReportInFlowDocument(studentData);
-                                }
-                            }
-                            break;
-                        case "Group":
-                            if (selectedGroupId.HasValue && selectedGroupId.Value > 0)
-                            {
-                                var groupData = GetGroupReportData(db, selectedGroupId.Value);
-                                DisplayGroupReportInFlowDocument(groupData);
-                            }
-                            else
-                            {
-                                var selectedGroup = GroupComboBox.SelectedItem as ComboBoxItem;
-                                if (selectedGroup != null && (int)selectedGroup.Tag > 0)
-                                {
-                                    int groupId = (int)selectedGroup.Tag;
-                                    var groupData = GetGroupReportData(db, groupId);
-                                    DisplayGroupReportInFlowDocument(groupData);
-                                }
-                            }
-                            break;
-                    }
+                    case "Olympiad":
+                        DisplayOlympiadTableInFlowDocument(currentParticipations);
+                        break;
+                    case "Student":
+                        if (currentStudentData != null)
+                            DisplayStudentReportInFlowDocument(currentStudentData);
+                        break;
+                    case "Group":
+                        if (currentGroupData != null)
+                            DisplayGroupReportInFlowDocument(currentGroupData);
+                        break;
                 }
             }
             catch (Exception ex)
@@ -689,6 +698,30 @@ namespace GenioStudentsApp
             }
         }
 
+        private string GetReportTitle()
+        {
+            switch (currentReportType)
+            {
+                case "Olympiad":
+                    return "Сводный по мероприятиям";
+                case "Student":
+                    if (currentStudentData?.Student != null)
+                        return $"{currentStudentData.Student.last_name} {currentStudentData.Student.first_name} {currentStudentData.Student.middle_name}".Trim();
+                    var student = allStudents.FirstOrDefault(s => s.student_id == selectedStudentId);
+                    if (student != null)
+                        return $"{student.last_name} {student.first_name} {student.middle_name}".Trim();
+                    break;
+                case "Group":
+                    if (currentGroupData?.Group != null)
+                        return "Группа " + currentGroupData.Group.group_name;
+                    var group = allGroups.FirstOrDefault(g => g.group_id == selectedGroupId);
+                    if (group != null)
+                        return "Группа " + group.group_name;
+                    break;
+            }
+            return "";
+        }
+
         private void DisplayOlympiadTableInFlowDocument(List<StudentEvent> participations)
         {
             var table = new Table();
@@ -702,7 +735,7 @@ namespace GenioStudentsApp
 
             var headerRowGroup = new TableRowGroup();
             var headerRow = new TableRow();
-            headerRow.Background = Brushes.LightGray;
+            headerRow.Background = HeaderBackground;
             string[] headers = { "Название", "Учащиеся", "Результат", "Номинация" };
             foreach (var header in headers)
             {
@@ -735,6 +768,7 @@ namespace GenioStudentsApp
                     .OrderByDescending(g => g.Key.event_date)
                     .ToList();
 
+                int rowIndex = 0;
                 foreach (var group in groupedByEvent)
                 {
                     var eventItem = group.Key;
@@ -743,6 +777,7 @@ namespace GenioStudentsApp
                     foreach (var participation in students)
                     {
                         var dataRow = new TableRow();
+                        dataRow.Background = (rowIndex % 2 == 0) ? RowBackground : AlternatingRowBackground;
 
                         var nameCell = new TableCell(new Paragraph(new Run(isFirstStudent ? eventItem.event_name : "")));
                         nameCell.Padding = new Thickness(5);
@@ -751,7 +786,6 @@ namespace GenioStudentsApp
                         if (isFirstStudent)
                         {
                             nameCell.FontWeight = FontWeights.Bold;
-                            nameCell.Background = Brushes.LightYellow;
                         }
                         dataRow.Cells.Add(nameCell);
 
@@ -767,13 +801,6 @@ namespace GenioStudentsApp
                         resultCell.BorderBrush = Brushes.Black;
                         resultCell.BorderThickness = new Thickness(1);
                         resultCell.TextAlignment = TextAlignment.Center;
-                        if (participation.result != null && (participation.result.Contains("1 место") ||
-                            participation.result.Contains("2 место") ||
-                            participation.result.Contains("3 место") ||
-                            participation.result.Contains("Победитель")))
-                        {
-                            resultCell.Background = Brushes.LightGreen;
-                        }
                         dataRow.Cells.Add(resultCell);
 
                         var nominations = eventItem.nominations ?? "";
@@ -787,6 +814,7 @@ namespace GenioStudentsApp
 
                         dataRowGroup.Rows.Add(dataRow);
                         isFirstStudent = false;
+                        rowIndex++;
                     }
                 }
             }
@@ -813,41 +841,50 @@ namespace GenioStudentsApp
                 MarkerStyle = TextMarkerStyle.Disc,
                 Margin = new Thickness(20, 0, 0, 10)
             };
-            statsList.ListItems.Add(new ListItem(new Paragraph(new Run("Количество мероприятий в период: " + totalEvents))));
-            statsList.ListItems.Add(new ListItem(new Paragraph(new Run("Количество учащихся: " + totalStudents))));
-            statsList.ListItems.Add(new ListItem(new Paragraph(new Run("Количество призовых мест: " + prizePlaces))));
+            statsList.ListItems.Add(new ListItem(new Paragraph(new Run($"Количество мероприятий в период: {totalEvents}"))));
+            statsList.ListItems.Add(new ListItem(new Paragraph(new Run($"Количество учащихся: {totalStudents}"))));
+            statsList.ListItems.Add(new ListItem(new Paragraph(new Run($"Количество призовых мест: {prizePlaces}"))));
             ReportDocument.Blocks.Add(statsList);
+
+            var signature = new Paragraph
+            {
+                FontSize = 11,
+                TextAlignment = TextAlignment.Right,
+                Margin = new Thickness(0, 20, 0, 10)
+            };
+            signature.Inlines.Add(new Run("Методист Е.П. Войтик"));
+            ReportDocument.Blocks.Add(signature);
         }
 
         private void DisplayStudentReportInFlowDocument(StudentReportData data)
         {
             if (data.Student == null) return;
 
-            string groupName = data.Student.Group?.group_name ?? "Не указана";
+            string groupName = data.GroupName ?? "Не указана";
             var studentInfo = new Paragraph
             {
                 FontSize = 12,
                 TextAlignment = TextAlignment.Left,
                 Margin = new Thickness(0, 0, 0, 20)
             };
-            studentInfo.Inlines.Add(new Run("Курс: " + data.Student.course_number));
+            studentInfo.Inlines.Add(new Run($"Курс: {data.Student.course_number}"));
             studentInfo.Inlines.Add(new Run(" | "));
-            studentInfo.Inlines.Add(new Run("Группа: " + groupName));
+            studentInfo.Inlines.Add(new Run($"Группа: {groupName}"));
             ReportDocument.Blocks.Add(studentInfo);
 
-            var olympiadTable = new Table();
-            olympiadTable.CellSpacing = 0;
-            olympiadTable.Background = Brushes.White;
-            olympiadTable.Margin = new Thickness(0, 10, 0, 20);
-            olympiadTable.Columns.Add(new TableColumn { Width = new GridLength(200, GridUnitType.Pixel) });
-            olympiadTable.Columns.Add(new TableColumn { Width = new GridLength(100, GridUnitType.Pixel) });
-            olympiadTable.Columns.Add(new TableColumn { Width = new GridLength(80, GridUnitType.Pixel) });
-            olympiadTable.Columns.Add(new TableColumn { Width = new GridLength(120, GridUnitType.Pixel) });
+            var eventsTable = new Table();
+            eventsTable.CellSpacing = 0;
+            eventsTable.Background = Brushes.White;
+            eventsTable.Margin = new Thickness(0, 10, 0, 20);
+            eventsTable.Columns.Add(new TableColumn { Width = new GridLength(200, GridUnitType.Pixel) });
+            eventsTable.Columns.Add(new TableColumn { Width = new GridLength(100, GridUnitType.Pixel) });
+            eventsTable.Columns.Add(new TableColumn { Width = new GridLength(80, GridUnitType.Pixel) });
+            eventsTable.Columns.Add(new TableColumn { Width = new GridLength(120, GridUnitType.Pixel) });
 
-            var olympiadHeaderRow = new TableRow();
-            olympiadHeaderRow.Background = Brushes.LightGray;
-            string[] olympiadHeaders = { "Мероприятие", "Дата", "Результат", "Уровень" };
-            foreach (var header in olympiadHeaders)
+            var headerRow = new TableRow();
+            headerRow.Background = HeaderBackground;
+            string[] headers = { "Мероприятие", "Дата", "Результат", "Уровень" };
+            foreach (var header in headers)
             {
                 var headerCell = new TableCell(new Paragraph(new Run(header)));
                 headerCell.FontWeight = FontWeights.Bold;
@@ -855,16 +892,19 @@ namespace GenioStudentsApp
                 headerCell.Padding = new Thickness(5);
                 headerCell.BorderBrush = Brushes.Black;
                 headerCell.BorderThickness = new Thickness(1);
-                olympiadHeaderRow.Cells.Add(headerCell);
+                headerRow.Cells.Add(headerCell);
             }
-            olympiadTable.RowGroups.Add(new TableRowGroup());
-            olympiadTable.RowGroups[0].Rows.Add(olympiadHeaderRow);
+            eventsTable.RowGroups.Add(new TableRowGroup());
+            eventsTable.RowGroups[0].Rows.Add(headerRow);
 
             if (data.Events.Any())
             {
+                int rowIndex = 0;
                 foreach (var participation in data.Events)
                 {
                     var row = new TableRow();
+                    row.Background = (rowIndex % 2 == 0) ? RowBackground : AlternatingRowBackground;
+
                     var nameCell = new TableCell(new Paragraph(new Run(participation.Event?.event_name ?? "")));
                     nameCell.Padding = new Thickness(5);
                     nameCell.BorderBrush = Brushes.Black;
@@ -883,13 +923,6 @@ namespace GenioStudentsApp
                     resultCell.BorderBrush = Brushes.Black;
                     resultCell.BorderThickness = new Thickness(1);
                     resultCell.TextAlignment = TextAlignment.Center;
-                    if (participation.result != null && (participation.result.Contains("1 место") ||
-                        participation.result.Contains("2 место") ||
-                        participation.result.Contains("3 место") ||
-                        participation.result.Contains("Победитель")))
-                    {
-                        resultCell.Background = Brushes.LightGreen;
-                    }
                     row.Cells.Add(resultCell);
 
                     var levelCell = new TableCell(new Paragraph(new Run(participation.Event?.event_level ?? "")));
@@ -898,7 +931,8 @@ namespace GenioStudentsApp
                     levelCell.BorderThickness = new Thickness(1);
                     row.Cells.Add(levelCell);
 
-                    olympiadTable.RowGroups[0].Rows.Add(row);
+                    eventsTable.RowGroups[0].Rows.Add(row);
+                    rowIndex++;
                 }
             }
             else
@@ -910,9 +944,9 @@ namespace GenioStudentsApp
                 emptyCell.Padding = new Thickness(5);
                 emptyCell.FontStyle = FontStyles.Italic;
                 emptyRow.Cells.Add(emptyCell);
-                olympiadTable.RowGroups[0].Rows.Add(emptyRow);
+                eventsTable.RowGroups[0].Rows.Add(emptyRow);
             }
-            ReportDocument.Blocks.Add(olympiadTable);
+            ReportDocument.Blocks.Add(eventsTable);
 
             var olympiadStats = new Paragraph
             {
@@ -928,10 +962,10 @@ namespace GenioStudentsApp
                 MarkerStyle = TextMarkerStyle.Disc,
                 Margin = new Thickness(20, 0, 0, 10)
             };
-            olympiadStatsList.ListItems.Add(new ListItem(new Paragraph(new Run("Всего мероприятий: " + data.Events.Count))));
+            olympiadStatsList.ListItems.Add(new ListItem(new Paragraph(new Run($"Всего мероприятий: {data.Events.Count}"))));
             var prizeCount = data.Events.Count(p => p.result != null && (p.result.Contains("1 место") ||
                 p.result.Contains("2 место") || p.result.Contains("3 место") || p.result.Contains("Победитель")));
-            olympiadStatsList.ListItems.Add(new ListItem(new Paragraph(new Run("Призовые места: " + prizeCount))));
+            olympiadStatsList.ListItems.Add(new ListItem(new Paragraph(new Run($"Призовые места: {prizeCount}"))));
             ReportDocument.Blocks.Add(olympiadStatsList);
 
             var honorTitle = new Paragraph
@@ -951,7 +985,7 @@ namespace GenioStudentsApp
             honorTable.Columns.Add(new TableColumn { Width = new GridLength(200, GridUnitType.Pixel) });
 
             var honorHeaderRow = new TableRow();
-            honorHeaderRow.Background = Brushes.LightGray;
+            honorHeaderRow.Background = HeaderBackground;
             string[] honorHeaders = { "Дата занесения", "Основание" };
             foreach (var header in honorHeaders)
             {
@@ -968,9 +1002,12 @@ namespace GenioStudentsApp
 
             if (data.HonorBoardEntries.Any())
             {
+                int rowIndex = 0;
                 foreach (var honor in data.HonorBoardEntries)
                 {
                     var row = new TableRow();
+                    row.Background = (rowIndex % 2 == 0) ? RowBackground : AlternatingRowBackground;
+
                     var dateCell = new TableCell(new Paragraph(new Run(honor.placement_date.ToString("dd.MM.yyyy"))));
                     dateCell.Padding = new Thickness(5);
                     dateCell.BorderBrush = Brushes.Black;
@@ -985,6 +1022,7 @@ namespace GenioStudentsApp
                     row.Cells.Add(reasonCell);
 
                     honorTable.RowGroups[0].Rows.Add(row);
+                    rowIndex++;
                 }
             }
             else
@@ -1014,8 +1052,17 @@ namespace GenioStudentsApp
                 MarkerStyle = TextMarkerStyle.Disc,
                 Margin = new Thickness(20, 0, 0, 10)
             };
-            honorStatsList.ListItems.Add(new ListItem(new Paragraph(new Run("Всего записей: " + data.HonorBoardEntries.Count))));
+            honorStatsList.ListItems.Add(new ListItem(new Paragraph(new Run($"Всего записей: {data.HonorBoardEntries.Count}"))));
             ReportDocument.Blocks.Add(honorStatsList);
+
+            var signature = new Paragraph
+            {
+                FontSize = 11,
+                TextAlignment = TextAlignment.Right,
+                Margin = new Thickness(0, 20, 0, 10)
+            };
+            signature.Inlines.Add(new Run("Методист Е.П. Войтик"));
+            ReportDocument.Blocks.Add(signature);
         }
 
         private void DisplayGroupReportInFlowDocument(GroupReportData data)
@@ -1028,22 +1075,22 @@ namespace GenioStudentsApp
                 TextAlignment = TextAlignment.Left,
                 Margin = new Thickness(0, 0, 0, 20)
             };
-            groupInfo.Inlines.Add(new Run("Всего студентов в группе: " + data.Students.Count));
+            groupInfo.Inlines.Add(new Run($"Всего студентов в группе: {data.Students.Count}"));
             ReportDocument.Blocks.Add(groupInfo);
 
-            var olympiadTable = new Table();
-            olympiadTable.CellSpacing = 0;
-            olympiadTable.Background = Brushes.White;
-            olympiadTable.Margin = new Thickness(0, 10, 0, 20);
-            olympiadTable.Columns.Add(new TableColumn { Width = new GridLength(150, GridUnitType.Pixel) });
-            olympiadTable.Columns.Add(new TableColumn { Width = new GridLength(120, GridUnitType.Pixel) });
-            olympiadTable.Columns.Add(new TableColumn { Width = new GridLength(100, GridUnitType.Pixel) });
-            olympiadTable.Columns.Add(new TableColumn { Width = new GridLength(80, GridUnitType.Pixel) });
+            var participationsTable = new Table();
+            participationsTable.CellSpacing = 0;
+            participationsTable.Background = Brushes.White;
+            participationsTable.Margin = new Thickness(0, 10, 0, 20);
+            participationsTable.Columns.Add(new TableColumn { Width = new GridLength(150, GridUnitType.Pixel) });
+            participationsTable.Columns.Add(new TableColumn { Width = new GridLength(120, GridUnitType.Pixel) });
+            participationsTable.Columns.Add(new TableColumn { Width = new GridLength(100, GridUnitType.Pixel) });
+            participationsTable.Columns.Add(new TableColumn { Width = new GridLength(80, GridUnitType.Pixel) });
 
-            var olympiadHeaderRow = new TableRow();
-            olympiadHeaderRow.Background = Brushes.LightGray;
-            string[] olympiadHeaders = { "Мероприятие", "Дата", "Учащийся", "Результат" };
-            foreach (var header in olympiadHeaders)
+            var headerRow = new TableRow();
+            headerRow.Background = HeaderBackground;
+            string[] headers = { "Мероприятие", "Дата", "Учащийся", "Результат" };
+            foreach (var header in headers)
             {
                 var headerCell = new TableCell(new Paragraph(new Run(header)));
                 headerCell.FontWeight = FontWeights.Bold;
@@ -1051,16 +1098,19 @@ namespace GenioStudentsApp
                 headerCell.Padding = new Thickness(5);
                 headerCell.BorderBrush = Brushes.Black;
                 headerCell.BorderThickness = new Thickness(1);
-                olympiadHeaderRow.Cells.Add(headerCell);
+                headerRow.Cells.Add(headerCell);
             }
-            olympiadTable.RowGroups.Add(new TableRowGroup());
-            olympiadTable.RowGroups[0].Rows.Add(olympiadHeaderRow);
+            participationsTable.RowGroups.Add(new TableRowGroup());
+            participationsTable.RowGroups[0].Rows.Add(headerRow);
 
             if (data.Participations.Any())
             {
+                int rowIndex = 0;
                 foreach (var participation in data.Participations)
                 {
                     var row = new TableRow();
+                    row.Background = (rowIndex % 2 == 0) ? RowBackground : AlternatingRowBackground;
+
                     var nameCell = new TableCell(new Paragraph(new Run(participation.Event?.event_name ?? "")));
                     nameCell.Padding = new Thickness(5);
                     nameCell.BorderBrush = Brushes.Black;
@@ -1086,16 +1136,10 @@ namespace GenioStudentsApp
                     resultCell.BorderBrush = Brushes.Black;
                     resultCell.BorderThickness = new Thickness(1);
                     resultCell.TextAlignment = TextAlignment.Center;
-                    if (participation.result != null && (participation.result.Contains("1 место") ||
-                        participation.result.Contains("2 место") ||
-                        participation.result.Contains("3 место") ||
-                        participation.result.Contains("Победитель")))
-                    {
-                        resultCell.Background = Brushes.LightGreen;
-                    }
                     row.Cells.Add(resultCell);
 
-                    olympiadTable.RowGroups[0].Rows.Add(row);
+                    participationsTable.RowGroups[0].Rows.Add(row);
+                    rowIndex++;
                 }
             }
             else
@@ -1107,9 +1151,9 @@ namespace GenioStudentsApp
                 emptyCell.Padding = new Thickness(5);
                 emptyCell.FontStyle = FontStyles.Italic;
                 emptyRow.Cells.Add(emptyCell);
-                olympiadTable.RowGroups[0].Rows.Add(emptyRow);
+                participationsTable.RowGroups[0].Rows.Add(emptyRow);
             }
-            ReportDocument.Blocks.Add(olympiadTable);
+            ReportDocument.Blocks.Add(participationsTable);
 
             var olympiadStats = new Paragraph
             {
@@ -1130,9 +1174,9 @@ namespace GenioStudentsApp
                 MarkerStyle = TextMarkerStyle.Disc,
                 Margin = new Thickness(20, 0, 0, 10)
             };
-            olympiadStatsList.ListItems.Add(new ListItem(new Paragraph(new Run("Всего мероприятий: " + totalEvents))));
-            olympiadStatsList.ListItems.Add(new ListItem(new Paragraph(new Run("Активных студентов: " + activeStudents))));
-            olympiadStatsList.ListItems.Add(new ListItem(new Paragraph(new Run("Призовые места: " + prizePlaces))));
+            olympiadStatsList.ListItems.Add(new ListItem(new Paragraph(new Run($"Всего мероприятий: {totalEvents}"))));
+            olympiadStatsList.ListItems.Add(new ListItem(new Paragraph(new Run($"Активных студентов: {activeStudents}"))));
+            olympiadStatsList.ListItems.Add(new ListItem(new Paragraph(new Run($"Призовые места: {prizePlaces}"))));
             ReportDocument.Blocks.Add(olympiadStatsList);
 
             var honorTitle = new Paragraph
@@ -1152,7 +1196,7 @@ namespace GenioStudentsApp
             honorTable.Columns.Add(new TableColumn { Width = new GridLength(150, GridUnitType.Pixel) });
 
             var honorHeaderRow = new TableRow();
-            honorHeaderRow.Background = Brushes.LightGray;
+            honorHeaderRow.Background = HeaderBackground;
             string[] honorHeaders = { "Студент", "Дата занесения" };
             foreach (var header in honorHeaders)
             {
@@ -1169,9 +1213,12 @@ namespace GenioStudentsApp
 
             if (data.HonorBoardEntries.Any())
             {
+                int rowIndex = 0;
                 foreach (var honor in data.HonorBoardEntries)
                 {
                     var row = new TableRow();
+                    row.Background = (rowIndex % 2 == 0) ? RowBackground : AlternatingRowBackground;
+
                     var studentName = $"{honor.Student?.last_name} {honor.Student?.first_name}".Trim();
                     var studentCell = new TableCell(new Paragraph(new Run(studentName)));
                     studentCell.Padding = new Thickness(5);
@@ -1187,6 +1234,7 @@ namespace GenioStudentsApp
                     row.Cells.Add(dateCell);
 
                     honorTable.RowGroups[0].Rows.Add(row);
+                    rowIndex++;
                 }
             }
             else
@@ -1216,8 +1264,17 @@ namespace GenioStudentsApp
                 MarkerStyle = TextMarkerStyle.Disc,
                 Margin = new Thickness(20, 0, 0, 10)
             };
-            honorStatsList.ListItems.Add(new ListItem(new Paragraph(new Run("Всего записей: " + data.HonorBoardEntries.Count))));
+            honorStatsList.ListItems.Add(new ListItem(new Paragraph(new Run($"Всего записей: {data.HonorBoardEntries.Count}"))));
             ReportDocument.Blocks.Add(honorStatsList);
+
+            var signature = new Paragraph
+            {
+                FontSize = 11,
+                TextAlignment = TextAlignment.Right,
+                Margin = new Thickness(0, 20, 0, 10)
+            };
+            signature.Inlines.Add(new Run("Методист Е.П. Войтик"));
+            ReportDocument.Blocks.Add(signature);
         }
 
         private void ExportWordBtn_Click(object sender, RoutedEventArgs e)
@@ -1233,7 +1290,7 @@ namespace GenioStudentsApp
                 SaveFileDialog dialog = new SaveFileDialog
                 {
                     Filter = "Word документы (*.docx)|*.docx",
-                    FileName = "Отчет_" + currentReportType + "_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".docx",
+                    FileName = GetReportFileName(),
                     DefaultExt = ".docx"
                 };
                 if (dialog.ShowDialog() == true)
@@ -1250,6 +1307,27 @@ namespace GenioStudentsApp
             }
         }
 
+        private string GetReportFileName()
+        {
+            string prefix;
+            switch (currentReportType)
+            {
+                case "Olympiad":
+                    prefix = "Отчет_Мероприятия";
+                    break;
+                case "Student":
+                    prefix = "Отчет_Студент";
+                    break;
+                case "Group":
+                    prefix = "Отчет_Группа";
+                    break;
+                default:
+                    prefix = "Отчет";
+                    break;
+            }
+            return $"{prefix}_{DateTime.Now:yyyyMMdd_HHmm}.docx";
+        }
+
         private void ExportToWordDocument(string filePath)
         {
             Word.Application wordApp = null;
@@ -1258,105 +1336,28 @@ namespace GenioStudentsApp
             {
                 wordApp = new Word.Application();
                 wordApp.Visible = false;
-                wordDoc = wordApp.Documents.Add();
-                wordDoc.PageSetup.LeftMargin = wordApp.CentimetersToPoints(2.5f);
-                wordDoc.PageSetup.RightMargin = wordApp.CentimetersToPoints(2.5f);
-                wordDoc.PageSetup.TopMargin = wordApp.CentimetersToPoints(2.5f);
-                wordDoc.PageSetup.BottomMargin = wordApp.CentimetersToPoints(2.5f);
+                wordApp.DisplayAlerts = Word.WdAlertLevel.wdAlertsNone;
 
-                using (var db = new GenioStudentsEntities())
+                string templatePath = GetTemplatePath();
+
+                if (!File.Exists(templatePath))
                 {
-                    Word.Paragraph titlePara = wordDoc.Paragraphs.Add();
-                    string reportTitle = "";
-                    switch (currentReportType)
-                    {
-                        case "Olympiad": reportTitle = "ОТЧЕТ ПО МЕРОПРИЯТИЯМ"; break;
-                        case "Student": reportTitle = "ОТЧЕТ ПО УЧАЩЕМУСЯ"; break;
-                        case "Group": reportTitle = "ОТЧЕТ ПО ГРУППЕ"; break;
-                    }
-                    titlePara.Range.Text = reportTitle;
-                    titlePara.Range.Font.Size = 16;
-                    titlePara.Range.Font.Bold = 1;
-                    titlePara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
-                    titlePara.Range.InsertParagraphAfter();
+                    throw new FileNotFoundException($"Шаблон не найден: {templatePath}");
+                }
 
-                    Word.Paragraph subtitlePara = wordDoc.Paragraphs.Add();
-                    string subtitleText = "";
-                    switch (currentReportType)
-                    {
-                        case "Olympiad": subtitleText = "Сводный по мероприятиям"; break;
-                        case "Student":
-                            var student = allStudents.FirstOrDefault(s => s.student_id == selectedStudentId);
-                            if (student != null)
-                                subtitleText = $"{student.last_name} {student.first_name} {student.middle_name}".Trim();
-                            break;
-                        case "Group":
-                            var group = allGroups.FirstOrDefault(g => g.group_id == selectedGroupId);
-                            if (group != null)
-                                subtitleText = "Группа " + group.group_name;
-                            break;
-                    }
-                    subtitlePara.Range.Text = subtitleText;
-                    subtitlePara.Range.Font.Size = 14;
-                    subtitlePara.Range.Font.Bold = 1;
-                    subtitlePara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
-                    subtitlePara.Range.InsertParagraphAfter();
+                wordDoc = wordApp.Documents.Add(templatePath);
 
-                    Word.Paragraph periodPara = wordDoc.Paragraphs.Add();
-                    periodPara.Range.Text = "Период: " + startDate.ToString("dd.MM.yyyy") + " - " + endDate.ToString("dd.MM.yyyy");
-                    periodPara.Range.Font.Size = 12;
-                    periodPara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
-                    periodPara.Range.InsertParagraphAfter();
-
-                    Word.Paragraph datePara = wordDoc.Paragraphs.Add();
-                    datePara.Range.Text = "Дата формирования: " + DateTime.Now.ToString("dd.MM.yyyy HH:mm");
-                    datePara.Range.Font.Size = 11;
-                    datePara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
-                    datePara.Range.InsertParagraphAfter();
-
-                    wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
-
-                    switch (currentReportType)
-                    {
-                        case "Olympiad":
-                            var olympiadParticipations = GetFilteredOlympiadParticipations(db);
-                            ExportOlympiadReportToWord(wordApp, wordDoc, olympiadParticipations);
-                            break;
-                        case "Student":
-                            if (selectedStudentId.HasValue && selectedStudentId.Value > 0)
-                            {
-                                var studentData = GetStudentReportData(db, selectedStudentId.Value);
-                                ExportStudentReportToWord(wordApp, wordDoc, studentData);
-                            }
-                            else
-                            {
-                                var selectedStudent = StudentComboBox.SelectedItem as ComboBoxItem;
-                                if (selectedStudent != null && (int)selectedStudent.Tag > 0)
-                                {
-                                    int studentId = (int)selectedStudent.Tag;
-                                    var studentData = GetStudentReportData(db, studentId);
-                                    ExportStudentReportToWord(wordApp, wordDoc, studentData);
-                                }
-                            }
-                            break;
-                        case "Group":
-                            if (selectedGroupId.HasValue && selectedGroupId.Value > 0)
-                            {
-                                var groupData = GetGroupReportData(db, selectedGroupId.Value);
-                                ExportGroupReportToWord(wordApp, wordDoc, groupData);
-                            }
-                            else
-                            {
-                                var selectedGroup = GroupComboBox.SelectedItem as ComboBoxItem;
-                                if (selectedGroup != null && (int)selectedGroup.Tag > 0)
-                                {
-                                    int groupId = (int)selectedGroup.Tag;
-                                    var groupData = GetGroupReportData(db, groupId);
-                                    ExportGroupReportToWord(wordApp, wordDoc, groupData);
-                                }
-                            }
-                            break;
-                    }
+                switch (currentReportType)
+                {
+                    case "Olympiad":
+                        FillOlympiadTemplate(wordDoc);
+                        break;
+                    case "Student":
+                        FillStudentTemplate(wordDoc);
+                        break;
+                    case "Group":
+                        FillGroupTemplate(wordDoc);
+                        break;
                 }
 
                 object fileName = filePath;
@@ -1382,342 +1383,339 @@ namespace GenioStudentsApp
             }
         }
 
-        private void ExportOlympiadReportToWord(Word.Application wordApp, Word.Document wordDoc, List<StudentEvent> participations)
+        private string GetTemplatePath()
         {
-            if (participations.Any())
+            string templateName;
+            switch (currentReportType)
             {
-                var groupedByEvent = participations
-                    .GroupBy(p => p.Event)
-                    .OrderByDescending(g => g.Key.event_date)
-                    .ToList();
-
-                int totalRows = 1;
-                foreach (var group in groupedByEvent)
-                {
-                    totalRows += group.Count();
-                }
-
-                Word.Table wordTable = wordDoc.Tables.Add(
-                    wordDoc.Range(wordDoc.Paragraphs.Last.Range.Start, wordDoc.Paragraphs.Last.Range.Start),
-                    totalRows, 4);
-                wordTable.Borders.OutsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
-                wordTable.Borders.OutsideLineWidth = Word.WdLineWidth.wdLineWidth050pt;
-                wordTable.Borders.InsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
-                wordTable.Borders.InsideLineWidth = Word.WdLineWidth.wdLineWidth025pt;
-
-                string[] headers = { "Название", "Учащиеся", "Результат", "Номинация" };
-                for (int i = 0; i < headers.Length; i++)
-                {
-                    wordTable.Cell(1, i + 1).Range.Text = headers[i];
-                    wordTable.Cell(1, i + 1).Range.Font.Bold = 1;
-                    wordTable.Cell(1, i + 1).Range.Font.Size = 11;
-                    wordTable.Cell(1, i + 1).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
-                    wordTable.Cell(1, i + 1).Shading.BackgroundPatternColor = Word.WdColor.wdColorGray15;
-                }
-
-                int currentRow = 2;
-                foreach (var group in groupedByEvent)
-                {
-                    var eventItem = group.Key;
-                    var students = group.ToList();
-                    bool isFirstStudent = true;
-                    foreach (var participation in students)
-                    {
-                        var studentName = $"{participation.Student?.last_name} {participation.Student?.first_name}".Trim();
-                        wordTable.Cell(currentRow, 1).Range.Text = isFirstStudent ? eventItem.event_name : "";
-                        if (isFirstStudent)
-                        {
-                            wordTable.Cell(currentRow, 1).Range.Font.Bold = 1;
-                            wordTable.Cell(currentRow, 1).Shading.BackgroundPatternColor = Word.WdColor.wdColorLightYellow;
-                        }
-                        wordTable.Cell(currentRow, 2).Range.Text = studentName;
-                        wordTable.Cell(currentRow, 3).Range.Text = participation.result ?? "";
-                        wordTable.Cell(currentRow, 3).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
-                        if (participation.result != null && (participation.result.Contains("1 место") ||
-                            participation.result.Contains("2 место") ||
-                            participation.result.Contains("3 место") ||
-                            participation.result.Contains("Победитель")))
-                        {
-                            wordTable.Cell(currentRow, 3).Shading.BackgroundPatternColor = Word.WdColor.wdColorBrightGreen;
-                        }
-                        var nominations = eventItem.nominations ?? "";
-                        var firstNomination = nominations.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
-                            .FirstOrDefault() ?? "";
-                        wordTable.Cell(currentRow, 4).Range.Text = firstNomination.Trim();
-
-                        for (int i = 1; i <= 4; i++)
-                        {
-                            wordTable.Cell(currentRow, i).Range.Font.Size = 10;
-                            wordTable.Cell(currentRow, i).VerticalAlignment = Word.WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                        }
-                        currentRow++;
-                        isFirstStudent = false;
-                    }
-                }
-                wordTable.AutoFitBehavior(Word.WdAutoFitBehavior.wdAutoFitWindow);
+                case "Olympiad":
+                    templateName = "ReportEventsTemplate.docx";
+                    break;
+                case "Student":
+                    templateName = "ReportStudentTemplate.docx";
+                    break;
+                case "Group":
+                    templateName = "ReportGroupTemplate.docx";
+                    break;
+                default:
+                    templateName = "ReportEventsTemplate.docx";
+                    break;
             }
-            wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
-
-            var totalEvents = participations.Select(p => p.event_id).Distinct().Count();
-            var totalStudents = participations.Select(p => p.student_id).Distinct().Count();
-            var prizePlaces = participations.Count(p => p.result != null && (p.result.Contains("1 место") ||
-                p.result.Contains("2 место") || p.result.Contains("3 место") || p.result.Contains("Победитель")));
-
-            Word.Paragraph statsTitlePara = wordDoc.Paragraphs.Add();
-            statsTitlePara.Range.Text = "СТАТИСТИКА:";
-            statsTitlePara.Range.Font.Bold = 1;
-            statsTitlePara.Range.Font.Size = 12;
-            statsTitlePara.Range.InsertParagraphAfter();
-
-            Word.Paragraph statsPara1 = wordDoc.Paragraphs.Add();
-            statsPara1.Range.Text = "• Количество мероприятий в период: " + totalEvents;
-            statsPara1.Format.LeftIndent = wordApp.CentimetersToPoints(0.5f);
-            statsPara1.Range.Font.Size = 11;
-            statsPara1.Range.InsertParagraphAfter();
-
-            Word.Paragraph statsPara2 = wordDoc.Paragraphs.Add();
-            statsPara2.Range.Text = "• Количество учащихся: " + totalStudents;
-            statsPara2.Format.LeftIndent = wordApp.CentimetersToPoints(0.5f);
-            statsPara2.Range.Font.Size = 11;
-            statsPara2.Range.InsertParagraphAfter();
-
-            Word.Paragraph statsPara3 = wordDoc.Paragraphs.Add();
-            statsPara3.Range.Text = "• Количество призовых мест: " + prizePlaces;
-            statsPara3.Format.LeftIndent = wordApp.CentimetersToPoints(0.5f);
-            statsPara3.Range.Font.Size = 11;
-            statsPara3.Range.InsertParagraphAfter();
+            return Path.Combine(TemplatesPath, templateName);
         }
 
-        private void ExportStudentReportToWord(Word.Application wordApp, Word.Document wordDoc, StudentReportData data)
+        private void FillOlympiadTemplate(Word.Document wordDoc)
         {
-            if (data.Student == null) return;
+            SetBookmarkText(wordDoc, "ReportTitle", "Сводный по мероприятиям\n");
+            SetBookmarkText(wordDoc, "StartDate", startDate.ToString("dd.MM.yyyy"));
+            SetBookmarkText(wordDoc, "EndDate", endDate.ToString("dd.MM.yyyy"));
+            SetBookmarkText(wordDoc, "GenerationDate", DateTime.Now.ToString("dd.MM.yyyy HH:mm"));
 
-            string groupName = data.Student.Group?.group_name ?? "Не указана";
-            Word.Paragraph studentInfoPara = wordDoc.Paragraphs.Add();
-            studentInfoPara.Range.Text = "Курс: " + data.Student.course_number + " | Группа: " + groupName;
-            studentInfoPara.Range.Font.Size = 11;
-            studentInfoPara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphLeft;
-            studentInfoPara.Range.InsertParagraphAfter();
-            wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
+            var totalEvents = currentParticipations.Select(p => p.event_id).Distinct().Count();
+            var totalStudents = currentParticipations.Select(p => p.student_id).Distinct().Count();
+            var prizePlaces = currentParticipations.Count(p => p.result != null &&
+                (p.result.Contains("1 место") || p.result.Contains("2 место") ||
+                 p.result.Contains("3 место") || p.result.Contains("Победитель")));
 
-            if (data.Events.Any())
+            SetBookmarkText(wordDoc, "TotalEvents", totalEvents.ToString());
+            SetBookmarkText(wordDoc, "TotalStudents", totalStudents.ToString());
+            SetBookmarkText(wordDoc, "PrizePlaces", prizePlaces.ToString());
+
+            if (TryGetBookmarkRange(wordDoc, "ReportTable", out Word.Range tableRange))
             {
-                Word.Table olympiadTable = wordDoc.Tables.Add(
-                    wordDoc.Range(wordDoc.Paragraphs.Last.Range.Start, wordDoc.Paragraphs.Last.Range.Start),
-                    data.Events.Count + 1, 4);
-                olympiadTable.Borders.OutsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
-                olympiadTable.Borders.InsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
-
-                string[] headers = { "Мероприятие", "Дата", "Результат", "Уровень" };
-                for (int i = 0; i < headers.Length; i++)
-                {
-                    olympiadTable.Cell(1, i + 1).Range.Text = headers[i];
-                    olympiadTable.Cell(1, i + 1).Range.Font.Bold = 1;
-                    olympiadTable.Cell(1, i + 1).Shading.BackgroundPatternColor = Word.WdColor.wdColorGray15;
-                }
-
-                int currentRow = 2;
-                foreach (var participation in data.Events)
-                {
-                    olympiadTable.Cell(currentRow, 1).Range.Text = participation.Event?.event_name ?? "";
-                    olympiadTable.Cell(currentRow, 2).Range.Text = participation.Event?.event_date.ToString("dd.MM.yyyy") ?? "";
-                    olympiadTable.Cell(currentRow, 3).Range.Text = participation.result ?? "";
-                    olympiadTable.Cell(currentRow, 4).Range.Text = participation.Event?.event_level ?? "";
-                    if (participation.result != null && (participation.result.Contains("1 место") ||
-                        participation.result.Contains("2 место") ||
-                        participation.result.Contains("3 место") ||
-                        participation.result.Contains("Победитель")))
-                    {
-                        olympiadTable.Cell(currentRow, 3).Shading.BackgroundPatternColor = Word.WdColor.wdColorBrightGreen;
-                    }
-                    currentRow++;
-                }
-                olympiadTable.AutoFitBehavior(Word.WdAutoFitBehavior.wdAutoFitWindow);
+                CreateOlympiadTable(wordDoc, tableRange, currentParticipations);
             }
-            wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
-
-            Word.Paragraph olympiadStatsTitle = wordDoc.Paragraphs.Add();
-            olympiadStatsTitle.Range.Text = "УЧАСТИЕ В МЕРОПРИЯТИЯХ:";
-            olympiadStatsTitle.Range.Font.Bold = 1;
-            olympiadStatsTitle.Range.Font.Size = 12;
-            olympiadStatsTitle.Range.InsertParagraphAfter();
-
-            var prizeCount = data.Events.Count(p => p.result != null && (p.result.Contains("1 место") ||
-                p.result.Contains("2 место") || p.result.Contains("3 место") || p.result.Contains("Победитель")));
-
-            Word.Paragraph olympiadStatsPara1 = wordDoc.Paragraphs.Add();
-            olympiadStatsPara1.Range.Text = "• Всего мероприятий: " + data.Events.Count;
-            olympiadStatsPara1.Format.LeftIndent = wordApp.CentimetersToPoints(0.5f);
-            olympiadStatsPara1.Range.InsertParagraphAfter();
-
-            Word.Paragraph olympiadStatsPara2 = wordDoc.Paragraphs.Add();
-            olympiadStatsPara2.Range.Text = "• Призовые места: " + prizeCount;
-            olympiadStatsPara2.Format.LeftIndent = wordApp.CentimetersToPoints(0.5f);
-            olympiadStatsPara2.Range.InsertParagraphAfter();
-            wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
-
-            Word.Paragraph honorTitle = wordDoc.Paragraphs.Add();
-            honorTitle.Range.Text = "ЗАНЕСЕНИЕ НА ДОСКУ ПОЧЕТА:";
-            honorTitle.Range.Font.Bold = 1;
-            honorTitle.Range.Font.Size = 12;
-            honorTitle.Range.InsertParagraphAfter();
-
-            if (data.HonorBoardEntries.Any())
-            {
-                Word.Table honorTable = wordDoc.Tables.Add(
-                    wordDoc.Range(wordDoc.Paragraphs.Last.Range.Start, wordDoc.Paragraphs.Last.Range.Start),
-                    data.HonorBoardEntries.Count + 1, 2);
-                honorTable.Borders.OutsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
-                honorTable.Borders.InsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
-
-                string[] honorHeaders = { "Дата занесения", "Основание" };
-                for (int i = 0; i < honorHeaders.Length; i++)
-                {
-                    honorTable.Cell(1, i + 1).Range.Text = honorHeaders[i];
-                    honorTable.Cell(1, i + 1).Range.Font.Bold = 1;
-                    honorTable.Cell(1, i + 1).Shading.BackgroundPatternColor = Word.WdColor.wdColorGray15;
-                }
-
-                int currentRow = 2;
-                foreach (var honor in data.HonorBoardEntries)
-                {
-                    honorTable.Cell(currentRow, 1).Range.Text = honor.placement_date.ToString("dd.MM.yyyy");
-                    honorTable.Cell(currentRow, 2).Range.Text = "За успехи в учебной деятельности";
-                    currentRow++;
-                }
-                honorTable.AutoFitBehavior(Word.WdAutoFitBehavior.wdAutoFitWindow);
-            }
-            wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
-
-            Word.Paragraph honorStatsTitle = wordDoc.Paragraphs.Add();
-            honorStatsTitle.Range.Text = "ДОСКА ПОЧЕТА:";
-            honorStatsTitle.Range.Font.Bold = 1;
-            honorStatsTitle.Range.Font.Size = 12;
-            honorStatsTitle.Range.InsertParagraphAfter();
-
-            Word.Paragraph honorStatsPara = wordDoc.Paragraphs.Add();
-            honorStatsPara.Range.Text = "• Всего записей: " + data.HonorBoardEntries.Count;
-            honorStatsPara.Format.LeftIndent = wordApp.CentimetersToPoints(0.5f);
-            honorStatsPara.Range.InsertParagraphAfter();
         }
 
-        private void ExportGroupReportToWord(Word.Application wordApp, Word.Document wordDoc, GroupReportData data)
+        private void FillStudentTemplate(Word.Document wordDoc)
         {
-            if (data.Group == null) return;
+            if (currentStudentData?.Student == null) return;
 
-            Word.Paragraph groupInfoPara = wordDoc.Paragraphs.Add();
-            groupInfoPara.Range.Text = "Всего студентов в группе: " + data.Students.Count;
-            groupInfoPara.Range.Font.Size = 11;
-            groupInfoPara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphLeft;
-            groupInfoPara.Range.InsertParagraphAfter();
-            wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
+            string fullName = $"{currentStudentData.Student.last_name} {currentStudentData.Student.first_name} {currentStudentData.Student.middle_name}".Trim();
+            SetBookmarkText(wordDoc, "StudentName", fullName + "\n");
+            SetBookmarkText(wordDoc, "StartDate", startDate.ToString("dd.MM.yyyy"));
+            SetBookmarkText(wordDoc, "EndDate", endDate.ToString("dd.MM.yyyy"));
+            SetBookmarkText(wordDoc, "GenerationDate", DateTime.Now.ToString("dd.MM.yyyy HH:mm"));
 
-            if (data.Participations.Any())
+            string groupName = currentStudentData.GroupName ?? "Не указана";
+            SetBookmarkText(wordDoc, "StudentInfo", $"Курс: {currentStudentData.Student.course_number} | Группа: {groupName}");
+
+            var totalEvents = currentStudentData.Events.Count;
+            var prizePlaces = currentStudentData.Events.Count(p => p.result != null &&
+                (p.result.Contains("1 место") || p.result.Contains("2 место") ||
+                 p.result.Contains("3 место") || p.result.Contains("Победитель")));
+            var totalHonorRecords = currentStudentData.HonorBoardEntries.Count;
+
+            SetBookmarkText(wordDoc, "TotalEvents", totalEvents.ToString());
+            SetBookmarkText(wordDoc, "PrizePlaces", prizePlaces.ToString());
+            SetBookmarkText(wordDoc, "TotalHonorRecords", totalHonorRecords.ToString());
+
+            if (TryGetBookmarkRange(wordDoc, "EventsTable", out Word.Range eventsTableRange))
             {
-                Word.Table olympiadTable = wordDoc.Tables.Add(
-                    wordDoc.Range(wordDoc.Paragraphs.Last.Range.Start, wordDoc.Paragraphs.Last.Range.Start),
-                    data.Participations.Count + 1, 4);
-                olympiadTable.Borders.OutsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
-                olympiadTable.Borders.InsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
-
-                string[] headers = { "Мероприятие", "Дата", "Учащийся", "Результат" };
-                for (int i = 0; i < headers.Length; i++)
-                {
-                    olympiadTable.Cell(1, i + 1).Range.Text = headers[i];
-                    olympiadTable.Cell(1, i + 1).Range.Font.Bold = 1;
-                    olympiadTable.Cell(1, i + 1).Shading.BackgroundPatternColor = Word.WdColor.wdColorGray15;
-                }
-
-                int currentRow = 2;
-                foreach (var participation in data.Participations)
-                {
-                    olympiadTable.Cell(currentRow, 1).Range.Text = participation.Event?.event_name ?? "";
-                    olympiadTable.Cell(currentRow, 2).Range.Text = participation.Event?.event_date.ToString("dd.MM.yyyy") ?? "";
-                    olympiadTable.Cell(currentRow, 3).Range.Text = $"{participation.Student?.last_name} {participation.Student?.first_name}".Trim();
-                    olympiadTable.Cell(currentRow, 4).Range.Text = participation.result ?? "";
-                    if (participation.result != null && (participation.result.Contains("1 место") ||
-                        participation.result.Contains("2 место") ||
-                        participation.result.Contains("3 место") ||
-                        participation.result.Contains("Победитель")))
-                    {
-                        olympiadTable.Cell(currentRow, 4).Shading.BackgroundPatternColor = Word.WdColor.wdColorBrightGreen;
-                    }
-                    currentRow++;
-                }
-                olympiadTable.AutoFitBehavior(Word.WdAutoFitBehavior.wdAutoFitWindow);
+                CreateStudentEventsTable(wordDoc, eventsTableRange, currentStudentData.Events);
             }
-            wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
 
-            Word.Paragraph olympiadStatsTitle = wordDoc.Paragraphs.Add();
-            olympiadStatsTitle.Range.Text = "УЧАСТИЕ В МЕРОПРИЯТИЯХ:";
-            olympiadStatsTitle.Range.Font.Bold = 1;
-            olympiadStatsTitle.Range.Font.Size = 12;
-            olympiadStatsTitle.Range.InsertParagraphAfter();
-
-            var totalEvents = data.Participations.Select(p => p.event_id).Distinct().Count();
-            var activeStudents = data.Participations.Select(p => p.student_id).Distinct().Count();
-            var prizePlaces = data.Participations.Count(p => p.result != null && (p.result.Contains("1 место") ||
-                p.result.Contains("2 место") || p.result.Contains("3 место") || p.result.Contains("Победитель")));
-
-            Word.Paragraph olympiadStatsPara1 = wordDoc.Paragraphs.Add();
-            olympiadStatsPara1.Range.Text = "• Всего мероприятий: " + totalEvents;
-            olympiadStatsPara1.Format.LeftIndent = wordApp.CentimetersToPoints(0.5f);
-            olympiadStatsPara1.Range.InsertParagraphAfter();
-
-            Word.Paragraph olympiadStatsPara2 = wordDoc.Paragraphs.Add();
-            olympiadStatsPara2.Range.Text = "• Активных студентов: " + activeStudents;
-            olympiadStatsPara2.Format.LeftIndent = wordApp.CentimetersToPoints(0.5f);
-            olympiadStatsPara2.Range.InsertParagraphAfter();
-
-            Word.Paragraph olympiadStatsPara3 = wordDoc.Paragraphs.Add();
-            olympiadStatsPara3.Range.Text = "• Призовые места: " + prizePlaces;
-            olympiadStatsPara3.Format.LeftIndent = wordApp.CentimetersToPoints(0.5f);
-            olympiadStatsPara3.Range.InsertParagraphAfter();
-            wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
-
-            Word.Paragraph honorTitle = wordDoc.Paragraphs.Add();
-            honorTitle.Range.Text = "ЗАНЕСЕНИЕ НА ДОСКУ ПОЧЕТА:";
-            honorTitle.Range.Font.Bold = 1;
-            honorTitle.Range.Font.Size = 12;
-            honorTitle.Range.InsertParagraphAfter();
-
-            if (data.HonorBoardEntries.Any())
+            if (TryGetBookmarkRange(wordDoc, "HonorTable", out Word.Range honorTableRange))
             {
-                Word.Table honorTable = wordDoc.Tables.Add(
-                    wordDoc.Range(wordDoc.Paragraphs.Last.Range.Start, wordDoc.Paragraphs.Last.Range.Start),
-                    data.HonorBoardEntries.Count + 1, 2);
-                honorTable.Borders.OutsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
-                honorTable.Borders.InsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
-
-                string[] honorHeaders = { "Студент", "Дата занесения" };
-                for (int i = 0; i < honorHeaders.Length; i++)
-                {
-                    honorTable.Cell(1, i + 1).Range.Text = honorHeaders[i];
-                    honorTable.Cell(1, i + 1).Range.Font.Bold = 1;
-                    honorTable.Cell(1, i + 1).Shading.BackgroundPatternColor = Word.WdColor.wdColorGray15;
-                }
-
-                int currentRow = 2;
-                foreach (var honor in data.HonorBoardEntries)
-                {
-                    honorTable.Cell(currentRow, 1).Range.Text = $"{honor.Student?.last_name} {honor.Student?.first_name}".Trim();
-                    honorTable.Cell(currentRow, 2).Range.Text = honor.placement_date.ToString("dd.MM.yyyy");
-                    currentRow++;
-                }
-                honorTable.AutoFitBehavior(Word.WdAutoFitBehavior.wdAutoFitWindow);
+                CreateStudentHonorTable(wordDoc, honorTableRange, currentStudentData.HonorBoardEntries);
             }
-            wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
+        }
 
-            Word.Paragraph honorStatsTitle = wordDoc.Paragraphs.Add();
-            honorStatsTitle.Range.Text = "ДОСКА ПОЧЕТА:";
-            honorStatsTitle.Range.Font.Bold = 1;
-            honorStatsTitle.Range.Font.Size = 12;
-            honorStatsTitle.Range.InsertParagraphAfter();
+        private void FillGroupTemplate(Word.Document wordDoc)
+        {
+            if (currentGroupData?.Group == null) return;
 
-            Word.Paragraph honorStatsPara = wordDoc.Paragraphs.Add();
-            honorStatsPara.Range.Text = "• Всего записей: " + data.HonorBoardEntries.Count;
-            honorStatsPara.Format.LeftIndent = wordApp.CentimetersToPoints(0.5f);
-            honorStatsPara.Range.InsertParagraphAfter();
+            SetBookmarkText(wordDoc, "GroupName", currentGroupData.Group.group_name + "\n");
+            SetBookmarkText(wordDoc, "StartDate", startDate.ToString("dd.MM.yyyy"));
+            SetBookmarkText(wordDoc, "EndDate", endDate.ToString("dd.MM.yyyy"));
+            SetBookmarkText(wordDoc, "GenerationDate", DateTime.Now.ToString("dd.MM.yyyy HH:mm"));
+
+            SetBookmarkText(wordDoc, "TotalStudents", currentGroupData.Students.Count.ToString());
+
+            var totalEvents = currentGroupData.Participations.Select(p => p.event_id).Distinct().Count();
+            var activeStudents = currentGroupData.Participations.Select(p => p.student_id).Distinct().Count();
+            var prizePlaces = currentGroupData.Participations.Count(p => p.result != null &&
+                (p.result.Contains("1 место") || p.result.Contains("2 место") ||
+                 p.result.Contains("3 место") || p.result.Contains("Победитель")));
+            var totalHonorRecords = currentGroupData.HonorBoardEntries.Count;
+
+            SetBookmarkText(wordDoc, "TotalEvents", totalEvents.ToString());
+            SetBookmarkText(wordDoc, "ActiveStudents", activeStudents.ToString());
+            SetBookmarkText(wordDoc, "PrizePlaces", prizePlaces.ToString());
+            SetBookmarkText(wordDoc, "TotalHonorRecords", totalHonorRecords.ToString());
+
+            if (TryGetBookmarkRange(wordDoc, "ParticipationsTable", out Word.Range participationsTableRange))
+            {
+                CreateGroupParticipationsTable(wordDoc, participationsTableRange, currentGroupData.Participations);
+            }
+
+            if (TryGetBookmarkRange(wordDoc, "GroupHonorTable", out Word.Range honorTableRange))
+            {
+                CreateGroupHonorTable(wordDoc, honorTableRange, currentGroupData.HonorBoardEntries);
+            }
+        }
+
+        private void SetBookmarkText(Word.Document wordDoc, string bookmarkName, string text)
+        {
+            if (wordDoc.Bookmarks.Exists(bookmarkName))
+            {
+                var bookmarkRange = wordDoc.Bookmarks[bookmarkName].Range;
+                bookmarkRange.Text = text;
+                wordDoc.Bookmarks.Add(bookmarkName, bookmarkRange);
+            }
+        }
+
+        private bool TryGetBookmarkRange(Word.Document wordDoc, string bookmarkName, out Word.Range range)
+        {
+            range = null;
+            if (wordDoc.Bookmarks.Exists(bookmarkName))
+            {
+                range = wordDoc.Bookmarks[bookmarkName].Range;
+                return true;
+            }
+            return false;
+        }
+
+        private void CreateOlympiadTable(Word.Document wordDoc, Word.Range range, List<StudentEvent> participations)
+        {
+            if (participations == null || !participations.Any())
+            {
+                range.Text = "Нет данных по выбранным критериям";
+                return;
+            }
+
+            var groupedByEvent = participations
+                .GroupBy(p => p.Event)
+                .OrderByDescending(g => g.Key.event_date)
+                .ToList();
+
+            int totalRows = 1;
+            foreach (var group in groupedByEvent)
+            {
+                totalRows += group.Count();
+            }
+
+            Word.Table table = wordDoc.Tables.Add(range, totalRows, 4);
+            table.Borders.OutsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
+            table.Borders.InsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
+
+            string[] headers = { "Название", "Учащиеся", "Результат", "Номинация" };
+            for (int i = 0; i < headers.Length; i++)
+            {
+                var cell = table.Cell(1, i + 1);
+                cell.Range.Text = headers[i];
+                cell.Range.Font.Bold = 1;
+                cell.Range.Font.Size = 11;
+                cell.Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                var customColor = (Word.WdColor)(255 << 16 | 163 << 8 | 170);
+                cell.Shading.BackgroundPatternColor = customColor;
+            }
+
+            int currentRow = 2;
+            foreach (var group in groupedByEvent)
+            {
+                var eventItem = group.Key;
+                var students = group.ToList();
+                bool isFirstStudent = true;
+                foreach (var participation in students)
+                {
+                    var studentName = $"{participation.Student?.last_name} {participation.Student?.first_name}".Trim();
+
+                    table.Cell(currentRow, 1).Range.Text = isFirstStudent ? eventItem.event_name : "";
+                    table.Cell(currentRow, 2).Range.Text = studentName;
+                    table.Cell(currentRow, 3).Range.Text = participation.result ?? "";
+                    table.Cell(currentRow, 3).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+
+                    var nominations = eventItem.nominations ?? "";
+                    var firstNomination = nominations.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                        .FirstOrDefault() ?? "";
+                    table.Cell(currentRow, 4).Range.Text = firstNomination.Trim();
+
+                    currentRow++;
+                    isFirstStudent = false;
+                }
+            }
+            table.AutoFitBehavior(Word.WdAutoFitBehavior.wdAutoFitWindow);
+        }
+
+        private void CreateStudentEventsTable(Word.Document wordDoc, Word.Range range, List<StudentEvent> events)
+        {
+            if (events == null || !events.Any())
+            {
+                range.Text = "Нет данных об участии в мероприятиях";
+                return;
+            }
+
+            Word.Table table = wordDoc.Tables.Add(range, events.Count + 1, 4);
+            table.Borders.OutsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
+            table.Borders.InsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
+
+            string[] headers = { "Мероприятие", "Дата", "Результат", "Уровень" };
+            for (int i = 0; i < headers.Length; i++)
+            {
+                var cell = table.Cell(1, i + 1);
+                cell.Range.Text = headers[i];
+                cell.Range.Font.Bold = 1;
+                cell.Range.Font.Size = 11;
+                cell.Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                var customColor = (Word.WdColor)(255 << 16 | 163 << 8 | 170);
+                cell.Shading.BackgroundPatternColor = customColor;
+            }
+
+            int currentRow = 2;
+            foreach (var participation in events)
+            {
+                table.Cell(currentRow, 1).Range.Text = participation.Event?.event_name ?? "";
+                table.Cell(currentRow, 2).Range.Text = participation.Event?.event_date.ToString("dd.MM.yyyy") ?? "";
+                table.Cell(currentRow, 3).Range.Text = participation.result ?? "";
+                table.Cell(currentRow, 4).Range.Text = participation.Event?.event_level ?? "";
+                currentRow++;
+            }
+            table.AutoFitBehavior(Word.WdAutoFitBehavior.wdAutoFitWindow);
+        }
+
+        private void CreateStudentHonorTable(Word.Document wordDoc, Word.Range range, List<HonorBoard> honorEntries)
+        {
+            if (honorEntries == null || !honorEntries.Any())
+            {
+                range.Text = "Нет записей на доске почета";
+                return;
+            }
+
+            Word.Table table = wordDoc.Tables.Add(range, honorEntries.Count + 1, 2);
+            table.Borders.OutsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
+            table.Borders.InsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
+
+            string[] headers = { "Дата занесения", "Основание" };
+            for (int i = 0; i < headers.Length; i++)
+            {
+                var cell = table.Cell(1, i + 1);
+                cell.Range.Text = headers[i];
+                cell.Range.Font.Bold = 1;
+                cell.Range.Font.Size = 11;
+                cell.Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                var customColor = (Word.WdColor)(255 << 16 | 163 << 8 | 170);
+                cell.Shading.BackgroundPatternColor = customColor;
+            }
+
+            int currentRow = 2;
+            foreach (var honor in honorEntries)
+            {
+                table.Cell(currentRow, 1).Range.Text = honor.placement_date.ToString("dd.MM.yyyy");
+                table.Cell(currentRow, 2).Range.Text = "За успехи в учебной деятельности";
+                currentRow++;
+            }
+            table.AutoFitBehavior(Word.WdAutoFitBehavior.wdAutoFitWindow);
+        }
+
+        private void CreateGroupParticipationsTable(Word.Document wordDoc, Word.Range range, List<StudentEvent> participations)
+        {
+            if (participations == null || !participations.Any())
+            {
+                range.Text = "Нет данных об участии в мероприятиях";
+                return;
+            }
+
+            Word.Table table = wordDoc.Tables.Add(range, participations.Count + 1, 4);
+            table.Borders.OutsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
+            table.Borders.InsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
+
+            string[] headers = { "Мероприятие", "Дата", "Учащийся", "Результат" };
+            for (int i = 0; i < headers.Length; i++)
+            {
+                var cell = table.Cell(1, i + 1);
+                cell.Range.Text = headers[i];
+                cell.Range.Font.Bold = 1;
+                cell.Range.Font.Size = 11;
+                cell.Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                var customColor = (Word.WdColor)(255 << 16 | 163 << 8 | 170);
+                cell.Shading.BackgroundPatternColor = customColor;
+            }
+
+            int currentRow = 2;
+            foreach (var participation in participations)
+            {
+                table.Cell(currentRow, 1).Range.Text = participation.Event?.event_name ?? "";
+                table.Cell(currentRow, 2).Range.Text = participation.Event?.event_date.ToString("dd.MM.yyyy") ?? "";
+                table.Cell(currentRow, 3).Range.Text = $"{participation.Student?.last_name} {participation.Student?.first_name}".Trim();
+                table.Cell(currentRow, 4).Range.Text = participation.result ?? "";
+                currentRow++;
+            }
+            table.AutoFitBehavior(Word.WdAutoFitBehavior.wdAutoFitWindow);
+        }
+
+        private void CreateGroupHonorTable(Word.Document wordDoc, Word.Range range, List<HonorBoard> honorEntries)
+        {
+            if (honorEntries == null || !honorEntries.Any())
+            {
+                range.Text = "Нет записей на доске почета";
+                return;
+            }
+
+            Word.Table table = wordDoc.Tables.Add(range, honorEntries.Count + 1, 2);
+            table.Borders.OutsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
+            table.Borders.InsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
+
+            string[] headers = { "Студент", "Дата занесения" };
+            for (int i = 0; i < headers.Length; i++)
+            {
+                var cell = table.Cell(1, i + 1);
+                cell.Range.Text = headers[i];
+                cell.Range.Font.Bold = 1;
+                cell.Range.Font.Size = 11;
+                cell.Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                var customColor = (Word.WdColor)(255 << 16 | 163 << 8 | 170);
+                cell.Shading.BackgroundPatternColor = customColor;
+            }
+
+            int currentRow = 2;
+            foreach (var honor in honorEntries)
+            {
+                table.Cell(currentRow, 1).Range.Text = $"{honor.Student?.last_name} {honor.Student?.first_name}".Trim();
+                table.Cell(currentRow, 2).Range.Text = honor.placement_date.ToString("dd.MM.yyyy");
+                currentRow++;
+            }
+            table.AutoFitBehavior(Word.WdAutoFitBehavior.wdAutoFitWindow);
         }
 
         private void ClearBtn_Click(object sender, RoutedEventArgs e)
@@ -1825,12 +1823,12 @@ namespace GenioStudentsApp
         }
     }
 
-    // Классы для хранения данных отчета
     public class StudentReportData
     {
         public Student Student { get; set; }
         public List<StudentEvent> Events { get; set; } = new List<StudentEvent>();
         public List<HonorBoard> HonorBoardEntries { get; set; } = new List<HonorBoard>();
+        public string GroupName { get; set; } = "";
     }
 
     public class GroupReportData
