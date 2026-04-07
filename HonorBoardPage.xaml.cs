@@ -600,9 +600,11 @@ namespace GenioStudentsApp
                         return;
                     }
 
-                    var darkBackground = new SolidColorBrush(Color.FromRgb(38, 38, 38));
-                    var lightText = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-                    var grayText = new SolidColorBrush(Color.FromRgb(200, 200, 200));
+                    // Получаем цвета из текущей темы
+                    var backgroundColor = (SolidColorBrush)Application.Current.Resources["ReportFrameColor"];
+                    var textColor = (SolidColorBrush)Application.Current.Resources["LightTextColor"];
+                    var secondaryTextColor = new SolidColorBrush(textColor.Color);
+                    secondaryTextColor.Opacity = 0.8;
 
                     var infoWindow = new Window
                     {
@@ -611,7 +613,7 @@ namespace GenioStudentsApp
                         Height = 450,
                         WindowStartupLocation = WindowStartupLocation.CenterOwner,
                         ResizeMode = ResizeMode.NoResize,
-                        Background = darkBackground,
+                        Background = backgroundColor,
                         WindowStyle = WindowStyle.SingleBorderWindow,
                         Owner = Application.Current.MainWindow,
                         ShowInTaskbar = false
@@ -627,7 +629,7 @@ namespace GenioStudentsApp
                         Text = result.last_name + " " + result.first_name + " " + result.middle_name,
                         FontSize = 19,
                         FontWeight = FontWeights.SemiBold,
-                        Foreground = lightText,
+                        Foreground = textColor,
                         HorizontalAlignment = HorizontalAlignment.Center,
                         Margin = new Thickness(0, 0, 0, 20),
                         TextWrapping = TextWrapping.Wrap,
@@ -642,9 +644,9 @@ namespace GenioStudentsApp
 
                     var labels = new[]
                     {
-                        "Дата рождения:", "Курс:", "Группа:", "Специальность:",
-                        "Дата поступления:", "Дата окончания:", "Телефон:", "Дом. телефон:"
-                    };
+                "Дата рождения:", "Курс:", "Группа:", "Специальность:",
+                "Дата поступления:", "Дата окончания:", "Телефон:", "Дом. телефон:"
+            };
 
                     for (int i = 0; i < labels.Length; i++)
                     {
@@ -656,15 +658,15 @@ namespace GenioStudentsApp
 
                     var values = new[]
                     {
-                        result.birth_date.ToString("dd.MM.yyyy"),
-                        result.course_number.ToString(),
-                        groupName,
-                        specName,
-                        result.admission_date.ToString("dd.MM.yyyy"),
-                        result.graduation_date?.ToString("dd.MM.yyyy") ?? "Не указано",
-                        result.phone ?? "Не указано",
-                        result.home_phone ?? "Не указано"
-                    };
+                result.birth_date.ToString("dd.MM.yyyy"),
+                result.course_number.ToString(),
+                groupName,
+                specName,
+                result.admission_date.ToString("dd.MM.yyyy"),
+                result.graduation_date?.ToString("dd.MM.yyyy") ?? "Не указано",
+                result.phone ?? "Не указано",
+                result.home_phone ?? "Не указано"
+            };
 
                     for (int i = 0; i < labels.Length; i++)
                     {
@@ -673,7 +675,7 @@ namespace GenioStudentsApp
                             Text = labels[i],
                             FontSize = 13,
                             FontWeight = FontWeights.SemiBold,
-                            Foreground = lightText,
+                            Foreground = textColor,
                             VerticalAlignment = VerticalAlignment.Center,
                             Margin = new Thickness(0, 0, 20, 8)
                         };
@@ -685,7 +687,7 @@ namespace GenioStudentsApp
                         {
                             Text = values[i],
                             FontSize = 13,
-                            Foreground = grayText,
+                            Foreground = secondaryTextColor,
                             VerticalAlignment = VerticalAlignment.Center,
                             Margin = new Thickness(0, 0, 0, 8),
                             TextWrapping = TextWrapping.Wrap

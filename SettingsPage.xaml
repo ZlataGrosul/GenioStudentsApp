@@ -167,7 +167,7 @@
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="*"/>
                                     </Grid.RowDefinitions>
-                                    <TextBlock Text="Существующие группы" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="10,0,0,10"/>
+                                    <TextBlock Text="Учебные группы" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="10,0,0,10"/>
                                     <ScrollViewer Grid.Row="1" Style="{StaticResource CustomScrollViewerStyle}" Padding="10,0,20,15" MaxHeight="350">
                                         <StackPanel x:Name="GroupsList"/>
                                     </ScrollViewer>
@@ -287,7 +287,7 @@
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="*"/>
                                     </Grid.RowDefinitions>
-                                    <TextBlock Text="Существующие сотрудники" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="10,0,0,10"/>
+                                    <TextBlock Text="Все сотрудники" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="10,0,0,10"/>
                                     <ScrollViewer Grid.Row="1" Style="{StaticResource CustomScrollViewerStyle}" Padding="10,0,20,15" MaxHeight="350">
                                         <StackPanel x:Name="EmployeesList"/>
                                     </ScrollViewer>

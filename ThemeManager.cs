@@ -18,6 +18,7 @@ namespace GenioStudentsApp
 
         private bool _isDarkTheme;
         private readonly string _themeConfigPath;
+        private bool _isSwitchingTheme = false;
 
         public static ThemeManager Instance
         {
@@ -48,12 +49,14 @@ namespace GenioStudentsApp
             get => _isDarkTheme;
             set
             {
-                if (_isDarkTheme != value)
+                if (_isDarkTheme != value && !_isSwitchingTheme)
                 {
+                    _isSwitchingTheme = true;
                     _isDarkTheme = value;
                     SaveThemePreference();
-                    ApplyTheme();
+                    ApplyThemeWithPageRefresh();
                     ThemeChanged?.Invoke(this, _isDarkTheme);
+                    _isSwitchingTheme = false;
                 }
             }
         }
@@ -90,17 +93,116 @@ namespace GenioStudentsApp
             }
         }
 
+        private void ApplyThemeWithPageRefresh()
+        {
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                try
+                {
+                    // Получаем главное окно и текущую страницу
+                    var mainWindow = Application.Current.MainWindow as MainWindow;
+                    if (mainWindow == null) return;
+
+                    // Сохраняем текущую страницу
+                    var currentPage = mainWindow.MainFrame?.Content as Page;
+                    string currentPageName = GetPageName(currentPage);
+
+                    // Загружаем новую тему
+                    ResourceDictionary themeDict = new ResourceDictionary();
+                    themeDict.Source = new Uri(_isDarkTheme ? "Themes/DarkTheme.xaml" : "Themes/LightTheme.xaml", UriKind.Relative);
+
+                    // Заменяем тему
+                    if (Application.Current.Resources.MergedDictionaries.Count > 0)
+                    {
+                        var existingTheme = Application.Current.Resources.MergedDictionaries
+                            .FirstOrDefault(d => d.Source?.OriginalString?.Contains("Theme") == true);
+                        if (existingTheme != null)
+                            Application.Current.Resources.MergedDictionaries.Remove(existingTheme);
+                    }
+
+                    Application.Current.Resources.MergedDictionaries.Insert(0, themeDict);
+
+                    // Быстро переключаемся на временную страницу и обратно
+                    if (!string.IsNullOrEmpty(currentPageName))
+                    {
+                        // Сохраняем тип отчета если это страница отчетов
+                        string reportType = null;
+                        if (currentPage is ReportsPage reportsPage)
+                        {
+                            // Получаем текущий тип отчета через рефлексию или публичное свойство
+                            var reportTypeField = typeof(ReportsPage).GetField("currentReportType", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                            if (reportTypeField != null)
+                            {
+                                reportType = reportTypeField.GetValue(reportsPage)?.ToString();
+                            }
+                        }
+
+                        // Переключаемся на временную пустую страницу
+                        mainWindow.MainFrame.Navigate(new BlankPage());
+
+                        // Небольшая задержка для применения стилей
+                        Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+                        // Возвращаемся обратно с сохранением состояния
+                        if (currentPageName == "Reports" && reportType != null)
+                        {
+                            mainWindow.MainFrame.Navigate(new ReportsPage(reportType));
+                        }
+                        else
+                        {
+                            mainWindow.LoadPage(currentPageName);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Theme error: {ex.Message}");
+                }
+            });
+        }
+
+        private string GetPageName(Page page)
+        {
+            if (page == null) return null;
+
+            string pageType = page.GetType().Name;
+
+            switch (pageType)
+            {
+                case "AnalyticsPage":
+                    return "Analytics";
+                case "ReportsPage":
+                    return "Reports";
+                case "OlimpPage":
+                    return "Olympiads";
+                case "StudentsPage":
+                    return "Students";
+                case "HonorBoardPage":
+                    return "HonorBoard";
+                case "EducationalEventsPage":
+                    return "EducationalEvents";
+                case "SettingsPage":
+                    return "Settings";
+                case "AddEditOlimpPage":
+                    return "AddEditOlimp";
+                case "AddEditEventPage":
+                    return "AddEditEvent";
+                case "AddEditEducationalEventPage":
+                    return "AddEditEducationalEvent";
+                default:
+                    return null;
+            }
+        }
+
         public void ApplyTheme()
         {
             Application.Current.Dispatcher.Invoke(() =>
             {
                 try
                 {
-                    // Загружаем тему
                     ResourceDictionary themeDict = new ResourceDictionary();
                     themeDict.Source = new Uri(_isDarkTheme ? "Themes/DarkTheme.xaml" : "Themes/LightTheme.xaml", UriKind.Relative);
 
-                    // Добавляем тему в словари (если уже есть - заменяем)
                     if (Application.Current.Resources.MergedDictionaries.Count > 0)
                     {
                         var existingTheme = Application.Current.Resources.MergedDictionaries
@@ -122,7 +224,6 @@ namespace GenioStudentsApp
         {
             if (element == null) return;
 
-            // Принудительно обновляем стиль элемента
             if (element is FrameworkElement fe)
             {
                 var currentStyle = fe.Style;
@@ -130,7 +231,6 @@ namespace GenioStudentsApp
                 fe.Style = currentStyle;
             }
 
-            // Рекурсивно обходим всех детей
             int childrenCount = VisualTreeHelper.GetChildrenCount(element);
             for (int i = 0; i < childrenCount; i++)
             {
@@ -144,8 +244,6 @@ namespace GenioStudentsApp
             if (page != null)
             {
                 ForceRefreshVisualTree(page);
-
-                // Обновляем все DataGrid на странице
                 RefreshDataGrids(page);
             }
         }
@@ -162,7 +260,6 @@ namespace GenioStudentsApp
                     dataGrid.Style = null;
                     dataGrid.Style = currentStyle;
 
-                    // Обновляем ItemsSource для перерисовки
                     var itemsSource = dataGrid.ItemsSource;
                     dataGrid.ItemsSource = null;
                     dataGrid.ItemsSource = itemsSource;

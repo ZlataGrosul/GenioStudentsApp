@@ -10,7 +10,7 @@
     <SolidColorBrush x:Key="MenuItemHoverColor" Color="#FFF0F0F5"/>
 
     <!-- Основные цвета -->
-    <SolidColorBrush x:Key="WindowBackground" Color="#FFF5F5FA"/>
+    <SolidColorBrush x:Key="WindowBackground" Color="#FFF0F0F5"/>
     <SolidColorBrush x:Key="ReportFrameColor" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="AccentColor" Color="#FF8A7AFF"/>
     <SolidColorBrush x:Key="IconGrayColor" Color="#FFB0B0B8"/>
@@ -45,9 +45,9 @@
         <Setter Property="Effect">
             <Setter.Value>
                 <DropShadowEffect ShadowDepth="1" 
-                                  Opacity="0.5" 
+                                  Opacity="0.6" 
                                   Color="Black" 
-                                  BlurRadius="2"/>
+                                  BlurRadius="3"/>
             </Setter.Value>
         </Setter>
     </Style>
@@ -203,7 +203,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="border" Property="Background" Value="#20000000"/>
+                            <Setter TargetName="border" Property="Background" Value="Transparent"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -620,7 +620,7 @@
     </Style>
 
     <Style x:Key="FiltersButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="{DynamicResource MenuItemHoverColor}"/>
+        <Setter Property="Background" Value="{DynamicResource ReportFrameColor}"/>
         <Setter Property="Foreground" Value="{DynamicResource LightTextColor}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">

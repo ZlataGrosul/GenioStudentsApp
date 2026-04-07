@@ -26,20 +26,20 @@
 
         <!-- ЛЕВОЕ МЕНЮ: ЛОГОТИП -->
         <Border x:Name="LogoBorder" 
-        Grid.Row="0" 
-        Grid.Column="0"
-        CornerRadius="25"
-        Background="{DynamicResource MenuBackgroundColor}"
-        Margin="15,15,0,0"
-        Height="121">
+                Grid.Row="0" 
+                Grid.Column="0"
+                CornerRadius="25"
+                Background="{DynamicResource MenuBackgroundColor}"
+                Margin="15,15,0,0"
+                Height="121">
             <Border x:Name="LogoInnerBorder"
-            Background="Transparent">
+                    Background="Transparent">
                 <Image x:Name="LogoImage"
-               Source="/Images/logoGenio.png"
-               Stretch="Uniform"
-               HorizontalAlignment="Center"
-               VerticalAlignment="Center"
-               Height="50"/>
+                       Source="/Images/logoGenio.png"
+                       Stretch="Uniform"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Height="50"/>
             </Border>
         </Border>
 
@@ -128,26 +128,30 @@
 
                     <!-- Кнопка переключения темы -->
                     <Button x:Name="ThemeToggleBtn"
-            Style="{StaticResource ThemeToggleButtonStyle}"
-            Width="36"
-            Height="36"
-            Margin="0,0,0,15"
-            Click="ThemeToggleBtn_Click"
-            ToolTip="Сменить тему">
-                        <Image x:Name="ThemeIcon" Margin="0,7,0,0" Source="/Images/iconsMenu/moon.png" Width="24" Height="25" Stretch="Uniform"/>
+                            Style="{StaticResource ThemeToggleButtonStyle}"
+                            Width="36"
+                            Height="36"
+                            Margin="0,0,0,15"
+                            Click="ThemeToggleBtn_Click"
+                            ToolTip="Сменить тему">
+                        <Image x:Name="ThemeIcon" 
+                               Source="/Images/iconsMenu/moon.png" 
+                               Width="24" 
+                               Height="24" 
+                               Stretch="Uniform"/>
                     </Button>
 
                     <Button x:Name="HelpBtn"
-            Style="{StaticResource HelpButtonStyle}"
-            Width="36"
-            Height="36"
-            Margin="0,0,0,15"
-            Click="HelpButton_Click"
-            ToolTip="Справочная система">
+                            Style="{StaticResource HelpButtonStyle}"
+                            Width="36"
+                            Height="36"
+                            Margin="0,0,0,15"
+                            Click="HelpButton_Click"
+                            ToolTip="Справочная система">
                         <Image Source="/Images/iconsMenu/help_icon.png"
-               Width="29"
-               Height="29"
-               Stretch="Uniform"/>
+                               Width="29"
+                               Height="29"
+                               Stretch="Uniform"/>
                     </Button>
 
                     <!-- Кнопка свернуть/развернуть меню -->

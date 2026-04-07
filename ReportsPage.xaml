@@ -106,7 +106,7 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="С" Grid.Column="0" FontSize="13" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <Border x:Name="DateFromBorder" Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Height="40" Margin="0,0,15,0">
+                            <Border x:Name="DateFromBorder" Grid.Column="1" Background="{StaticResource WindowBackground}" CornerRadius="8" Height="40" Margin="0,0,15,0">
                                 <Grid>
                                     <TextBox x:Name="DateFromText" Background="Transparent" Foreground="{StaticResource LightTextColor}" BorderThickness="0" Padding="12,0,35,0" VerticalAlignment="Center" FontSize="13" Text="01.09.2024" IsReadOnly="True"/>
                                     <Button x:Name="DateFromButton" Style="{StaticResource DatePickerButtonStyle}" HorizontalAlignment="Right" Width="35" Height="40" Click="DateFromButton_Click">
@@ -115,7 +115,7 @@
                                 </Grid>
                             </Border>
                             <TextBlock Text="По" Grid.Column="2" FontSize="13" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center" Margin="15,0,8,0"/>
-                            <Border x:Name="DateToBorder" Grid.Column="3" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Height="40">
+                            <Border x:Name="DateToBorder" Grid.Column="3" Background="{StaticResource WindowBackground}" CornerRadius="8" Height="40">
                                 <Grid>
                                     <TextBox x:Name="DateToText" Background="Transparent" Foreground="{StaticResource LightTextColor}" BorderThickness="0" Padding="12,0,35,0" VerticalAlignment="Center" FontSize="13" Text="15.05.2025" IsReadOnly="True"/>
                                     <Button x:Name="DateToButton" Style="{StaticResource DatePickerButtonStyle}" HorizontalAlignment="Right" Width="35" Height="40" Click="DateToButton_Click">
@@ -170,7 +170,7 @@
         </ScrollViewer>
 
         <!-- ПРЕДВАРИТЕЛЬНЫЙ ПРОСМОТР -->
-        <Border Grid.Row="1" Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Padding="0" Margin="10,0,20,15" Style="{StaticResource HoverFrameStyle}">
+        <Border Grid.Row="1" Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Padding="0,10,0,0" Margin="10,0,20,15" Style="{StaticResource HoverFrameStyle}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -179,7 +179,7 @@
                 <Border Grid.Row="1" Background="White" CornerRadius="6" BorderThickness="2" BorderBrush="#FF505050" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0,10,10">
                     <Grid Width="550" Height="700" MinWidth="250" MinHeight="350">
                         <FlowDocumentScrollViewer x:Name="ReportViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="White">
-                            <FlowDocument x:Name="ReportDocument" PageWidth="550" PageHeight="700" PagePadding="15,20,15,20" FontFamily="Segoe UI" FontSize="9" ColumnWidth="550"/>
+                            <FlowDocument x:Name="ReportDocument" PageWidth="550" PageHeight="700" PagePadding="20,20,15,20" FontFamily="Segoe UI" FontSize="9" ColumnWidth="550"/>
                         </FlowDocumentScrollViewer>
                     </Grid>
                 </Border>

@@ -28,6 +28,9 @@ namespace GenioStudentsApp
             // Обновляем иконку темы
             UpdateThemeIcon(isDarkTheme);
 
+            // Обновляем логотип при смене темы
+            UpdateLogo();
+
             // Обновляем текущую страницу
             if (MainFrame.Content is Page currentPage)
             {
@@ -51,6 +54,37 @@ namespace GenioStudentsApp
                         ThemeIcon.Source = new BitmapImage(new Uri("/Images/iconsMenu/sun.png", UriKind.Relative));
                         ThemeToggleBtn.ToolTip = "Темная тема";
                     }
+
+                    ThemeIcon.Width = 24;
+                    ThemeIcon.Height = 24;
+                    ThemeIcon.Stretch = Stretch.Uniform;
+                }
+            });
+        }
+
+        // Метод для обновления логотипа в зависимости от темы и состояния меню
+        private void UpdateLogo()
+        {
+            Dispatcher.Invoke(() =>
+            {
+                if (LogoImage == null) return;
+
+                if (isMenuCollapsed)
+                {
+                    // При свернутом меню всегда показываем короткую версию
+                    LogoImage.Source = new BitmapImage(new Uri("/Images/logoGenioShort.png", UriKind.Relative));
+                }
+                else
+                {
+                    // При развернутом меню выбираем в зависимости от темы
+                    if (ThemeManager.Instance.IsDarkTheme)
+                    {
+                        LogoImage.Source = new BitmapImage(new Uri("/Images/logoGenio.png", UriKind.Relative));
+                    }
+                    else
+                    {
+                        LogoImage.Source = new BitmapImage(new Uri("/Images/logoGenioLight.png", UriKind.Relative));
+                    }
                 }
             });
         }
@@ -62,6 +96,7 @@ namespace GenioStudentsApp
             UpdateThemeIcon(ThemeManager.Instance.IsDarkTheme);
             UpdateButtonsLayout();
             CenterLogo();
+            UpdateLogo(); // Устанавливаем правильный логотип при загрузке
         }
 
         private void SubscribeMenuEvents()
@@ -117,7 +152,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Новый метод для навигации без сброса состояния кнопок
         private void NavigateToPage(string pageName)
         {
             UnsubscribeMenuEvents();
@@ -134,7 +168,6 @@ namespace GenioStudentsApp
                     LockMenu(false);
                 }
 
-                // Обновляем состояние кнопок
                 AnalyticsBtn.IsChecked = (pageName == "Analytics");
                 ReportsBtn.IsChecked = (pageName == "Reports");
                 OlympiadsBtn.IsChecked = (pageName == "Olympiads" || pageName == "Students");
@@ -147,7 +180,6 @@ namespace GenioStudentsApp
                 SubscribeMenuEvents();
             }
 
-            // Навигация без вызова LoadPage для Reports
             if (pageName == "Analytics")
             {
                 try
@@ -162,7 +194,6 @@ namespace GenioStudentsApp
             }
             else if (pageName == "Reports")
             {
-                // Не создаем новую страницу, если она уже открыта с правильным типом
                 if (!(MainFrame.Content is ReportsPage))
                 {
                     MainFrame.Navigate(new ReportsPage("Olympiad"));
@@ -227,7 +258,6 @@ namespace GenioStudentsApp
             NavigateToPage(pageName);
         }
 
-        // Метод для обновления активной кнопки меню без навигации
         public void UpdateActiveMenuButton(string pageName)
         {
             UnsubscribeMenuEvents();
@@ -355,11 +385,13 @@ namespace GenioStudentsApp
             }
             else
             {
+                // Развернутое меню - растягиваем контейнер
                 LogoInnerBorder.Width = double.NaN;
                 LogoInnerBorder.Height = double.NaN;
                 LogoInnerBorder.HorizontalAlignment = HorizontalAlignment.Stretch;
                 LogoInnerBorder.VerticalAlignment = VerticalAlignment.Stretch;
 
+                // Логотип всегда по центру
                 LogoImage.HorizontalAlignment = HorizontalAlignment.Center;
                 LogoImage.VerticalAlignment = VerticalAlignment.Center;
                 LogoImage.Width = double.NaN;
@@ -374,18 +406,8 @@ namespace GenioStudentsApp
 
             MenuColumn.Width = new GridLength(isMenuCollapsed ? collapsedWidth : expandedWidth);
 
-            if (LogoImage != null)
-            {
-                if (isMenuCollapsed)
-                {
-                    LogoImage.Source = new BitmapImage(new Uri("/Images/logoGenioShort.png", UriKind.Relative));
-                }
-                else
-                {
-                    LogoImage.Source = new BitmapImage(new Uri("/Images/logoGenio.png", UriKind.Relative));
-                }
-            }
-
+            // Обновляем логотип при сворачивании/разворачивании
+            UpdateLogo();
             UpdateLogoPosition();
 
             foreach (object child in MenuStackPanel.Children)
