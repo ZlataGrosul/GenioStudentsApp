@@ -46,8 +46,7 @@ namespace GenioStudentsApp
 
             try
             {
-                // Обновляем DataGrid
-                await Dispatcher.InvokeAsync(() =>
+                await Dispatcher.InvokeAsync(async () =>
                 {
                     if (RatingDataGrid != null)
                     {
@@ -55,11 +54,7 @@ namespace GenioStudentsApp
                         RatingDataGrid.ItemsSource = null;
                         RatingDataGrid.ItemsSource = itemsSource;
                     }
-                });
 
-                // Перерисовываем графики
-                await Dispatcher.InvokeAsync(async () =>
-                {
                     if (currentMonthsData.Any())
                         await BuildBarChartAsync();
                     if (currentSpecStats.Any())
@@ -76,18 +71,17 @@ namespace GenioStudentsApp
         {
             chartColors = new Brush[]
             {
-                new SolidColorBrush(Color.FromRgb(97, 85, 245)),
-                new SolidColorBrush(Color.FromRgb(151, 143, 255)),
-                new SolidColorBrush(Color.FromRgb(79, 71, 183)),
-                new SolidColorBrush(Color.FromRgb(107, 95, 221)),
-                new SolidColorBrush(Color.FromRgb(133, 121, 247)),
-                new SolidColorBrush(Color.FromRgb(120, 80, 200)),
-                new SolidColorBrush(Color.FromRgb(140, 100, 220)),
-                new SolidColorBrush(Color.FromRgb(100, 90, 190)),
-                new SolidColorBrush(Color.FromRgb(160, 120, 240)),
-                new SolidColorBrush(Color.FromRgb(80, 70, 170)),
-                new SolidColorBrush(Color.FromRgb(180, 140, 250)),
-                new SolidColorBrush(Color.FromRgb(110, 100, 210))
+                new SolidColorBrush(Color.FromRgb(97, 85, 245)),   // Фиолетовый
+                new SolidColorBrush(Color.FromRgb(150, 120, 220)), // Лавандовый
+                new SolidColorBrush(Color.FromRgb(240, 130, 140)), // Лососевый
+                new SolidColorBrush(Color.FromRgb(100, 190, 190)), // Бирюзовый
+                new SolidColorBrush(Color.FromRgb(255, 170, 130)), // Персиковый
+                new SolidColorBrush(Color.FromRgb(90, 160, 200)),  // Небесный
+                new SolidColorBrush(Color.FromRgb(200, 110, 150)), // Ягодный
+                new SolidColorBrush(Color.FromRgb(140, 200, 100)), // Салатовый
+                new SolidColorBrush(Color.FromRgb(110, 150, 210)), // Васильковый
+                new SolidColorBrush(Color.FromRgb(230, 180, 120)), // Абрикосовый
+                new SolidColorBrush(Color.FromRgb(160, 180, 160)), // Серо-зеленый
             };
         }
 
@@ -182,6 +176,9 @@ namespace GenioStudentsApp
                     double startX = 0;
                     double maxHeight = 110;
 
+                    var textColor = ThemeManager.Instance.IsDarkTheme ? Brushes.White : new SolidColorBrush(Color.FromRgb(44, 44, 44));
+                    var legendTextColor = ThemeManager.Instance.IsDarkTheme ? new SolidColorBrush(Color.FromArgb(255, 180, 180, 180)) : new SolidColorBrush(Color.FromRgb(100, 100, 100));
+
                     for (int i = 0; i < currentMonthsData.Count; i++)
                     {
                         var month = currentMonthsData[i];
@@ -198,25 +195,41 @@ namespace GenioStudentsApp
                         var countText = new TextBlock
                         {
                             Text = month.EventCount.ToString(),
-                            Foreground = Brushes.White,
+                            Foreground = textColor,
                             FontSize = 11,
                             FontWeight = FontWeights.Bold,
                             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
                             Margin = new System.Windows.Thickness(0, 0, 0, 6)
                         };
 
+                        var originalColor = chartColors[i % chartColors.Length];
+                        var hoverColor = new SolidColorBrush(Color.FromRgb(80, 69, 213));
+
                         var column = new Border
                         {
                             Height = normalizedHeight,
                             Width = columnWidth,
-                            Background = chartColors[i % chartColors.Length],
+                            Background = originalColor,
                             CornerRadius = new CornerRadius(4, 4, 0, 0),
                             Cursor = Cursors.Hand,
+                            Tag = originalColor, // Сохраняем исходный цвет
                             ToolTip = month.MonthName + ": " + month.EventCount + " мероприятий"
                         };
 
-                        column.MouseEnter += (s, ev) => column.Background = new SolidColorBrush(Color.FromRgb(80, 69, 213));
-                        column.MouseLeave += (s, ev) => column.Background = chartColors[i % chartColors.Length];
+                        // ИСПРАВЛЕНО: Правильное сохранение исходного цвета
+                        int capturedIndex = i;
+                        column.MouseEnter += (s, ev) =>
+                        {
+                            var border = s as Border;
+                            if (border != null)
+                                border.Background = hoverColor;
+                        };
+                        column.MouseLeave += (s, ev) =>
+                        {
+                            var border = s as Border;
+                            if (border != null)
+                                border.Background = chartColors[capturedIndex % chartColors.Length];
+                        };
 
                         columnContainer.Children.Add(countText);
                         columnContainer.Children.Add(column);
@@ -241,7 +254,7 @@ namespace GenioStudentsApp
                         var monthText = new TextBlock
                         {
                             Text = month.MonthName,
-                            Foreground = new SolidColorBrush(Color.FromArgb(255, 180, 180, 180)),
+                            Foreground = legendTextColor,
                             FontSize = 11,
                             FontWeight = FontWeights.SemiBold
                         };
@@ -332,21 +345,7 @@ namespace GenioStudentsApp
         {
             try
             {
-                var stats = await db.Students
-                    .Include(s => s.Group)
-                    .Include(s => s.Group.Specialization)
-                    .Include(s => s.StudentEvents)
-                    .GroupBy(s => new { s.Group.Specialization.spec_name, s.Group.specialization_id })
-                    .Select(g => new
-                    {
-                        Specialization = g.Key.spec_name,
-                        SpecializationId = g.Key.specialization_id,
-                        StudentCount = g.Count(),
-                        EventCount = g.Sum(s => s.StudentEvents.Count())
-                    })
-                    .Where(s => s.EventCount > 0)
-                    .OrderByDescending(s => s.EventCount)
-                    .ToListAsync();
+                var rawStats = await Task.Run(() => db.usp_Analytics_GetSpecializationStats().ToList());
 
                 var specStats = new List<SpecializationStat>();
 
@@ -356,14 +355,14 @@ namespace GenioStudentsApp
                     SpecializationLegend.Children.Clear();
                 });
 
-                if (!stats.Any())
+                if (!rawStats.Any())
                 {
                     await Dispatcher.InvokeAsync(() =>
                     {
                         var noDataText = new TextBlock
                         {
                             Text = "Нет данных",
-                            Foreground = Brushes.White,
+                            Foreground = ThemeManager.Instance.IsDarkTheme ? Brushes.White : new SolidColorBrush(Color.FromRgb(44, 44, 44)),
                             FontSize = 16,
                             FontWeight = FontWeights.Bold,
                             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
@@ -376,52 +375,91 @@ namespace GenioStudentsApp
                     return;
                 }
 
-                double total = stats.Sum(s => s.EventCount);
+                // Преобразуем результаты процедуры в список статистики
+                int index = 0;
+                foreach (var stat in rawStats)
+                {
+                    int eventCount = stat.EventsCount ?? 0;
+                    int studentCount = stat.StudentsCount ?? 0;
+
+                    if (eventCount > 0)
+                    {
+                        specStats.Add(new SpecializationStat
+                        {
+                            Specialization = stat.SpecializationName ?? "Неизвестно",
+                            StudentCount = studentCount,
+                            EventCount = eventCount,
+                            Color = chartColors[index % chartColors.Length]
+                        });
+                        index++;
+                    }
+                }
+
+                // Если после фильтрации нет данных
+                if (!specStats.Any())
+                {
+                    await Dispatcher.InvokeAsync(() =>
+                    {
+                        var noDataText = new TextBlock
+                        {
+                            Text = "Нет данных",
+                            Foreground = ThemeManager.Instance.IsDarkTheme ? Brushes.White : new SolidColorBrush(Color.FromRgb(44, 44, 44)),
+                            FontSize = 16,
+                            FontWeight = FontWeights.Bold,
+                            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                            VerticalAlignment = System.Windows.VerticalAlignment.Center
+                        };
+                        Canvas.SetLeft(noDataText, 100);
+                        Canvas.SetTop(noDataText, 130);
+                        PieChartCanvas.Children.Add(noDataText);
+                    });
+                    return;
+                }
+
+                currentSpecStats = specStats;
+                double total = currentSpecStats.Sum(s => s.EventCount);
                 double startAngle = 0;
                 double centerX = 150;
                 double centerY = 150;
                 double radius = 100;
-                int index = 0;
 
-                foreach (var stat in stats)
+                var pieStrokeColor = ThemeManager.Instance.IsDarkTheme ? new SolidColorBrush(Color.FromRgb(48, 48, 48)) : new SolidColorBrush(Color.FromRgb(200, 200, 200));
+                var centerTextColor = ThemeManager.Instance.IsDarkTheme ? Brushes.LightGray : new SolidColorBrush(Color.FromRgb(100, 100, 100));
+                var centerCountColor = ThemeManager.Instance.IsDarkTheme ? Brushes.White : new SolidColorBrush(Color.FromRgb(44, 44, 44));
+
+                for (int i = 0; i < currentSpecStats.Count; i++)
                 {
-                    specStats.Add(new SpecializationStat
-                    {
-                        Specialization = stat.Specialization,
-                        StudentCount = stat.StudentCount,
-                        EventCount = stat.EventCount,
-                        Color = chartColors[index % chartColors.Length]
-                    });
-
+                    var stat = currentSpecStats[i];
                     double percentage = (double)stat.EventCount / total;
                     double sweepAngle = percentage * 360;
+
                     var path = CreatePieSlice(centerX, centerY, radius, startAngle, sweepAngle);
-                    path.Fill = chartColors[index % chartColors.Length];
-                    path.Stroke = new SolidColorBrush(Color.FromRgb(48, 48, 48));
+                    path.Fill = chartColors[i % chartColors.Length];
+                    path.Stroke = pieStrokeColor;
                     path.StrokeThickness = 2;
                     path.Cursor = Cursors.Hand;
 
                     path.MouseEnter += (s, ev) => path.Opacity = 0.85;
                     path.MouseLeave += (s, ev) => path.Opacity = 1.0;
                     path.ToolTip = stat.Specialization + "\nУчастий: " + stat.EventCount + " (" + percentage.ToString("P1") + ")";
+
+                    int capturedIndex = i;
                     path.MouseLeftButtonDown += (s, ev) =>
                     {
-                        CustomMessageBox.Show(stat.Specialization + "\nУчащихся: " + stat.StudentCount + "\nУчастий в мероприятиях: " + stat.EventCount,
+                        var clickedStat = currentSpecStats[capturedIndex];
+                        CustomMessageBox.Show(clickedStat.Specialization + "\nУчащихся: " + clickedStat.StudentCount + "\nУчастий в мероприятиях: " + clickedStat.EventCount,
                             "Статистика специальности");
                     };
 
                     await Dispatcher.InvokeAsync(() =>
                     {
                         PieChartCanvas.Children.Add(path);
-                        var legendItem = CreateLegendItem(stat.Specialization, stat.EventCount, stat.StudentCount, percentage, chartColors[index % chartColors.Length]);
+                        var legendItem = CreateLegendItem(stat.Specialization, stat.EventCount, stat.StudentCount, percentage, chartColors[i % chartColors.Length]);
                         SpecializationLegend.Children.Add(legendItem);
                     });
 
                     startAngle += sweepAngle;
-                    index++;
                 }
-
-                currentSpecStats = specStats;
 
                 await Dispatcher.InvokeAsync(() =>
                 {
@@ -433,8 +471,8 @@ namespace GenioStudentsApp
                         Width = 120,
                         Height = 50
                     };
-                    var totalText = new TextBlock { Text = "Всего", Foreground = Brushes.LightGray, FontSize = 13, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
-                    var countText = new TextBlock { Text = total.ToString(), Foreground = Brushes.White, FontSize = 22, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+                    var totalText = new TextBlock { Text = "Всего", Foreground = centerTextColor, FontSize = 13, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+                    var countText = new TextBlock { Text = total.ToString(), Foreground = centerCountColor, FontSize = 22, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
                     centerText.Children.Add(totalText);
                     centerText.Children.Add(countText);
                     Canvas.SetLeft(centerText, centerX - 60);
@@ -454,6 +492,9 @@ namespace GenioStudentsApp
 
         private StackPanel CreateLegendItem(string specializationName, int count, int studentCount, double percentage, Brush color)
         {
+            var legendTextColor = ThemeManager.Instance.IsDarkTheme ? Brushes.White : new SolidColorBrush(Color.FromRgb(44, 44, 44));
+            var circleStroke = ThemeManager.Instance.IsDarkTheme ? Brushes.White : new SolidColorBrush(Color.FromRgb(100, 100, 100));
+
             var legendItem = new StackPanel
             {
                 Orientation = System.Windows.Controls.Orientation.Horizontal,
@@ -462,11 +503,11 @@ namespace GenioStudentsApp
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
                 ToolTip = specializationName + ": " + count + " участ. (" + percentage.ToString("P1") + ")"
             };
-            var circle = new Ellipse { Width = 14, Height = 14, Fill = color, Margin = new System.Windows.Thickness(0, 0, 10, 0), Stroke = Brushes.White, StrokeThickness = 1.5, VerticalAlignment = System.Windows.VerticalAlignment.Center };
+            var circle = new Ellipse { Width = 14, Height = 14, Fill = color, Margin = new System.Windows.Thickness(0, 0, 10, 0), Stroke = circleStroke, StrokeThickness = 1.5, VerticalAlignment = System.Windows.VerticalAlignment.Center };
             var text = new TextBlock
             {
                 Text = GetShortSpecializationName(specializationName) + ": " + count + " (" + percentage.ToString("P1") + ")",
-                Foreground = Brushes.White,
+                Foreground = legendTextColor,
                 FontSize = 11,
                 FontWeight = FontWeights.Normal,
                 TextWrapping = TextWrapping.Wrap,
