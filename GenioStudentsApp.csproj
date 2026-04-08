@@ -203,11 +203,15 @@
     <Compile Include="sp_helpdiagrams_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
+    <Compile Include="StringToImageConverter.cs" />
     <Compile Include="Student.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
     <Compile Include="StudentEvent.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="StudentInfoWindow.xaml.cs">
+      <DependentUpon>StudentInfoWindow.xaml</DependentUpon>
     </Compile>
     <Compile Include="StudentsPage.xaml.cs">
       <DependentUpon>StudentsPage.xaml</DependentUpon>
@@ -216,6 +220,18 @@
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
     <Compile Include="ThemeManager.cs" />
+    <Compile Include="usp_Analytics_GetEventsByMonths_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="usp_Analytics_GetMostActiveGroup_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="usp_Analytics_GetSpecializationStats_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="usp_Analytics_GetStudentRating_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
     <Compile Include="usp_EmployeeEvents_GetAll_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
@@ -389,6 +405,10 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Include="StudentInfoWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="StudentsPage.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -433,6 +453,9 @@
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
     </None>
     <Resource Include="images\logoGenioLight.png" />
+    <Resource Include="images\deletePicture.png" />
+    <Resource Include="images\addPicture.png" />
+    <Resource Include="images\placeholder.jpg" />
     <Content Include="Templates\ReportEventsTemplate.docx">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

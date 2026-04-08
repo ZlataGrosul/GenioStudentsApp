@@ -68,6 +68,7 @@
           <Property Name="honor_id" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
           <Property Name="student_id" Type="int" Nullable="false" />
           <Property Name="placement_date" Type="date" Nullable="false" />
+          <Property Name="photo_path" Type="nvarchar" MaxLength="500" />
         </EntityType>
         <EntityType Name="Specializations">
           <Key>
@@ -288,6 +289,14 @@
           <Parameter Name="new_diagramname" Type="nvarchar" Mode="In" />
         </Function>
         <Function Name="sp_upgraddiagrams" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo" />
+        <Function Name="usp_Analytics_GetEventsByMonths" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="months_count" Type="int" Mode="In" />
+        </Function>
+        <Function Name="usp_Analytics_GetMostActiveGroup" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo" />
+        <Function Name="usp_Analytics_GetSpecializationStats" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo" />
+        <Function Name="usp_Analytics_GetStudentRating" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="top_count" Type="int" Mode="In" />
+        </Function>
         <Function Name="usp_EmployeeEvents_Delete" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="assignment_id" Type="int" Mode="In" />
         </Function>
@@ -333,6 +342,11 @@
         <Function Name="usp_Events_GetAll" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo" />
         <Function Name="usp_Events_GetById" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="event_id" Type="int" Mode="In" />
+        </Function>
+        <Function Name="usp_Events_GetEventsCountByDateRange" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="start_date" Type="date" Mode="In" />
+          <Parameter Name="end_date" Type="date" Mode="In" />
+          <Parameter Name="events_count" Type="int" Mode="InOut" />
         </Function>
         <Function Name="usp_Events_GetGroupEvents" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo" />
         <Function Name="usp_Events_GetIndividualEvents" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo" />
@@ -429,12 +443,18 @@
         <Function Name="usp_HonorBoard_Insert" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="student_id" Type="int" Mode="In" />
           <Parameter Name="placement_date" Type="date" Mode="In" />
+          <Parameter Name="photo_path" Type="nvarchar" Mode="In" />
           <Parameter Name="honor_id" Type="int" Mode="InOut" />
         </Function>
         <Function Name="usp_HonorBoard_Update" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="honor_id" Type="int" Mode="In" />
           <Parameter Name="student_id" Type="int" Mode="In" />
           <Parameter Name="placement_date" Type="date" Mode="In" />
+          <Parameter Name="photo_path" Type="nvarchar" Mode="In" />
+        </Function>
+        <Function Name="usp_HonorBoard_UpdatePhoto" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="honor_id" Type="int" Mode="In" />
+          <Parameter Name="photo_path" Type="nvarchar" Mode="In" />
         </Function>
         <Function Name="usp_Specializations_Delete" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="specialization_id" Type="int" Mode="In" />
@@ -669,6 +689,7 @@
           <Property Name="student_id" Type="Int32" Nullable="false" />
           <Property Name="placement_date" Type="DateTime" Nullable="false" Precision="0" />
           <NavigationProperty Name="Student" Relationship="Self.FK_HonorBoard_Students" FromRole="HonorBoard" ToRole="Students" />
+          <Property Name="photo_path" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
         </EntityType>
         <EntityType Name="Specialization">
           <Key>
@@ -1091,12 +1112,14 @@
           <FunctionImport Name="usp_HonorBoard_Insert">
             <Parameter Name="student_id" Mode="In" Type="Int32" />
             <Parameter Name="placement_date" Mode="In" Type="DateTime" />
+            <Parameter Name="photo_path" Mode="In" Type="String" />
             <Parameter Name="honor_id" Mode="InOut" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_HonorBoard_Update">
             <Parameter Name="honor_id" Mode="In" Type="Int32" />
             <Parameter Name="student_id" Mode="In" Type="Int32" />
             <Parameter Name="placement_date" Mode="In" Type="DateTime" />
+            <Parameter Name="photo_path" Mode="In" Type="String" />
           </FunctionImport>
           <FunctionImport Name="usp_Specializations_Delete">
           <Parameter Name="specialization_id" Mode="In" Type="Int32" />
@@ -1189,7 +1212,24 @@
           </FunctionImport>
           <FunctionImport Name="usp_Students_GetAllWithDetails" ReturnType="Collection(GenioStudentsModel.usp_Students_GetAllWithDetails_Result)" />
           <FunctionImport Name="usp_Students_GetByIdWithDetails" ReturnType="Collection(GenioStudentsModel.usp_Students_GetByIdWithDetails_Result)">
-            <Parameter Name="student_id" Mode="In" Type="Int32" />
+          <Parameter Name="student_id" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_Analytics_GetEventsByMonths" ReturnType="Collection(GenioStudentsModel.usp_Analytics_GetEventsByMonths_Result)">
+          <Parameter Name="months_count" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_Analytics_GetMostActiveGroup" ReturnType="Collection(GenioStudentsModel.usp_Analytics_GetMostActiveGroup_Result)" />
+          <FunctionImport Name="usp_Analytics_GetSpecializationStats" ReturnType="Collection(GenioStudentsModel.usp_Analytics_GetSpecializationStats_Result)" />
+          <FunctionImport Name="usp_Analytics_GetStudentRating" ReturnType="Collection(GenioStudentsModel.usp_Analytics_GetStudentRating_Result)">
+          <Parameter Name="top_count" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_Events_GetEventsCountByDateRange">
+            <Parameter Name="start_date" Mode="In" Type="DateTime" />
+            <Parameter Name="end_date" Mode="In" Type="DateTime" />
+            <Parameter Name="events_count" Mode="InOut" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_HonorBoard_UpdatePhoto">
+            <Parameter Name="honor_id" Mode="In" Type="Int32" />
+            <Parameter Name="photo_path" Mode="In" Type="String" />
           </FunctionImport>
         </EntityContainer>
         <ComplexType Name="sp_helpdiagramdefinition_Result">
@@ -1558,6 +1598,29 @@
           <Property Type="Int32" Name="specialization_id" Nullable="true" />
           <Property Type="String" Name="spec_name" Nullable="true" MaxLength="150" />
         </ComplexType>
+        <ComplexType Name="usp_Analytics_GetEventsByMonths_Result">
+          <Property Type="String" Name="MonthName" Nullable="true" MaxLength="4000" />
+          <Property Type="Int32" Name="MonthNumber" Nullable="true" />
+          <Property Type="Int32" Name="Year" Nullable="true" />
+          <Property Type="Int32" Name="EventsCount" Nullable="false" />
+        </ComplexType>
+        <ComplexType Name="usp_Analytics_GetMostActiveGroup_Result">
+          <Property Type="String" Name="GroupName" Nullable="false" MaxLength="6" />
+          <Property Type="Int32" Name="StudentsCount" Nullable="true" />
+        </ComplexType>
+        <ComplexType Name="usp_Analytics_GetSpecializationStats_Result">
+          <Property Type="String" Name="SpecializationName" Nullable="false" MaxLength="150" />
+          <Property Type="Int32" Name="StudentsCount" Nullable="true" />
+          <Property Type="Int32" Name="EventsCount" Nullable="true" />
+        </ComplexType>
+        <ComplexType Name="usp_Analytics_GetStudentRating_Result">
+          <Property Type="Int32" Name="student_id" Nullable="false" />
+          <Property Type="String" Name="FullName" Nullable="false" MaxLength="152" />
+          <Property Type="Int32" Name="EventsCount" Nullable="true" />
+          <Property Type="Int32" Name="WinsCount" Nullable="true" />
+          <Property Type="Int32" Name="CourseNumber" Nullable="false" />
+          <Property Type="String" Name="GroupName" Nullable="true" MaxLength="6" />
+        </ComplexType>
       </Schema>
     </edmx:ConceptualModels>
     <!-- C-S mapping content -->
@@ -1629,6 +1692,7 @@
           <EntitySetMapping Name="HonorBoards">
             <EntityTypeMapping TypeName="GenioStudentsModel.HonorBoard">
               <MappingFragment StoreEntitySet="HonorBoard">
+                <ScalarProperty Name="photo_path" ColumnName="photo_path" />
                 <ScalarProperty Name="honor_id" ColumnName="honor_id" />
                 <ScalarProperty Name="student_id" ColumnName="student_id" />
                 <ScalarProperty Name="placement_date" ColumnName="placement_date" />
@@ -2224,6 +2288,47 @@
               </ComplexTypeMapping>
             </ResultMapping>
           </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_Analytics_GetEventsByMonths" FunctionName="Хранилище GenioStudentsModel.usp_Analytics_GetEventsByMonths">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Analytics_GetEventsByMonths_Result">
+                <ScalarProperty Name="MonthName" ColumnName="MonthName" />
+                <ScalarProperty Name="MonthNumber" ColumnName="MonthNumber" />
+                <ScalarProperty Name="Year" ColumnName="Year" />
+                <ScalarProperty Name="EventsCount" ColumnName="EventsCount" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_Analytics_GetMostActiveGroup" FunctionName="Хранилище GenioStudentsModel.usp_Analytics_GetMostActiveGroup">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Analytics_GetMostActiveGroup_Result">
+                <ScalarProperty Name="GroupName" ColumnName="GroupName" />
+                <ScalarProperty Name="StudentsCount" ColumnName="StudentsCount" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_Analytics_GetSpecializationStats" FunctionName="Хранилище GenioStudentsModel.usp_Analytics_GetSpecializationStats">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Analytics_GetSpecializationStats_Result">
+                <ScalarProperty Name="SpecializationName" ColumnName="SpecializationName" />
+                <ScalarProperty Name="StudentsCount" ColumnName="StudentsCount" />
+                <ScalarProperty Name="EventsCount" ColumnName="EventsCount" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_Analytics_GetStudentRating" FunctionName="Хранилище GenioStudentsModel.usp_Analytics_GetStudentRating">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Analytics_GetStudentRating_Result">
+                <ScalarProperty Name="student_id" ColumnName="student_id" />
+                <ScalarProperty Name="FullName" ColumnName="FullName" />
+                <ScalarProperty Name="EventsCount" ColumnName="EventsCount" />
+                <ScalarProperty Name="WinsCount" ColumnName="WinsCount" />
+                <ScalarProperty Name="CourseNumber" ColumnName="CourseNumber" />
+                <ScalarProperty Name="GroupName" ColumnName="GroupName" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_Events_GetEventsCountByDateRange" FunctionName="Хранилище GenioStudentsModel.usp_Events_GetEventsCountByDateRange" />
+          <FunctionImportMapping FunctionImportName="usp_HonorBoard_UpdatePhoto" FunctionName="Хранилище GenioStudentsModel.usp_HonorBoard_UpdatePhoto" />
         </EntityContainerMapping>
       </Mapping>
     </edmx:Mappings>

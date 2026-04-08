@@ -1,0 +1,121 @@
+﻿<Window x:Class="GenioStudentsApp.StudentInfoWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:converters="clr-namespace:GenioStudentsApp.Converters"
+        Title="Информация о студенте"
+        Width="650"
+        Height="520"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{DynamicResource WindowBackground}"
+        WindowStyle="SingleBorderWindow"
+        ShowInTaskbar="False">
+
+    <Window.Resources>
+        <converters:StringToImageConverter x:Key="StringToImageConverter"/>
+    </Window.Resources>
+
+    <Grid Margin="25">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Заголовок -->
+        <TextBlock x:Name="TitleTextBlock"
+                   Grid.Row="0"
+                   FontSize="20"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource LightTextColor}"
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,15"
+                   TextWrapping="Wrap"
+                   TextAlignment="Center"/>
+
+        <!-- Контейнер фото + информация -->
+        <Grid Grid.Row="1" Margin="0,0,0,15">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Блок с фото и кнопками -->
+            <StackPanel Grid.Column="0" Width="180" Margin="0,0,25,0">
+                <!-- Фото -->
+                <Border Width="180"
+                        Height="180"
+                        CornerRadius="8"
+                        Background="{DynamicResource ReportFrameColor}"
+                        BorderBrush="{DynamicResource AccentColor}"
+                        BorderThickness="1">
+                    <Image x:Name="StudentPhotoImage"
+                           Width="170"
+                           Height="170"
+                           Stretch="UniformToFill"/>
+                </Border>
+
+                <!-- Кнопки управления фото под изображением -->
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Center"
+                            Margin="0,12,0,0">
+                    <Button x:Name="AddPhotoButton"
+                            Width="40"
+                            Height="40"
+                            Margin="0,0,8,0"
+                            Cursor="Hand"
+                            ToolTip="Выбрать фото"
+                            Click="AddPhotoButton_Click"
+                            Style="{StaticResource CircleButtonStyle}">
+                        <Image Source="/Images/addPicture.png" Width="20" Height="20"/>
+                    </Button>
+                    <Button x:Name="DeletePhotoButton"
+                            Width="40"
+                            Height="40"
+                            Cursor="Hand"
+                            ToolTip="Удалить фото"
+                            Click="DeletePhotoButton_Click"
+                            Visibility="Collapsed"
+                            Style="{StaticResource CircleButtonStyle}">
+                        <Image Source="/Images/deletePicture.png" Width="20" Height="20"/>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Блок с информацией -->
+            <ScrollViewer Grid.Column="1"
+                          VerticalScrollBarVisibility="Auto"
+                          MaxHeight="250">
+                <Grid x:Name="InfoGrid">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Кнопка закрытия/сохранения -->
+        <Button x:Name="CloseButton"
+                Grid.Row="3"
+                Content="Закрыть"
+                Width="140"
+                Height="38"
+                HorizontalAlignment="Center"
+                Cursor="Hand"
+                Click="CloseButton_Click"
+                Style="{DynamicResource AccentButtonStyle}"/>
+    </Grid>
+</Window>

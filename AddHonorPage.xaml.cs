@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data.Entity.Core.Objects;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Data.Entity;
 
 namespace GenioStudentsApp
 {
@@ -16,14 +16,31 @@ namespace GenioStudentsApp
         private int editYear = 0;
         private List<Student> allStudents = new List<Student>();
         private List<Student> selectedStudents = new List<Student>();
-        private List<HonorBoard> existingHonors = new List<HonorBoard>();
+        private List<HonorBoardRecord> existingHonors = new List<HonorBoardRecord>();
         private Dictionary<int, string> groupsDict = new Dictionary<int, string>();
+
+        public class Student
+        {
+            public int student_id { get; set; }
+            public string last_name { get; set; }
+            public string first_name { get; set; }
+            public string middle_name { get; set; }
+            public int group_id { get; set; }
+            public int course_number { get; set; }
+            public string group_name { get; set; }
+        }
+
+        public class HonorBoardRecord
+        {
+            public int honor_id { get; set; }
+            public int student_id { get; set; }
+            public DateTime placement_date { get; set; }
+        }
 
         public AddHonorPage()
         {
             InitializeComponent();
             Loaded += AddHonorPage_Loaded;
-            ThemeManager.Instance.ThemeChanged += OnThemeChanged;
         }
 
         public AddHonorPage(int honorIdOrYear) : this()
@@ -38,14 +55,6 @@ namespace GenioStudentsApp
                 this.honorId = honorIdOrYear;
                 this.isEditMode = true;
             }
-        }
-
-        private void OnThemeChanged(object sender, bool isDarkTheme)
-        {
-            Dispatcher.Invoke(() =>
-            {
-                RefreshStudentsList();
-            });
         }
 
         private void AddHonorPage_Loaded(object sender, RoutedEventArgs e)
@@ -75,17 +84,28 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var groups = context.Groups.ToList();
+                    var groups = context.usp_Groups_GetAll().ToList();
                     groupsDict = groups.ToDictionary(g => g.group_id, g => g.group_name);
 
-                    allStudents = context.Students.ToList();
+                    var students = context.usp_Students_GetAllWithDetails().ToList();
+                    allStudents = students.Select(s => new Student
+                    {
+                        student_id = s.student_id,
+                        last_name = s.last_name,
+                        first_name = s.first_name,
+                        middle_name = s.middle_name,
+                        group_id = s.group_id,
+                        course_number = s.course_number,
+                        group_name = groupsDict.ContainsKey(s.group_id) ? groupsDict[s.group_id] : "Не указана"
+                    }).ToList();
+
                     LoadStudentsList();
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка загрузки данных: " + ex.Message, "Ошибка",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                CustomMessageBox.Show($"Ошибка загрузки данных: {ex.Message}", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
 
@@ -97,13 +117,22 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var honor = context.HonorBoards.FirstOrDefault(h => h.honor_id == honorId);
+                    var honors = context.usp_HonorBoard_GetAll().ToList();
+                    var honor = honors.FirstOrDefault(h => GetHonorIdFromRecord(h) == honorId);
+
                     if (honor != null)
                     {
-                        PlacementDateTextBox.Text = honor.placement_date.ToString("dd.MM.yyyy");
-                        existingHonors = context.HonorBoards
-                            .Where(h => h.placement_date == honor.placement_date)
-                            .ToList();
+                        DateTime placementDate = GetPlacementDateFromRecord(honor);
+                        PlacementDateTextBox.Text = placementDate.ToString("dd.MM.yyyy");
+
+                        existingHonors = honors
+                            .Where(h => GetPlacementDateFromRecord(h) == placementDate)
+                            .Select(h => new HonorBoardRecord
+                            {
+                                honor_id = GetHonorIdFromRecord(h),
+                                student_id = GetStudentIdFromRecord(h),
+                                placement_date = GetPlacementDateFromRecord(h)
+                            }).ToList();
 
                         selectedStudents.Clear();
                         foreach (var existingHonor in existingHonors)
@@ -121,8 +150,8 @@ namespace GenioStudentsApp
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка загрузки данных: " + ex.Message, "Ошибка",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                CustomMessageBox.Show($"Ошибка загрузки данных: {ex.Message}", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
 
@@ -132,8 +161,15 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var allHonors = context.HonorBoards.ToList();
-                    existingHonors = allHonors.Where(h => h.placement_date.Year == year).ToList();
+                    var allHonors = context.usp_HonorBoard_GetAll().ToList();
+                    existingHonors = allHonors
+                        .Where(h => GetPlacementDateFromRecord(h).Year == year)
+                        .Select(h => new HonorBoardRecord
+                        {
+                            honor_id = GetHonorIdFromRecord(h),
+                            student_id = GetStudentIdFromRecord(h),
+                            placement_date = GetPlacementDateFromRecord(h)
+                        }).ToList();
 
                     if (existingHonors.Any())
                     {
@@ -155,9 +191,42 @@ namespace GenioStudentsApp
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка загрузки данных: " + ex.Message, "Ошибка",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                CustomMessageBox.Show($"Ошибка загрузки данных: {ex.Message}", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
+        }
+
+        private int GetHonorIdFromRecord(dynamic record)
+        {
+            try
+            {
+                var property = record.GetType().GetProperty("honor_id");
+                if (property != null) return (int)property.GetValue(record);
+            }
+            catch { }
+            return 0;
+        }
+
+        private int GetStudentIdFromRecord(dynamic record)
+        {
+            try
+            {
+                var property = record.GetType().GetProperty("student_id");
+                if (property != null) return (int)property.GetValue(record);
+            }
+            catch { }
+            return 0;
+        }
+
+        private DateTime GetPlacementDateFromRecord(dynamic record)
+        {
+            try
+            {
+                var property = record.GetType().GetProperty("placement_date");
+                if (property != null) return (DateTime)property.GetValue(record);
+            }
+            catch { }
+            return DateTime.MinValue;
         }
 
         private void LoadStudentsList()
@@ -199,10 +268,10 @@ namespace GenioStudentsApp
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            string groupName = groupsDict.TryGetValue(student.group_id, out var name) ? name : "Не указана";
+            string groupName = string.IsNullOrWhiteSpace(student.group_name) ? "Не указана" : student.group_name;
             var textBlock = new TextBlock
             {
-                Text = student.last_name + " " + student.first_name + " " + student.middle_name + " • " + groupName + " • " + GetCourseName(student.course_number) + " курс",
+                Text = $"{student.last_name} {student.first_name} {student.middle_name} • {groupName} • {GetCourseName(student.course_number)} курс",
                 Foreground = (SolidColorBrush)FindResource("LightTextColor"),
                 FontSize = 13,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -305,6 +374,7 @@ namespace GenioStudentsApp
                                 }
                                 else
                                 {
+                                    button.Style = (Style)FindResource("StudentSelectionButtonStyle");
                                     image.Source = new System.Windows.Media.Imaging.BitmapImage(
                                         new Uri("pack://application:,,,/Images/addIcon.png"));
                                     button.ToolTip = "Добавить в выбранные";
@@ -384,8 +454,7 @@ namespace GenioStudentsApp
             {
                 FilterStudents(StudentSearchTextBox.Text);
             }
-            else if (string.IsNullOrWhiteSpace(StudentSearchTextBox.Text) ||
-                     StudentSearchTextBox.Text == "Поиск...")
+            else if (string.IsNullOrWhiteSpace(StudentSearchTextBox.Text) || StudentSearchTextBox.Text == "Поиск...")
             {
                 LoadStudentsList();
             }
@@ -412,12 +481,10 @@ namespace GenioStudentsApp
                 s.last_name.ToLower().Contains(searchLower) ||
                 s.first_name.ToLower().Contains(searchLower) ||
                 s.middle_name.ToLower().Contains(searchLower) ||
-                (s.last_name + " " + s.first_name + " " + s.middle_name).ToLower().Contains(searchLower) ||
-                (groupsDict.TryGetValue(s.group_id, out var groupName) && groupName.ToLower().Contains(searchLower)) ||
+                $"{s.last_name} {s.first_name} {s.middle_name}".ToLower().Contains(searchLower) ||
+                (!string.IsNullOrWhiteSpace(s.group_name) && s.group_name.ToLower().Contains(searchLower)) ||
                 s.course_number.ToString().Contains(searchText) ||
-                GetCourseName(s.course_number).ToLower().Contains(searchLower) ||
-                (!string.IsNullOrEmpty(s.phone) && s.phone.Contains(searchText)) ||
-                (!string.IsNullOrEmpty(s.home_phone) && s.home_phone.Contains(searchText))
+                GetCourseName(s.course_number).ToLower().Contains(searchLower)
             ).ToList();
 
             var sortedStudents = filteredStudents
@@ -465,7 +532,7 @@ namespace GenioStudentsApp
             {
                 Text = string.IsNullOrEmpty(searchText) ?
                     "Список студентов пуст" :
-                    "По запросу \"" + searchText + "\" ничего не найдено",
+                    $"По запросу \"{searchText}\" ничего не найдено",
                 Foreground = (SolidColorBrush)FindResource("LightTextColor"),
                 FontSize = 13,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -494,15 +561,15 @@ namespace GenioStudentsApp
         {
             if (string.IsNullOrWhiteSpace(PlacementDateTextBox.Text))
             {
-                MessageBox.Show("Выберите дату занесения", "Ошибка",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                CustomMessageBox.Show("Выберите дату занесения", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
                 return;
             }
 
             if (selectedStudents.Count == 0)
             {
-                MessageBox.Show("Выберите хотя бы одного студента", "Ошибка",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                CustomMessageBox.Show("Выберите хотя бы одного студента", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
                 return;
             }
 
@@ -516,34 +583,28 @@ namespace GenioStudentsApp
                         {
                             if (editYear > 0)
                             {
-                                var honorsToDelete = context.HonorBoards
-                                    .Where(h => h.placement_date.Year == editYear)
+                                var honorsToDelete = context.usp_HonorBoard_GetAll()
+                                    .Where(h => GetPlacementDateFromRecord(h).Year == editYear)
+                                    .Select(h => GetHonorIdFromRecord(h))
                                     .ToList();
-                                context.HonorBoards.RemoveRange(honorsToDelete);
-                                context.SaveChanges();
+                                foreach (var id in honorsToDelete)
+                                {
+                                    if (id > 0) context.usp_HonorBoard_Delete(id);
+                                }
                             }
                             else
                             {
-                                var honorsToDelete = context.HonorBoards
-                                    .Where(h => h.placement_date == placementDate)
-                                    .ToList();
-                                context.HonorBoards.RemoveRange(honorsToDelete);
-                                context.SaveChanges();
+                                context.usp_HonorBoard_DeleteByDate(placementDate);
                             }
 
                             foreach (var student in selectedStudents)
                             {
-                                var newHonor = new HonorBoard
-                                {
-                                    student_id = student.student_id,
-                                    placement_date = placementDate
-                                };
-                                context.HonorBoards.Add(newHonor);
+                                ObjectParameter honorIdParam = new ObjectParameter("honor_id", typeof(int));
+                                context.usp_HonorBoard_Insert(student.student_id, placementDate, null, honorIdParam);
                             }
-                            context.SaveChanges();
 
-                            MessageBox.Show("Обновлено " + selectedStudents.Count + " записей на доске почета", "Обновление",
-                                MessageBoxButton.OK, MessageBoxImage.Information);
+                            CustomMessageBox.Show($"Обновлено {selectedStudents.Count} записей на доске почета", "Обновление",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
                         }
                     }
                     else
@@ -552,17 +613,12 @@ namespace GenioStudentsApp
                         {
                             foreach (var student in selectedStudents)
                             {
-                                var newHonor = new HonorBoard
-                                {
-                                    student_id = student.student_id,
-                                    placement_date = placementDate
-                                };
-                                context.HonorBoards.Add(newHonor);
+                                ObjectParameter honorIdParam = new ObjectParameter("honor_id", typeof(int));
+                                context.usp_HonorBoard_Insert(student.student_id, placementDate, null, honorIdParam);
                             }
-                            context.SaveChanges();
 
-                            MessageBox.Show("Добавлено " + selectedStudents.Count + " записей на доску почета", "Добавление",
-                                MessageBoxButton.OK, MessageBoxImage.Information);
+                            CustomMessageBox.Show($"Добавлено {selectedStudents.Count} записей на доску почета", "Добавление",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
                         }
                     }
 
@@ -571,8 +627,8 @@ namespace GenioStudentsApp
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Ошибка сохранения: " + ex.Message, "Ошибка",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                CustomMessageBox.Show($"Ошибка сохранения: {ex.Message}", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
 
@@ -580,11 +636,11 @@ namespace GenioStudentsApp
         {
             if (!isEditMode) return;
 
-            var result = MessageBox.Show("Вы уверены, что хотите удалить записи доски почета?",
+            var result = CustomMessageBox.Show("Вы уверены, что хотите удалить записи доски почета?",
                 "Подтверждение удаления",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                CustomMessageBoxButton.YesNo, CustomMessageBoxIcon.Warning);
 
-            if (result == MessageBoxResult.Yes)
+            if (result == CustomMessageBoxResult.Yes)
             {
                 try
                 {
@@ -592,26 +648,26 @@ namespace GenioStudentsApp
                     {
                         if (editYear > 0)
                         {
-                            var honorsToDelete = context.HonorBoards
-                                .Where(h => h.placement_date.Year == editYear)
+                            var honorsToDelete = context.usp_HonorBoard_GetAll()
+                                .Where(h => GetPlacementDateFromRecord(h).Year == editYear)
                                 .ToList();
-                            context.HonorBoards.RemoveRange(honorsToDelete);
-                            context.SaveChanges();
-                            MessageBox.Show("Удалено " + honorsToDelete.Count + " записей с доски почета за " + editYear + " год", "Удаление",
-                                MessageBoxButton.OK, MessageBoxImage.Information);
+                            foreach (var honor in honorsToDelete)
+                            {
+                                int honorIdToDelete = GetHonorIdFromRecord(honor);
+                                if (honorIdToDelete > 0) context.usp_HonorBoard_Delete(honorIdToDelete);
+                            }
+                            CustomMessageBox.Show($"Удалено записей с доски почета за {editYear} год", "Удаление",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
                         }
                         else if (honorId > 0)
                         {
-                            var honor = context.HonorBoards.FirstOrDefault(h => h.honor_id == honorId);
+                            var honor = context.usp_HonorBoard_GetById(honorId).FirstOrDefault();
                             if (honor != null)
                             {
-                                var honorsToDelete = context.HonorBoards
-                                    .Where(h => h.placement_date == honor.placement_date)
-                                    .ToList();
-                                context.HonorBoards.RemoveRange(honorsToDelete);
-                                context.SaveChanges();
-                                MessageBox.Show("Записи с доски почета удалены", "Удаление",
-                                    MessageBoxButton.OK, MessageBoxImage.Information);
+                                DateTime placementDate = GetPlacementDateFromRecord(honor);
+                                context.usp_HonorBoard_DeleteByDate(placementDate);
+                                CustomMessageBox.Show("Записи с доски почета удалены", "Удаление",
+                                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
                             }
                         }
 
@@ -620,8 +676,8 @@ namespace GenioStudentsApp
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show("Ошибка удаления: " + ex.Message, "Ошибка",
-                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    CustomMessageBox.Show($"Ошибка удаления: {ex.Message}", "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
                 }
             }
         }

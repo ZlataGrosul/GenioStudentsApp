@@ -586,7 +586,7 @@ namespace GenioStudentsApp
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_HonorBoard_GetById_Result>("usp_HonorBoard_GetById", honor_idParameter);
         }
     
-        public virtual int usp_HonorBoard_Insert(Nullable<int> student_id, Nullable<System.DateTime> placement_date, ObjectParameter honor_id)
+        public virtual int usp_HonorBoard_Insert(Nullable<int> student_id, Nullable<System.DateTime> placement_date, string photo_path, ObjectParameter honor_id)
         {
             var student_idParameter = student_id.HasValue ?
                 new ObjectParameter("student_id", student_id) :
@@ -596,10 +596,14 @@ namespace GenioStudentsApp
                 new ObjectParameter("placement_date", placement_date) :
                 new ObjectParameter("placement_date", typeof(System.DateTime));
     
-            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_HonorBoard_Insert", student_idParameter, placement_dateParameter, honor_id);
+            var photo_pathParameter = photo_path != null ?
+                new ObjectParameter("photo_path", photo_path) :
+                new ObjectParameter("photo_path", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_HonorBoard_Insert", student_idParameter, placement_dateParameter, photo_pathParameter, honor_id);
         }
     
-        public virtual int usp_HonorBoard_Update(Nullable<int> honor_id, Nullable<int> student_id, Nullable<System.DateTime> placement_date)
+        public virtual int usp_HonorBoard_Update(Nullable<int> honor_id, Nullable<int> student_id, Nullable<System.DateTime> placement_date, string photo_path)
         {
             var honor_idParameter = honor_id.HasValue ?
                 new ObjectParameter("honor_id", honor_id) :
@@ -613,7 +617,11 @@ namespace GenioStudentsApp
                 new ObjectParameter("placement_date", placement_date) :
                 new ObjectParameter("placement_date", typeof(System.DateTime));
     
-            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_HonorBoard_Update", honor_idParameter, student_idParameter, placement_dateParameter);
+            var photo_pathParameter = photo_path != null ?
+                new ObjectParameter("photo_path", photo_path) :
+                new ObjectParameter("photo_path", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_HonorBoard_Update", honor_idParameter, student_idParameter, placement_dateParameter, photo_pathParameter);
         }
     
         public virtual int usp_Specializations_Delete(Nullable<int> specialization_id)
@@ -905,6 +913,60 @@ namespace GenioStudentsApp
                 new ObjectParameter("student_id", typeof(int));
     
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Students_GetByIdWithDetails_Result>("usp_Students_GetByIdWithDetails", student_idParameter);
+        }
+    
+        public virtual ObjectResult<usp_Analytics_GetEventsByMonths_Result> usp_Analytics_GetEventsByMonths(Nullable<int> months_count)
+        {
+            var months_countParameter = months_count.HasValue ?
+                new ObjectParameter("months_count", months_count) :
+                new ObjectParameter("months_count", typeof(int));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Analytics_GetEventsByMonths_Result>("usp_Analytics_GetEventsByMonths", months_countParameter);
+        }
+    
+        public virtual ObjectResult<usp_Analytics_GetMostActiveGroup_Result> usp_Analytics_GetMostActiveGroup()
+        {
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Analytics_GetMostActiveGroup_Result>("usp_Analytics_GetMostActiveGroup");
+        }
+    
+        public virtual ObjectResult<usp_Analytics_GetSpecializationStats_Result> usp_Analytics_GetSpecializationStats()
+        {
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Analytics_GetSpecializationStats_Result>("usp_Analytics_GetSpecializationStats");
+        }
+    
+        public virtual ObjectResult<usp_Analytics_GetStudentRating_Result> usp_Analytics_GetStudentRating(Nullable<int> top_count)
+        {
+            var top_countParameter = top_count.HasValue ?
+                new ObjectParameter("top_count", top_count) :
+                new ObjectParameter("top_count", typeof(int));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Analytics_GetStudentRating_Result>("usp_Analytics_GetStudentRating", top_countParameter);
+        }
+    
+        public virtual int usp_Events_GetEventsCountByDateRange(Nullable<System.DateTime> start_date, Nullable<System.DateTime> end_date, ObjectParameter events_count)
+        {
+            var start_dateParameter = start_date.HasValue ?
+                new ObjectParameter("start_date", start_date) :
+                new ObjectParameter("start_date", typeof(System.DateTime));
+    
+            var end_dateParameter = end_date.HasValue ?
+                new ObjectParameter("end_date", end_date) :
+                new ObjectParameter("end_date", typeof(System.DateTime));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Events_GetEventsCountByDateRange", start_dateParameter, end_dateParameter, events_count);
+        }
+    
+        public virtual int usp_HonorBoard_UpdatePhoto(Nullable<int> honor_id, string photo_path)
+        {
+            var honor_idParameter = honor_id.HasValue ?
+                new ObjectParameter("honor_id", honor_id) :
+                new ObjectParameter("honor_id", typeof(int));
+    
+            var photo_pathParameter = photo_path != null ?
+                new ObjectParameter("photo_path", photo_path) :
+                new ObjectParameter("photo_path", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_HonorBoard_UpdatePhoto", honor_idParameter, photo_pathParameter);
         }
     }
 }
