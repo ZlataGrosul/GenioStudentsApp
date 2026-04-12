@@ -41,7 +41,7 @@
                     <Image Source="/Images/filterIcon.png" Width="20" Height="20" Stretch="Uniform"/>
                 </Button>
 
-                <!-- ПЕРЕКЛЮЧАТЕЛЬ -->
+                <!-- ПЕРЕКЛЮЧАТЕЛЬ УЧАЩИЕСЯ/МЕРОПРИЯТИЯ -->
                 <Border Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="12" Width="251" Height="38" Margin="80,0,15,0" HorizontalAlignment="Left">
                     <Grid>
                         <Border x:Name="ModeSelector" Background="{StaticResource AccentColor}" CornerRadius="8" Width="121" Height="28" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="2,0,0,0"/>

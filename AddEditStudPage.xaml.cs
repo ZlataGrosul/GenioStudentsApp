@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data.Entity.Core.Objects;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
@@ -19,10 +20,20 @@ namespace GenioStudentsApp
         private Student selectedStudent = null;
         private bool isPhoneTextChanging = false;
         private bool isHomePhoneTextChanging = false;
-        private List<Specialization> allSpecializations = new List<Specialization>();
-        private Dictionary<int, string> groupsDict = new Dictionary<int, string>();
-        private bool cameFromAddEditOlimp = false;
-        private bool cameFromStudentsPage = false;
+        private List<GroupInfo> allGroups = new List<GroupInfo>();
+
+        // Флаги для отслеживания источника перехода
+        private string returnPage = "Students"; // По умолчанию возвращаемся на StudentsPage
+        private int? returnEventId = null; // ID мероприятия при возврате на страницу редактирования
+
+        // Класс для хранения информации о группе
+        private class GroupInfo
+        {
+            public int GroupId { get; set; }
+            public string GroupName { get; set; }
+            public int SpecializationId { get; set; }
+            public string SpecializationName { get; set; }
+        }
 
         public AddEditStudPage()
         {
@@ -36,23 +47,43 @@ namespace GenioStudentsApp
             this.isEditMode = editMode;
         }
 
+        /// <summary>
+        /// Конструктор для перехода со страницы StudentsPage или AddEditOlimpPage
+        /// </summary>
+        /// <param name="editMode">Режим редактирования</param>
+        /// <param name="cameFromPage">Страница, с которой перешли ("StudentsPage" или "AddEditOlimp" или "AddEditEducationalEvent")</param>
         public AddEditStudPage(bool editMode, string cameFromPage) : this()
         {
             this.isEditMode = editMode;
-            if (cameFromPage == "AddEditOlimp")
-                cameFromAddEditOlimp = true;
-            else if (cameFromPage == "StudentsPage")
-                cameFromStudentsPage = true;
+            SetReturnPage(cameFromPage);
         }
 
+        /// <summary>
+        /// Конструктор для перехода со страницы StudentsPage (редактирование существующего студента)
+        /// </summary>
+        /// <param name="editMode">Режим редактирования</param>
+        /// <param name="cameFromPage">Страница, с которой перешли</param>
+        /// <param name="studentId">ID редактируемого студента</param>
         public AddEditStudPage(bool editMode, string cameFromPage, int studentId) : this()
         {
             this.isEditMode = editMode;
             this.studentId = studentId;
+            SetReturnPage(cameFromPage);
+        }
+
+        /// <summary>
+        /// Устанавливает страницу для возврата
+        /// </summary>
+        private void SetReturnPage(string cameFromPage)
+        {
             if (cameFromPage == "AddEditOlimp")
-                cameFromAddEditOlimp = true;
+                returnPage = "AddEditOlimp";
+            else if (cameFromPage == "AddEditEducationalEvent")
+                returnPage = "AddEditEducationalEvent";
             else if (cameFromPage == "StudentsPage")
-                cameFromStudentsPage = true;
+                returnPage = "Students";
+            else
+                returnPage = "Students";
         }
 
         private void OnThemeChanged(object sender, bool isDarkTheme)
@@ -65,16 +96,8 @@ namespace GenioStudentsApp
 
         private void AddEditStudPage_Loaded(object sender, RoutedEventArgs e)
         {
-            // Временно отключаем загрузку данных из БД для тестирования
-            // LoadSpecializationsFromDatabase();
-            // LoadGroupsFromDatabase();
-            // LoadStudentsFromDatabase();
-
-            // Создаем пустые списки для тестирования
-            allSpecializations = new List<Specialization>();
-            groupsDict = new Dictionary<int, string>();
-            allStudents = new List<Student>();
-            filteredStudents = new List<Student>();
+            LoadGroupsFromDatabase();
+            LoadStudentsFromDatabase();
 
             if (isEditMode)
                 SetupEditMode();
@@ -83,34 +106,31 @@ namespace GenioStudentsApp
             SetDefaultDates();
         }
 
-        private void LoadSpecializationsFromDatabase()
-        {
-            try
-            {
-                using (var context = new GenioStudentsEntities())
-                {
-                    allSpecializations = context.Specializations.ToList();
-                    SpecialtyComboBox.Items.Clear();
-                    foreach (var spec in allSpecializations)
-                        SpecialtyComboBox.Items.Add(spec.spec_name);
-                    if (SpecialtyComboBox.Items.Count > 0)
-                        SpecialtyComboBox.SelectedIndex = 0;
-                }
-            }
-            catch (Exception ex)
-            {
-                CustomMessageBox.Show("Ошибка загрузки специальностей: " + ex.Message, "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-            }
-        }
-
+        // Загрузка групп через хранимую процедуру usp_Groups_GetAll
         private void LoadGroupsFromDatabase()
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    groupsDict = context.Groups.ToDictionary(g => g.group_id, g => g.group_name);
+                    var groupsResult = context.usp_Groups_GetAll().ToList();
+                    allGroups = groupsResult.Select(g => new GroupInfo
+                    {
+                        GroupId = g.group_id,
+                        GroupName = g.group_name,
+                        SpecializationId = g.specialization_id,
+                        SpecializationName = g.spec_name ?? "Не указана"
+                    }).ToList();
+
+                    GroupComboBox.Items.Clear();
+                    foreach (var group in allGroups.OrderBy(g => g.GroupName))
+                    {
+                        GroupComboBox.Items.Add(new ComboBoxItem
+                        {
+                            Content = group.GroupName,
+                            Tag = group
+                        });
+                    }
                 }
             }
             catch (Exception ex)
@@ -120,13 +140,29 @@ namespace GenioStudentsApp
             }
         }
 
+        // Загрузка студентов через хранимую процедуру usp_Students_GetAll
         private void LoadStudentsFromDatabase()
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    allStudents = context.Students.ToList();
+                    var studentsResult = context.usp_Students_GetAll().ToList();
+                    allStudents = studentsResult.Select(s => new Student
+                    {
+                        student_id = s.student_id,
+                        last_name = s.last_name,
+                        first_name = s.first_name,
+                        middle_name = s.middle_name,
+                        birth_date = s.birth_date,
+                        phone = s.phone,
+                        home_phone = s.home_phone,
+                        admission_date = s.admission_date,
+                        graduation_date = s.graduation_date,
+                        course_number = s.course_number,
+                        group_id = s.group_id
+                    }).ToList();
+
                     filteredStudents = new List<Student>(allStudents);
                     RefreshStudentsList();
                 }
@@ -163,17 +199,31 @@ namespace GenioStudentsApp
             ClearDeleteImage.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Images/cleanIcon.png"));
         }
 
+        // Загрузка студента по ID через хранимую процедуру usp_Students_GetById
         private void LoadStudentById(int id)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var student = context.Students.FirstOrDefault(s => s.student_id == id);
-                    if (student != null)
+                    var studentResult = context.usp_Students_GetById(id).FirstOrDefault();
+                    if (studentResult != null)
                     {
-                        selectedStudent = student;
-                        LoadStudentData(student);
+                        selectedStudent = new Student
+                        {
+                            student_id = studentResult.student_id,
+                            last_name = studentResult.last_name,
+                            first_name = studentResult.first_name,
+                            middle_name = studentResult.middle_name,
+                            birth_date = studentResult.birth_date,
+                            phone = studentResult.phone,
+                            home_phone = studentResult.home_phone,
+                            admission_date = studentResult.admission_date,
+                            graduation_date = studentResult.graduation_date,
+                            course_number = studentResult.course_number,
+                            group_id = studentResult.group_id
+                        };
+                        LoadStudentData(selectedStudent);
                     }
                 }
             }
@@ -203,7 +253,7 @@ namespace GenioStudentsApp
                 Cursor = Cursors.Arrow
             };
 
-            string groupName = groupsDict.TryGetValue(student.group_id, out var name) ? name : "Не указана";
+            string groupName = GetGroupNameById(student.group_id);
 
             var textBlock = new TextBlock
             {
@@ -218,9 +268,31 @@ namespace GenioStudentsApp
             StudentsList.Children.Add(border);
         }
 
+        // Получение названия группы по ID
+        private string GetGroupNameById(int groupId)
+        {
+            var group = allGroups.FirstOrDefault(g => g.GroupId == groupId);
+            return group?.GroupName ?? "Не указана";
+        }
+
+        // Получение названия специальности по ID группы
+        private string GetSpecializationNameByGroupId(int groupId)
+        {
+            var group = allGroups.FirstOrDefault(g => g.GroupId == groupId);
+            return group?.SpecializationName ?? "Не указана";
+        }
+
+        // Получение ID группы по названию
+        private int GetGroupIdByName(string groupName)
+        {
+            var group = allGroups.FirstOrDefault(g => g.GroupName == groupName);
+            return group?.GroupId ?? 0;
+        }
+
         private void LoadStudentData(Student student)
         {
             FullNameTextBox.Text = student.last_name + " " + student.first_name + " " + student.middle_name;
+
             switch (student.course_number)
             {
                 case 1: Course1Radio.IsChecked = true; break;
@@ -228,16 +300,59 @@ namespace GenioStudentsApp
                 case 3: Course3Radio.IsChecked = true; break;
                 case 4: Course4Radio.IsChecked = true; break;
             }
-            string groupName = groupsDict.TryGetValue(student.group_id, out var name) ? name : "Не указана";
-            GroupTextBox.Text = groupName;
-            if (SpecialtyComboBox.Items.Count > 0)
-                SpecialtyComboBox.SelectedIndex = 0;
+
+            string groupName = GetGroupNameById(student.group_id);
+            GroupComboBox.Text = groupName;
+            SpecialtyTextBox.Text = GetSpecializationNameByGroupId(student.group_id);
+
             AdmissionDateTextBox.Text = student.admission_date.ToString("dd.MM.yyyy");
             if (student.graduation_date.HasValue)
                 GraduationDateTextBox.Text = student.graduation_date.Value.ToString("dd.MM.yyyy");
             BirthDateTextBox.Text = student.birth_date.ToString("dd.MM.yyyy");
             PhoneTextBox.Text = student.phone;
             HomePhoneTextBox.Text = student.home_phone;
+        }
+
+        // Обработчик изменения выбранной группы
+        private void GroupComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (GroupComboBox.SelectedItem is ComboBoxItem selectedItem && selectedItem.Tag is GroupInfo groupInfo)
+            {
+                SpecialtyTextBox.Text = groupInfo.SpecializationName;
+            }
+            else if (!string.IsNullOrWhiteSpace(GroupComboBox.Text))
+            {
+                var foundGroup = allGroups.FirstOrDefault(g => g.GroupName == GroupComboBox.Text);
+                if (foundGroup != null)
+                {
+                    SpecialtyTextBox.Text = foundGroup.SpecializationName;
+                }
+                else
+                {
+                    SpecialtyTextBox.Text = "Группа не найдена";
+                }
+            }
+            else
+            {
+                SpecialtyTextBox.Text = "";
+            }
+        }
+
+        // Обработчик нажатия клавиш в комбобоксе группы
+        private void GroupComboBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                var foundGroup = allGroups.FirstOrDefault(g => g.GroupName == GroupComboBox.Text);
+                if (foundGroup != null)
+                {
+                    SpecialtyTextBox.Text = foundGroup.SpecializationName;
+                }
+                else if (!string.IsNullOrWhiteSpace(GroupComboBox.Text))
+                {
+                    SpecialtyTextBox.Text = "Группа не найдена";
+                }
+            }
         }
 
         private void SetDefaultDates()
@@ -329,7 +444,7 @@ namespace GenioStudentsApp
                 s.last_name.ToLower().Contains(searchText.ToLower()) ||
                 s.first_name.ToLower().Contains(searchText.ToLower()) ||
                 s.middle_name.ToLower().Contains(searchText.ToLower()) ||
-                (groupsDict.TryGetValue(s.group_id, out var groupName) && groupName.ToLower().Contains(searchText.ToLower())));
+                GetGroupNameById(s.group_id).ToLower().Contains(searchText.ToLower()));
             RefreshStudentsList();
         }
 
@@ -419,64 +534,54 @@ namespace GenioStudentsApp
             return parts.Length >= 1;
         }
 
-        private int? GetSelectedSpecializationId()
-        {
-            if (SpecialtyComboBox.SelectedItem != null)
-            {
-                var spec = allSpecializations.FirstOrDefault(s => s.spec_name == SpecialtyComboBox.SelectedItem.ToString());
-                return spec?.specialization_id;
-            }
-            return null;
-        }
-
-        private int GetOrCreateGroupId(GenioStudentsEntities context, string groupName)
-        {
-            var existing = context.Groups.FirstOrDefault(g => g.group_name == groupName);
-            if (existing != null)
-                return existing.group_id;
-
-            var newGroup = new Group { group_name = groupName, specialization_id = 1 };
-            context.Groups.Add(newGroup);
-            context.SaveChanges();
-            return newGroup.group_id;
-        }
-
+        /// <summary>
+        /// Возврат на предыдущую страницу
+        /// </summary>
         private void BackButton_Click(object sender, RoutedEventArgs e)
+        {
+            NavigateBack();
+        }
+
+        /// <summary>
+        /// Навигация назад на страницу, с которой пришли
+        /// </summary>
+        private void NavigateBack()
         {
             var mainWindow = Window.GetWindow(this) as MainWindow;
             if (mainWindow != null)
             {
-                if (cameFromAddEditOlimp)
-                    mainWindow.LoadPage("AddEditOlimp");
-                else if (cameFromStudentsPage)
-                    mainWindow.LoadPage("Students");
-                else
-                    mainWindow.LoadPage("Olympiads");
+                mainWindow.LoadPage(returnPage);
             }
         }
 
         private void SaveButton_Click(object sender, RoutedEventArgs e)
         {
-            // ВРЕМЕННО ОТКЛЮЧЕНО: сохранение студентов не работает из-за проблем с моделью
-            CustomMessageBox.Show("Функция сохранения временно отключена. Ведутся технические работы.",
-                "Информация", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+            // Валидация полей
+            if (string.IsNullOrWhiteSpace(FullNameTextBox.Text))
+            {
+                CustomMessageBox.Show("Введите ФИО учащегося", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                FullNameTextBox.Focus();
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(GroupComboBox.Text))
+            {
+                CustomMessageBox.Show("Введите или выберите группу учащегося", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                GroupComboBox.Focus();
+                return;
+            }
 
-            /* ОРИГИНАЛЬНЫЙ КОД СОХРАНЕНИЯ ВРЕМЕННО ЗАКОММЕНТИРОВАН
-            if (string.IsNullOrWhiteSpace(FullNameTextBox.Text)) 
-            { 
-                CustomMessageBox.Show("Введите ФИО учащегося", "Ошибка", 
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning); 
-                FullNameTextBox.Focus(); 
-                return; 
+            // Проверяем, существует ли выбранная группа
+            int groupId = GetGroupIdByName(GroupComboBox.Text);
+            if (groupId == 0)
+            {
+                CustomMessageBox.Show($"Группа '{GroupComboBox.Text}' не найдена. Пожалуйста, выберите группу из списка.",
+                    "Ошибка", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                GroupComboBox.Focus();
+                return;
             }
-            if (string.IsNullOrWhiteSpace(GroupTextBox.Text)) 
-            { 
-                CustomMessageBox.Show("Введите группу учащегося", "Ошибка", 
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning); 
-                GroupTextBox.Focus(); 
-                return; 
-            }
-            
+
             if (!DateTime.TryParse(BirthDateTextBox.Text, out DateTime birthDate))
             {
                 CustomMessageBox.Show("Некорректный формат даты рождения", "Ошибка",
@@ -492,126 +597,114 @@ namespace GenioStudentsApp
                 BirthDateTextBox.Focus();
                 return;
             }
-            
+
+            if (!DateTime.TryParse(AdmissionDateTextBox.Text, out DateTime admissionDate))
+            {
+                CustomMessageBox.Show("Некорректный формат даты поступления", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                AdmissionDateTextBox.Focus();
+                return;
+            }
+
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    string groupName = GroupTextBox.Text.Trim().ToUpper();
-                    int groupId = GetOrCreateGroupId(context, groupName);
                     SplitFullName(FullNameTextBox.Text, out string lastName, out string firstName, out string middleName);
                     DateTime? graduationDate = DateTime.TryParse(GraduationDateTextBox.Text, out DateTime gd) ? gd : (DateTime?)null;
-                    
+                    int courseNumber = GetSelectedCourse();
+
                     if (isEditMode && selectedStudent != null)
                     {
-                        selectedStudent.last_name = lastName;
-                        selectedStudent.first_name = firstName;
-                        selectedStudent.middle_name = middleName;
-                        selectedStudent.birth_date = DateTime.Parse(BirthDateTextBox.Text);
-                        selectedStudent.phone = PhoneTextBox.Text;
-                        selectedStudent.home_phone = HomePhoneTextBox.Text;
-                        selectedStudent.admission_date = DateTime.Parse(AdmissionDateTextBox.Text);
-                        selectedStudent.graduation_date = graduationDate;
-                        selectedStudent.course_number = GetSelectedCourse();
-                        selectedStudent.group_id = groupId;
-                        
-                        context.Entry(selectedStudent).State = System.Data.Entity.EntityState.Modified;
-                        context.SaveChanges();
-                        
-                        CustomMessageBox.Show("Изменения сохранены", "Сохранение", 
+                        // Обновляем студента через хранимую процедуру usp_Students_Update
+                        context.usp_Students_Update(
+                            selectedStudent.student_id,
+                            lastName,
+                            firstName,
+                            middleName,
+                            birthDate,
+                            PhoneTextBox.Text,
+                            HomePhoneTextBox.Text,
+                            admissionDate,
+                            graduationDate,
+                            courseNumber,
+                            groupId
+                        );
+                        CustomMessageBox.Show("Изменения сохранены", "Сохранение",
                             CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
                     }
                     else
                     {
-                        var newStudent = new Student
-                        {
-                            last_name = lastName,
-                            first_name = firstName,
-                            middle_name = middleName,
-                            birth_date = DateTime.Parse(BirthDateTextBox.Text),
-                            phone = PhoneTextBox.Text,
-                            home_phone = HomePhoneTextBox.Text,
-                            admission_date = DateTime.Parse(AdmissionDateTextBox.Text),
-                            graduation_date = graduationDate,
-                            course_number = GetSelectedCourse(),
-                            group_id = groupId
-                        };
-                        context.Students.Add(newStudent);
-                        context.SaveChanges();
-                        
-                        CustomMessageBox.Show("Новый учащийся добавлен", "Добавление", 
+                        // Создаем нового студента через хранимую процедуру usp_Students_Insert
+                        ObjectParameter studentIdParam = new ObjectParameter("student_id", typeof(int));
+                        context.usp_Students_Insert(
+                            lastName,
+                            firstName,
+                            middleName,
+                            birthDate,
+                            PhoneTextBox.Text,
+                            HomePhoneTextBox.Text,
+                            admissionDate,
+                            graduationDate,
+                            courseNumber,
+                            groupId,
+                            studentIdParam
+                        );
+                        CustomMessageBox.Show("Новый учащийся добавлен", "Добавление",
                             CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
                     }
                 }
-                
-                var mainWindow = Window.GetWindow(this) as MainWindow;
-                if (mainWindow != null)
-                {
-                    if (cameFromAddEditOlimp) 
-                        mainWindow.LoadPage("AddEditOlimp");
-                    else if (cameFromStudentsPage) 
-                        mainWindow.LoadPage("Students");
-                    else 
-                        mainWindow.LoadPage("Olympiads");
-                }
+
+                // Возвращаемся на страницу, с которой пришли
+                NavigateBack();
             }
-            catch (Exception ex) 
-            { 
-                CustomMessageBox.Show("Ошибка сохранения данных: " + ex.Message, "Ошибка", 
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error); 
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка сохранения данных: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
-            */
         }
 
         private void ClearDeleteButton_Click(object sender, RoutedEventArgs e)
         {
-            // ВРЕМЕННО ОТКЛЮЧЕНО: удаление студентов не работает из-за проблем с моделью
-            CustomMessageBox.Show("Функция удаления временно отключена. Ведутся технические работы.",
-                "Информация", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
-
-            /* ОРИГИНАЛЬНЫЙ КОД УДАЛЕНИЯ ВРЕМЕННО ЗАКОММЕНТИРОВАН
             if (isEditMode && selectedStudent != null)
             {
-                var result = CustomMessageBox.Show("Вы уверены, что хотите удалить этого учащегося?", 
+                var result = CustomMessageBox.Show("Вы уверены, что хотите удалить этого учащегося?",
                     "Подтверждение удаления", CustomMessageBoxButton.YesNo, CustomMessageBoxIcon.Warning);
                 if (result == CustomMessageBoxResult.Yes)
                 {
-                    try 
-                    { 
-                        using (var context = new GenioStudentsEntities()) 
-                        { 
-                            var studentToDelete = context.Students.Find(selectedStudent.student_id);
-                            if (studentToDelete != null)
-                            {
-                                context.Students.Remove(studentToDelete);
-                                context.SaveChanges();
-                            }
-                            selectedStudent = null; 
-                            LoadStudentsFromDatabase(); 
-                            ClearForm(); 
-                            CustomMessageBox.Show("Учащийся удален", "Удаление", 
-                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information); 
-                        } 
+                    try
+                    {
+                        using (var context = new GenioStudentsEntities())
+                        {
+                            // Удаляем студента через хранимую процедуру usp_Students_Delete
+                            context.usp_Students_Delete(selectedStudent.student_id);
+                            context.SaveChanges();
+                        }
+                        selectedStudent = null;
+                        LoadStudentsFromDatabase();
+                        ClearForm();
+                        CustomMessageBox.Show("Учащийся удален", "Удаление",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
                     }
-                    catch (Exception ex) 
-                    { 
-                        CustomMessageBox.Show("Ошибка удаления: " + ex.Message, "Ошибка", 
-                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error); 
+                    catch (Exception ex)
+                    {
+                        CustomMessageBox.Show("Ошибка удаления: " + ex.Message, "Ошибка",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
                     }
                 }
             }
-            else 
+            else
                 ClearForm();
-            */
         }
 
         private void ClearForm()
         {
             FullNameTextBox.Text = "";
             Course1Radio.IsChecked = true;
-            GroupTextBox.Text = "";
-            if (SpecialtyComboBox.Items.Count > 0)
-                SpecialtyComboBox.SelectedIndex = 0;
+            GroupComboBox.Text = "";
+            GroupComboBox.SelectedItem = null;
+            SpecialtyTextBox.Text = "";
             SetDefaultDates();
             PhoneTextBox.Text = "";
             HomePhoneTextBox.Text = "";
@@ -620,13 +713,7 @@ namespace GenioStudentsApp
         private void FullNameTextBox_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter)
-                GroupTextBox.Focus();
-        }
-
-        private void GroupTextBox_KeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.Key == Key.Enter)
-                SpecialtyComboBox.Focus();
+                GroupComboBox.Focus();
         }
     }
 }

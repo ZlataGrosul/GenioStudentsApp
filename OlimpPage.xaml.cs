@@ -50,7 +50,7 @@ namespace GenioStudentsApp
         private void OlimpPage_Loaded(object sender, RoutedEventArgs e)
         {
             EventsModeBtn.IsChecked = true;
-            ModeSelector.Margin = new Thickness(128, 0, 0, 0);
+            ModeSelector.Margin = new Thickness(121, 0, 0, 0); // Выделение на "Мероприятия"
             UpdateFilterDateTexts();
             LoadAllEventsFromDatabase();
             LoadEventTypesToComboBox();
@@ -66,19 +66,11 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    // Вызов хранимой процедуры usp_Events_GetAll для получения всех мероприятий
-                    var result = context.usp_Events_GetAll();
-                    allEvents = result.Select(r => new Event
-                    {
-                        event_id = r.event_id,
-                        event_name = r.event_name,
-                        event_date = r.event_date,
-                        event_type_id = r.event_type_id,
-                        event_level = r.event_level,
-                        event_location = r.event_location,
-                        nominations = r.nominations,
-                        is_group_event = r.is_group_event
-                    }).OrderByDescending(o => o.event_date).ToList();
+                    // Загружаем только индивидуальные мероприятия (is_group_event = false)
+                    allEvents = context.Events
+                        .Where(e => e.is_group_event == false)
+                        .OrderByDescending(o => o.event_date)
+                        .ToList();
                 }
             }
             catch (Exception ex)
@@ -87,7 +79,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         // Применение всех фильтров к списку мероприятий
         private void ApplyAllFilters()
         {
@@ -195,6 +186,7 @@ namespace GenioStudentsApp
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var nameTextBlock = new TextBlock
             {
@@ -212,12 +204,52 @@ namespace GenioStudentsApp
                 Margin = new Thickness(0, 0, 10, 0)
             };
 
+            // Кнопка infoIcon для отображения подробной информации о мероприятии
+            var infoButton = new Button
+            {
+                Style = (Style)FindResource("StudentSelectionButtonStyle"),
+                Width = 25,
+                Height = 25,
+                Tag = eventItem.event_id,
+                ToolTip = "Подробная информация",
+                Margin = new Thickness(0, 0, 5, 0)
+            };
+
+            var infoImage = new Image
+            {
+                Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Images/infoIcon.png")),
+                Width = 13,
+                Height = 13,
+                Stretch = Stretch.Uniform
+            };
+
+            infoButton.Content = infoImage;
+            infoButton.Click += InfoButton_Click;
+
             Grid.SetColumn(nameTextBlock, 0);
             Grid.SetColumn(dateTextBlock, 1);
+            Grid.SetColumn(infoButton, 2);
             grid.Children.Add(nameTextBlock);
             grid.Children.Add(dateTextBlock);
+            grid.Children.Add(infoButton);
             border.Child = grid;
             EventsList.Children.Add(border);
+        }
+
+        // Обработчик кнопки infoIcon
+        private void InfoButton_Click(object sender, RoutedEventArgs e)
+        {
+            var button = sender as Button;
+            if (button != null && button.Tag != null)
+            {
+                int eventId = (int)button.Tag;
+                selectedEventId = eventId;
+                LoadSelectedEventInfo(eventId);
+                if (selectedEvent != null)
+                {
+                    ShowEventInfo();
+                }
+            }
         }
 
         // Загрузка типов мероприятий в выпадающий список через хранимую процедуру usp_EventTypes_GetAll
@@ -255,42 +287,52 @@ namespace GenioStudentsApp
             }
         }
 
-        // Загрузка участников мероприятия через хранимую процедуру usp_StudentEvents_GetByEventId
+        /// <summary>
+        /// Загрузка участников мероприятия
+        /// </summary>
         private void LoadParticipantsForEvent(int eventId)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    // Вызов хранимой процедуры usp_StudentEvents_GetByEventId для получения участников мероприятия
-                    var result = context.usp_StudentEvents_GetByEventId(eventId);
-                    eventParticipants = result.Select(r => new StudentEvent
+                    // Используем прямой запрос к таблицам вместо хранимой процедуры
+                    var query = from se in context.StudentEvents
+                                join s in context.Students on se.student_id equals s.student_id
+                                join g in context.Groups on s.group_id equals g.group_id into gj
+                                from g in gj.DefaultIfEmpty()
+                                where se.event_id == eventId
+                                select new
+                                {
+                                    se.participation_id,
+                                    se.student_id,
+                                    se.event_id,
+                                    se.result,
+                                    s.last_name,
+                                    s.first_name,
+                                    s.middle_name,
+                                    s.group_id,
+                                    group_name = g != null ? g.group_name : "Не указана"
+                                };
+
+                    var participantsData = query.ToList();
+
+                    eventParticipants = participantsData.Select(p => new StudentEvent
                     {
-                        participation_id = r.participation_id,
-                        student_id = r.student_id,
-                        event_id = r.event_id,
-                        result = r.result,
+                        participation_id = p.participation_id,
+                        student_id = p.student_id,
+                        event_id = p.event_id,
+                        result = p.result,
                         Student = new Student
                         {
-                            student_id = r.student_id,
-                            last_name = r.last_name,
-                            first_name = r.first_name,
-                            middle_name = r.middle_name,
-                            group_id = r.group_id
+                            student_id = p.student_id,
+                            last_name = p.last_name,
+                            first_name = p.first_name,
+                            middle_name = p.middle_name,
+                            group_id = p.group_id,
+                            Group = new Group { group_name = p.group_name }
                         }
                     }).ToList();
-
-                    // Загрузка названий групп для студентов
-                    var groupsResult = context.usp_Groups_GetAll();
-                    var groupsDict = groupsResult.ToDictionary(g => g.group_id, g => g.group_name);
-
-                    foreach (var participant in eventParticipants)
-                    {
-                        if (participant.Student != null && groupsDict.TryGetValue(participant.Student.group_id, out string groupName))
-                        {
-                            participant.Student.Group = new Group { group_name = groupName };
-                        }
-                    }
 
                     StudentsList.Children.Clear();
                     foreach (var participant in eventParticipants)
@@ -371,6 +413,7 @@ namespace GenioStudentsApp
             FilterDateFromText.Text = filterStartDate.ToString("dd.MM.yyyy");
             FilterDateToText.Text = filterEndDate.ToString("dd.MM.yyyy");
         }
+
         // Обработчики поля поиска
         private void SearchTextBox_GotFocus(object sender, RoutedEventArgs e)
         {
@@ -433,6 +476,16 @@ namespace GenioStudentsApp
             var button = sender as RadioButton;
             if (button != null)
             {
+                // Обновляем положение выделения
+                if (button.Name == "StudentsModeBtn")
+                {
+                    ModeSelector.Margin = new Thickness(2, 0, 0, 0);
+                }
+                else if (button.Name == "EventsModeBtn")
+                {
+                    ModeSelector.Margin = new Thickness(121, 0, 0, 0);
+                }
+
                 var mainWindow = Window.GetWindow(this) as MainWindow;
                 if (mainWindow != null)
                 {
@@ -472,6 +525,7 @@ namespace GenioStudentsApp
                 if (e.ClickCount == 2)
                 {
                     selectedEventId = eventId;
+                    LoadSelectedEventInfo(eventId);
                     ShowEventInfo();
                 }
                 else
@@ -511,29 +565,21 @@ namespace GenioStudentsApp
             }
         }
 
-        // Загрузка информации о выбранном мероприятии через хранимую процедуру usp_Events_GetById
+        /// Загрузка информации о выбранном мероприятии
+        /// </summary>
         private void LoadSelectedEventInfo(int eventId)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    // Вызов хранимой процедуры usp_Events_GetById для получения информации о мероприятии
-                    var result = context.usp_Events_GetById(eventId).FirstOrDefault();
-                    if (result != null)
+                    var eventData = context.Events
+                        .Include("EventType")
+                        .FirstOrDefault(e => e.event_id == eventId);
+
+                    if (eventData != null)
                     {
-                        selectedEvent = new Event
-                        {
-                            event_id = result.event_id,
-                            event_name = result.event_name,
-                            event_date = result.event_date,
-                            event_type_id = result.event_type_id,
-                            event_level = result.event_level,
-                            event_location = result.event_location,
-                            nominations = result.nominations,
-                            is_group_event = result.is_group_event,
-                            EventType = new EventType { type_name = result.type_name }
-                        };
+                        selectedEvent = eventData;
                     }
                 }
             }
@@ -561,7 +607,8 @@ namespace GenioStudentsApp
             LoadEventInfoToForm(selectedEvent);
         }
 
-        // Заполнение формы информацией о мероприятии
+        /// Заполнение формы информацией о мероприятии
+        /// </summary>
         private void LoadEventInfoToForm(Event eventItem)
         {
             EventDateValue.Text = eventItem.event_date.ToString("dd.MM.yyyy");
@@ -575,12 +622,15 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    // Вызов хранимой процедуры usp_StudentEvents_GetByEventId для получения результатов
-                    var results = context.usp_StudentEvents_GetByEventId(eventItem.event_id);
-                    var distinctResults = results.Select(r => r.result).Distinct().ToList();
-                    if (distinctResults.Any())
+                    var results = context.StudentEvents
+                        .Where(se => se.event_id == eventItem.event_id)
+                        .Select(se => se.result)
+                        .Distinct()
+                        .ToList();
+
+                    if (results.Any())
                     {
-                        EventResultValue.Text = string.Join(", ", distinctResults.Where(r => !string.IsNullOrEmpty(r)));
+                        EventResultValue.Text = string.Join(", ", results.Where(r => !string.IsNullOrEmpty(r)));
                     }
                     else
                     {

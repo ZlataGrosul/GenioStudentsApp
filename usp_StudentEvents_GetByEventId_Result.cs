@@ -10,7 +10,7 @@
 namespace GenioStudentsApp
 {
     using System;
-    
+
     public partial class usp_StudentEvents_GetByEventId_Result
     {
         public int participation_id { get; set; }
@@ -22,6 +22,11 @@ namespace GenioStudentsApp
         public string middle_name { get; set; }
         public int group_id { get; set; }
         public string group_name { get; set; }
-        public string spec_name { get; set; }
+        public string event_name { get; set; }
+        public System.DateTime event_date { get; set; }
+        public int event_type_id { get; set; }
+        public string event_level { get; set; }
+        public string event_location { get; set; }
+        public string type_name { get; set; }
     }
 }

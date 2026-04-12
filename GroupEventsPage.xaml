@@ -1,0 +1,204 @@
+﻿<Page x:Class="GenioStudentsApp.GroupEventsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      mc:Ignorable="d" 
+      Title="GroupEventsPage"
+      Background="{DynamicResource WindowBackground}">
+
+    <Page.Resources>
+        <Style x:Key="FiltersButtonActiveStyle" TargetType="Button" BasedOn="{StaticResource FiltersButtonStyle}">
+            <Setter Property="Background" Value="{DynamicResource AccentColor}"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#FF5045D5"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#FF4035C5"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Page.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ШАПКА -->
+        <Border Grid.Row="0" Grid.ColumnSpan="2" Background="Transparent" Margin="20,10,20,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- ПОЛЕ ПОИСКА -->
+                <Border Grid.Column="0" Background="{DynamicResource ReportFrameColor}" CornerRadius="12" Width="318" Height="38" Margin="0,0,15,0">
+                    <Grid>
+                        <TextBox x:Name="SearchTextBox" Style="{DynamicResource SearchTextBoxStyle}" Padding="38,0,10,0" VerticalAlignment="Center" Text="Поиск..." GotFocus="SearchTextBox_GotFocus" LostFocus="SearchTextBox_LostFocus"/>
+                        <Image Source="/Images/searchIcon.png" Width="20" Height="20" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0" Stretch="Uniform"/>
+                    </Grid>
+                </Border>
+
+                <!-- КНОПКА ФИЛЬТРОВ -->
+                <Button x:Name="FiltersBtn" Grid.Column="1" Style="{DynamicResource FiltersButtonStyle}" Width="56" Height="38" HorizontalAlignment="Left" Click="FiltersBtn_Click">
+                    <Image Source="/Images/filterIcon.png" Width="20" Height="20" Stretch="Uniform"/>
+                </Button>
+
+                <!-- ПЕРЕКЛЮЧАТЕЛЬ ГРУППЫ/ВОСПИТАТЕЛЬНЫЕ РАБОТЫ -->
+                <Border Grid.Column="1" Background="{DynamicResource ReportFrameColor}" CornerRadius="12" Width="251" Height="38" Margin="80,0,15,0" HorizontalAlignment="Left">
+                    <Grid>
+                        <Border x:Name="ModeSelector" Background="{DynamicResource AccentColor}" CornerRadius="8" Width="121" Height="28" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="2,0,0,0"/>
+                        <RadioButton x:Name="GroupsModeBtn" Content="Группы" GroupName="ViewMode" IsChecked="True" Style="{DynamicResource ModeToggleButtonStyle}" HorizontalAlignment="Left" Width="121" Click="ViewMode_Checked"/>
+                        <RadioButton x:Name="EducationalEventsModeBtn" Content="Восп. работы" GroupName="ViewMode" Style="{DynamicResource ModeToggleButtonStyle}" HorizontalAlignment="Right" Width="121" Click="ViewMode_Checked"/>
+                    </Grid>
+                </Border>
+
+                <!-- КНОПКА ОТЧЕТ -->
+                <Button x:Name="ReportBtn" Grid.Column="2" Style="{DynamicResource ReportButtonStyle}" Width="120" Height="38" HorizontalAlignment="Right" Click="ReportBtn_Click">
+                    <TextBlock Text="Отчет"/>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- МЕСТО ПОД ШАПКОЙ -->
+        <Border Grid.Row="1" Grid.ColumnSpan="2" Height="15" Background="Transparent"/>
+
+        <!-- ЗАГОЛОВКИ РАЗДЕЛОВ -->
+        <TextBlock Grid.Row="2" Grid.Column="0" Text="Воспитательные работы групп" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="30,0,20,10" HorizontalAlignment="Left"/>
+        <TextBlock x:Name="RightSectionTitle" Grid.Row="2" Grid.Column="1" Text="Группы-участники" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="20,0,20,10" HorizontalAlignment="Left"/>
+
+        <!-- ЛЕВЫЙ ФРЕЙМ - СПИСОК ГРУППОВЫХ МЕРОПРИЯТИЙ -->
+        <Border Grid.Row="3" Grid.Column="0" Background="{DynamicResource ReportFrameColor}" CornerRadius="8" Margin="20,0,10,15" x:Name="EventsSection" Style="{DynamicResource HoverFrameStyle}">
+            <ScrollViewer Style="{DynamicResource CustomScrollViewerStyle}" Padding="15">
+                <StackPanel x:Name="EventsList"/>
+            </ScrollViewer>
+        </Border>
+
+        <!-- ПРАВЫЙ ФРЕЙМ - СПИСОК ГРУПП-УЧАСТНИКОВ -->
+        <Border x:Name="GroupsSection" Grid.Row="3" Grid.Column="1" Background="{DynamicResource ReportFrameColor}" CornerRadius="8" Margin="10,0,20,15" Style="{DynamicResource HoverFrameStyle}">
+            <ScrollViewer Style="{DynamicResource CustomScrollViewerStyle}" Padding="15">
+                <StackPanel x:Name="GroupsList"/>
+            </ScrollViewer>
+        </Border>
+
+        <!-- ПАНЕЛЬ ФИЛЬТРОВ -->
+        <Border x:Name="FiltersPanel" Grid.Row="3" Grid.Column="1" Background="{DynamicResource ReportFrameColor}" CornerRadius="10" Margin="10,0,20,15" Height="250" VerticalAlignment="Bottom" Visibility="Collapsed" Style="{DynamicResource HoverFrameStyle}">
+            <ScrollViewer Style="{DynamicResource CustomScrollViewerStyle}" Padding="15">
+                <StackPanel>
+                    <Grid Margin="0,0,0,15">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal">
+                            <Image Source="/Images/filterIcon.png" Width="20" Height="20" Stretch="Uniform" Margin="0,0,10,0"/>
+                            <TextBlock Text="Фильтры" Foreground="{DynamicResource LightTextColor}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Button x:Name="ResetFiltersButton" Grid.Column="2" Style="{DynamicResource ClearFilterButtonStyle}" Width="38" Height="38" HorizontalAlignment="Right" Click="ResetFiltersButton_Click" ToolTip="Сбросить фильтры">
+                            <Image Source="/Images/cleanicon.png" Width="20" Height="20" Stretch="Uniform"/>
+                        </Button>
+                    </Grid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- СПЕЦИАЛЬНОСТИ -->
+                        <Border Grid.Column="0" Background="{DynamicResource ReportFrameColor}" CornerRadius="8" Padding="18" Margin="0,0,8,0" Style="{DynamicResource HoverFrameStyle}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Специальность" Grid.Row="0" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="0,0,0,10"/>
+                                <ScrollViewer Grid.Row="1" MaxHeight="140" Style="{DynamicResource CustomScrollViewerStyle}" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel x:Name="SpecializationFilters"/>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+
+                        <!-- КУРСЫ -->
+                        <Border Grid.Column="1" Background="{DynamicResource ReportFrameColor}" CornerRadius="8" Padding="18" Margin="8,0,0,0" Style="{DynamicResource HoverFrameStyle}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Курс" Grid.Row="0" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="0,0,0,10"/>
+                                <StackPanel Grid.Row="1">
+                                    <CheckBox x:Name="Course1" Content="1 курс" Margin="0,0,0,10" Style="{DynamicResource ReportCheckBoxStyle}" FontSize="12" Checked="CourseCheckBox_Changed" Unchecked="CourseCheckBox_Changed"/>
+                                    <CheckBox x:Name="Course2" Content="2 курс" Margin="0,0,0,10" Style="{DynamicResource ReportCheckBoxStyle}" FontSize="12" Checked="CourseCheckBox_Changed" Unchecked="CourseCheckBox_Changed"/>
+                                    <CheckBox x:Name="Course3" Content="3 курс" Margin="0,0,0,10" Style="{DynamicResource ReportCheckBoxStyle}" FontSize="12" Checked="CourseCheckBox_Changed" Unchecked="CourseCheckBox_Changed"/>
+                                    <CheckBox x:Name="Course4" Content="4 курс" Style="{DynamicResource ReportCheckBoxStyle}" FontSize="12" Checked="CourseCheckBox_Changed" Unchecked="CourseCheckBox_Changed"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- РАЗДЕЛ ИНФОРМАЦИИ О ГРУППЕ -->
+        <Border x:Name="GroupInfoSection" Grid.Row="3" Grid.Column="1" Background="{DynamicResource ReportFrameColor}" CornerRadius="8" Margin="10,0,20,15" Visibility="Collapsed" Style="{DynamicResource HoverFrameStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <ScrollViewer Grid.Row="1" Style="{DynamicResource CustomScrollViewerStyle}" Padding="15,0,15,15">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="10,20,30,0">
+                            <TextBlock Text="Название группы:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="0,0,0,15"/>
+                            <TextBlock Text="Специальность:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="0,0,0,15"/>
+                            <TextBlock Text="Куратор:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="0,0,0,15"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Margin="20">
+                            <TextBlock x:Name="GroupNameValue" FontSize="14" Foreground="#FFCCCCCC" Margin="0,0,0,15" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="GroupSpecializationValue" FontSize="14" Foreground="#FFCCCCCC" Margin="0,0,0,15"/>
+                            <TextBlock x:Name="GroupCuratorValue" FontSize="14" Foreground="#FFCCCCCC" Margin="0,0,0,15"/>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+
+                <Button Grid.Row="2" Style="{DynamicResource CircleButtonStyle}" Width="40" Height="40" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,15,15" Click="BackButton_Click">
+                    <Image Source="/Images/backIcon.png" Width="24" Height="24" Stretch="Uniform"/>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- ПОДВАЛ С КНОПКАМИ - ИСПРАВЛЕНО: добавлен правильный обработчик -->
+        <Border Grid.Row="4" Grid.Column="0" Background="Transparent" Margin="20,0,20,20" Height="60">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <Button Style="{DynamicResource PurpleCircleButtonStyle}" Width="35" Height="35" Margin="0,0,10,0" Click="AddGroupEventButton_Click" ToolTip="Добавить участие группы">
+                    <Image Source="/Images/addIcon.png" Width="24" Height="24" Stretch="Uniform"/>
+                </Button>
+                <Button Style="{DynamicResource PurpleCircleButtonStyle}" Width="35" Height="35" Margin="0,0,10,0" Click="EditGroupEventButton_Click" ToolTip="Редактировать участие группы">
+                    <Image Source="/Images/editIcon.png" Width="17" Height="17" Stretch="Uniform"/>
+                </Button>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Page>

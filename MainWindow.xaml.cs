@@ -18,20 +18,13 @@ namespace GenioStudentsApp
         {
             InitializeComponent();
             Loaded += MainWindow_Loaded;
-
-            // Подписываемся на изменение темы
             ThemeManager.Instance.ThemeChanged += OnThemeChanged;
         }
 
         private void OnThemeChanged(object sender, bool isDarkTheme)
         {
-            // Обновляем иконку темы
             UpdateThemeIcon(isDarkTheme);
-
-            // Обновляем логотип при смене темы
             UpdateLogo();
-
-            // Обновляем текущую страницу
             if (MainFrame.Content is Page currentPage)
             {
                 ThemeManager.Instance.RefreshPage(currentPage);
@@ -54,7 +47,6 @@ namespace GenioStudentsApp
                         ThemeIcon.Source = new BitmapImage(new Uri("/Images/iconsMenu/sun.png", UriKind.Relative));
                         ThemeToggleBtn.ToolTip = "Темная тема";
                     }
-
                     ThemeIcon.Width = 24;
                     ThemeIcon.Height = 24;
                     ThemeIcon.Stretch = Stretch.Uniform;
@@ -62,21 +54,17 @@ namespace GenioStudentsApp
             });
         }
 
-        // Метод для обновления логотипа в зависимости от темы и состояния меню
         private void UpdateLogo()
         {
             Dispatcher.Invoke(() =>
             {
                 if (LogoImage == null) return;
-
                 if (isMenuCollapsed)
                 {
-                    // При свернутом меню всегда показываем короткую версию
                     LogoImage.Source = new BitmapImage(new Uri("/Images/logoGenioShort.png", UriKind.Relative));
                 }
                 else
                 {
-                    // При развернутом меню выбираем в зависимости от темы
                     if (ThemeManager.Instance.IsDarkTheme)
                     {
                         LogoImage.Source = new BitmapImage(new Uri("/Images/logoGenio.png", UriKind.Relative));
@@ -96,7 +84,7 @@ namespace GenioStudentsApp
             UpdateThemeIcon(ThemeManager.Instance.IsDarkTheme);
             UpdateButtonsLayout();
             CenterLogo();
-            UpdateLogo(); // Устанавливаем правильный логотип при загрузке
+            UpdateLogo();
         }
 
         private void SubscribeMenuEvents()
@@ -126,40 +114,22 @@ namespace GenioStudentsApp
             if (!button.IsChecked.HasValue) return;
             if (!button.IsChecked.Value) return;
 
-            if (button.Name == "AnalyticsBtn")
-            {
-                NavigateToPage("Analytics");
-            }
-            else if (button.Name == "ReportsBtn")
-            {
-                NavigateToPage("Reports");
-            }
-            else if (button.Name == "OlympiadsBtn")
-            {
-                NavigateToPage("Olympiads");
-            }
-            else if (button.Name == "HonorBoardBtn")
-            {
-                NavigateToPage("HonorBoard");
-            }
-            else if (button.Name == "EducationalEventsBtn")
-            {
-                NavigateToPage("EducationalEvents");
-            }
-            else if (button.Name == "SettingsBtn")
-            {
-                NavigateToPage("Settings");
-            }
+            if (button.Name == "AnalyticsBtn") NavigateToPage("Analytics");
+            else if (button.Name == "ReportsBtn") NavigateToPage("Reports");
+            else if (button.Name == "OlympiadsBtn") NavigateToPage("Olympiads");
+            else if (button.Name == "HonorBoardBtn") NavigateToPage("HonorBoard");
+            else if (button.Name == "EducationalEventsBtn") NavigateToPage("EducationalEvents");
+            else if (button.Name == "SettingsBtn") NavigateToPage("Settings");
         }
 
         private void NavigateToPage(string pageName)
         {
             UnsubscribeMenuEvents();
-
             try
             {
                 if (pageName == "AddEditOlimp" || pageName == "AddEditStud" || pageName == "AddEditStudEdit" ||
-                    pageName == "AddEditEvent" || pageName == "AddEditEducationalEvent")
+                    pageName == "AddEditEvent" || pageName == "AddEditEducationalEvent" || pageName == "AddEditGroup" ||
+                    pageName == "AddEditGroupEvent")
                 {
                     LockMenu(true);
                 }
@@ -167,12 +137,11 @@ namespace GenioStudentsApp
                 {
                     LockMenu(false);
                 }
-
                 AnalyticsBtn.IsChecked = (pageName == "Analytics");
                 ReportsBtn.IsChecked = (pageName == "Reports");
                 OlympiadsBtn.IsChecked = (pageName == "Olympiads" || pageName == "Students");
                 HonorBoardBtn.IsChecked = (pageName == "HonorBoard");
-                EducationalEventsBtn.IsChecked = (pageName == "EducationalEvents");
+                EducationalEventsBtn.IsChecked = (pageName == "EducationalEvents" || pageName == "GroupEvents");
                 SettingsBtn.IsChecked = (pageName == "Settings");
             }
             finally
@@ -180,88 +149,34 @@ namespace GenioStudentsApp
                 SubscribeMenuEvents();
             }
 
-            if (pageName == "Analytics")
+            if (pageName == "Analytics") MainFrame.Navigate(new AnalyticsPage());
+            else if (pageName == "Reports") MainFrame.Navigate(new ReportsPage("Olympiad"));
+            else if (pageName == "Olympiads") MainFrame.Navigate(new OlimpPage());
+            else if (pageName == "Students") MainFrame.Navigate(new StudentsPage());
+            else if (pageName == "HonorBoard") MainFrame.Navigate(new HonorBoardPage());
+            else if (pageName == "EducationalEvents") MainFrame.Navigate(new EducationalEventsPage());
+            else if (pageName == "GroupEvents") MainFrame.Navigate(new GroupEventsPage());
+            else if (pageName == "Settings") MainFrame.Navigate(new SettingsPage());
+            else if (pageName == "AddEditOlimp" || pageName == "AddEditEvent") MainFrame.Navigate(new AddEditOlimpPage());
+            else if (pageName == "AddEditEducationalEvent") MainFrame.Navigate(new AddEditEducationalEventPage());
+            else if (pageName == "AddEditGroupEvent")
             {
-                try
+                if (App.Current.Properties.Contains("CurrentEventId") && (int)App.Current.Properties["CurrentEventId"] > 0)
                 {
-                    MainFrame.Navigate(new AnalyticsPage());
+                    MainFrame.Navigate(new AddEditGroupEventPage((int)App.Current.Properties["CurrentEventId"]));
                 }
-                catch (Exception ex1)
+                else
                 {
-                    CustomMessageBox.Show("Ошибка загрузки страницы Аналитика: " + ex1.Message, "Ошибка",
-                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                    MainFrame.Navigate(new AddEditGroupEventPage());
                 }
-            }
-            else if (pageName == "Reports")
-            {
-                if (!(MainFrame.Content is ReportsPage))
-                {
-                    MainFrame.Navigate(new ReportsPage("Olympiad"));
-                }
-            }
-            else if (pageName == "Olympiads")
-            {
-                MainFrame.Navigate(new OlimpPage());
-            }
-            else if (pageName == "Students")
-            {
-                MainFrame.Navigate(new StudentsPage());
-            }
-            else if (pageName == "HonorBoard")
-            {
-                try
-                {
-                    MainFrame.Navigate(new HonorBoardPage());
-                }
-                catch (Exception ex2)
-                {
-                    CustomMessageBox.Show("Ошибка загрузки страницы Доска почета: " + ex2.Message, "Ошибка",
-                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-                }
-            }
-            else if (pageName == "EducationalEvents")
-            {
-                try
-                {
-                    MainFrame.Navigate(new EducationalEventsPage());
-                }
-                catch (Exception ex3)
-                {
-                    CustomMessageBox.Show("Ошибка загрузки страницы Воспитательные работы: " + ex3.Message, "Ошибка",
-                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-                }
-            }
-            else if (pageName == "Settings")
-            {
-                try
-                {
-                    MainFrame.Navigate(new SettingsPage());
-                }
-                catch (Exception ex4)
-                {
-                    CustomMessageBox.Show("Ошибка загрузки страницы Настройки: " + ex4.Message, "Ошибка",
-                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-                }
-            }
-            else if (pageName == "AddEditOlimp" || pageName == "AddEditEvent")
-            {
-                MainFrame.Navigate(new AddEditOlimpPage());
-            }
-            else if (pageName == "AddEditEducationalEvent")
-            {
-                MainFrame.Navigate(new AddEditEducationalEventPage());
             }
         }
 
-        public void LoadPage(string pageName)
-        {
-            NavigateToPage(pageName);
-        }
+        public void LoadPage(string pageName) => NavigateToPage(pageName);
 
         public void UpdateActiveMenuButton(string pageName)
         {
             UnsubscribeMenuEvents();
-
             try
             {
                 AnalyticsBtn.IsChecked = (pageName == "Analytics");
@@ -295,47 +210,32 @@ namespace GenioStudentsApp
             try
             {
                 string helpPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "help", "help.chm");
-
                 if (File.Exists(helpPath))
                 {
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = helpPath,
-                        UseShellExecute = true
-                    });
+                    Process.Start(new ProcessStartInfo { FileName = helpPath, UseShellExecute = true });
                 }
                 else
                 {
-                    CustomMessageBox.Show("Файл справки не найден.",
-                        "Справка", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                    CustomMessageBox.Show("Файл справки не найден.", "Справка", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
                 }
             }
             catch (Exception ex)
             {
-                CustomMessageBox.Show("Ошибка открытия справки: " + ex.Message,
-                    "Ошибка", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                CustomMessageBox.Show("Ошибка открытия справки: " + ex.Message, "Ошибка", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
 
-        private void ThemeToggleBtn_Click(object sender, RoutedEventArgs e)
-        {
-            ThemeManager.Instance.IsDarkTheme = !ThemeManager.Instance.IsDarkTheme;
-        }
+        private void ThemeToggleBtn_Click(object sender, RoutedEventArgs e) => ThemeManager.Instance.IsDarkTheme = !ThemeManager.Instance.IsDarkTheme;
 
-        private void CollapseBtn_Click(object sender, RoutedEventArgs e)
-        {
-            ToggleMenuCollapse();
-        }
+        private void CollapseBtn_Click(object sender, RoutedEventArgs e) => ToggleMenuCollapse();
 
         private void UpdateButtonsLayout()
         {
             if (ButtonsContainer == null) return;
-
             if (isMenuCollapsed)
             {
                 ButtonsContainer.Orientation = Orientation.Vertical;
                 ButtonsContainer.HorizontalAlignment = HorizontalAlignment.Center;
-
                 ThemeToggleBtn.Margin = new Thickness(0, 0, 0, 15);
                 ThemeIcon.Margin = new Thickness(0, 7, 0, 0);
                 HelpBtn.Margin = new Thickness(0, 0, 0, 15);
@@ -345,7 +245,6 @@ namespace GenioStudentsApp
             {
                 ButtonsContainer.Orientation = Orientation.Horizontal;
                 ButtonsContainer.HorizontalAlignment = HorizontalAlignment.Center;
-
                 ThemeToggleBtn.Margin = new Thickness(0, 0, 15, 0);
                 HelpBtn.Margin = new Thickness(0, 0, 15, 0);
                 CollapseBtn.Margin = new Thickness(0, 0, 0, 0);
@@ -355,28 +254,22 @@ namespace GenioStudentsApp
         private void CenterLogo()
         {
             if (LogoBorder == null) return;
-
             LogoBorder.SizeChanged -= LogoBorder_SizeChanged;
             LogoBorder.SizeChanged += LogoBorder_SizeChanged;
             UpdateLogoPosition();
         }
 
-        private void LogoBorder_SizeChanged(object sender, SizeChangedEventArgs e)
-        {
-            UpdateLogoPosition();
-        }
+        private void LogoBorder_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateLogoPosition();
 
         private void UpdateLogoPosition()
         {
             if (LogoBorder == null || LogoInnerBorder == null || LogoImage == null) return;
-
             if (isMenuCollapsed)
             {
                 LogoInnerBorder.Width = 70;
                 LogoInnerBorder.Height = 70;
                 LogoInnerBorder.HorizontalAlignment = HorizontalAlignment.Center;
                 LogoInnerBorder.VerticalAlignment = VerticalAlignment.Center;
-
                 LogoImage.HorizontalAlignment = HorizontalAlignment.Center;
                 LogoImage.VerticalAlignment = VerticalAlignment.Center;
                 LogoImage.Width = 40;
@@ -385,13 +278,10 @@ namespace GenioStudentsApp
             }
             else
             {
-                // Развернутое меню - растягиваем контейнер
                 LogoInnerBorder.Width = double.NaN;
                 LogoInnerBorder.Height = double.NaN;
                 LogoInnerBorder.HorizontalAlignment = HorizontalAlignment.Stretch;
                 LogoInnerBorder.VerticalAlignment = VerticalAlignment.Stretch;
-
-                // Логотип всегда по центру
                 LogoImage.HorizontalAlignment = HorizontalAlignment.Center;
                 LogoImage.VerticalAlignment = VerticalAlignment.Center;
                 LogoImage.Width = double.NaN;
@@ -400,20 +290,63 @@ namespace GenioStudentsApp
             }
         }
 
+        public void NavigateToSettingsWithReturn(string returnPage, int eventId = 0, int participationId = 0, bool fullEditMode = false)
+        {
+            App.Current.Properties["ReturnToPage"] = returnPage;
+            if (eventId > 0) App.Current.Properties["ReturnEventId"] = eventId;
+            if (participationId > 0) App.Current.Properties["ReturnParticipationId"] = participationId;
+            if (fullEditMode) App.Current.Properties["ReturnFullEditMode"] = fullEditMode;
+            MainFrame.Navigate(new SettingsPage());
+            UpdateActiveMenuButton("Settings");
+            LockMenu(true);
+        }
+
+        public void ReturnToPreviousPage()
+        {
+            if (App.Current.Properties.Contains("ReturnToPage"))
+            {
+                string returnPage = App.Current.Properties["ReturnToPage"].ToString();
+                if (returnPage == "AddEditGroupEventPage")
+                {
+                    int eventId = 0;
+                    if (App.Current.Properties.Contains("ReturnEventId"))
+                    {
+                        eventId = (int)App.Current.Properties["ReturnEventId"];
+                        App.Current.Properties.Remove("ReturnEventId");
+                    }
+                    int participationId = 0;
+                    if (App.Current.Properties.Contains("ReturnParticipationId"))
+                    {
+                        participationId = (int)App.Current.Properties["ReturnParticipationId"];
+                        App.Current.Properties.Remove("ReturnParticipationId");
+                    }
+                    bool fullEditMode = false;
+                    if (App.Current.Properties.Contains("ReturnFullEditMode"))
+                    {
+                        fullEditMode = (bool)App.Current.Properties["ReturnFullEditMode"];
+                        App.Current.Properties.Remove("ReturnFullEditMode");
+                    }
+                    App.Current.Properties.Remove("ReturnToPage");
+
+                    AddEditGroupEventPage targetPage = eventId > 0 ? new AddEditGroupEventPage(eventId) : new AddEditGroupEventPage();
+                    targetPage.SetIsLoadingFromSettings(true);
+                    MainFrame.Navigate(targetPage);
+                    UpdateActiveMenuButton("EducationalEvents");
+                    LockMenu(true);
+                }
+            }
+        }
+
         private void ToggleMenuCollapse()
         {
             isMenuCollapsed = !isMenuCollapsed;
-
             MenuColumn.Width = new GridLength(isMenuCollapsed ? collapsedWidth : expandedWidth);
-
-            // Обновляем логотип при сворачивании/разворачивании
             UpdateLogo();
             UpdateLogoPosition();
 
             foreach (object child in MenuStackPanel.Children)
             {
-                RadioButton rb = child as RadioButton;
-                if (rb != null)
+                if (child is RadioButton rb)
                 {
                     if (isMenuCollapsed)
                     {
@@ -432,25 +365,12 @@ namespace GenioStudentsApp
                     }
                 }
             }
-
             UpdateButtonsLayout();
-
             if (CollapseIcon != null)
             {
                 CollapseIcon.RenderTransformOrigin = new Point(0.5, 0.5);
-                CollapseIcon.RenderTransform = new ScaleTransform
-                {
-                    ScaleX = isMenuCollapsed ? -1 : 1
-                };
-
-                if (isMenuCollapsed)
-                {
-                    CollapseBtn.ToolTip = "Развернуть меню";
-                }
-                else
-                {
-                    CollapseBtn.ToolTip = "Свернуть меню";
-                }
+                CollapseIcon.RenderTransform = new ScaleTransform { ScaleX = isMenuCollapsed ? -1 : 1 };
+                CollapseBtn.ToolTip = isMenuCollapsed ? "Развернуть меню" : "Свернуть меню";
             }
         }
 

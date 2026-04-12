@@ -16,7 +16,6 @@ namespace GenioStudentsApp
         public int honor_id { get; set; }
         public int student_id { get; set; }
         public System.DateTime placement_date { get; set; }
-        public string photo_path { get; set; }
         public string last_name { get; set; }
         public string first_name { get; set; }
         public string middle_name { get; set; }

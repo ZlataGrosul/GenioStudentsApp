@@ -211,6 +211,39 @@
         </Setter>
     </Style>
 
+    <!-- ==================== СТИЛЬ ДЛЯ ПОЛЯ РЕЗУЛЬТАТА С ВАЛИДАЦИЕЙ ==================== -->
+    <Style x:Key="ResultTextBoxStyle" TargetType="TextBox">
+        <Setter Property="Background" Value="{DynamicResource MenuItemHoverColor}"/>
+        <Setter Property="Foreground" Value="{DynamicResource LightTextColor}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource LightTextColor}"/>
+        <Setter Property="Padding" Value="12,0,42,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="border" Background="{TemplateBinding Background}" BorderThickness="0" CornerRadius="8">
+                        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="border" Property="Opacity" Value="0.6"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="ResultBorderStyle" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource MenuItemHoverColor}"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Height" Value="39"/>
+        <Setter Property="BorderThickness" Value="2"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+    </Style>
+    
     <!-- ==================== КАСТОМНЫЙ SCROLLVIEWER ==================== -->
     <Style x:Key="CustomScrollViewerStyle" TargetType="ScrollViewer">
         <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>

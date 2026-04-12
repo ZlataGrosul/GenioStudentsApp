@@ -1,0 +1,807 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Data.Entity;
+
+namespace GenioStudentsApp
+{
+    /// <summary>
+    /// Страница для отображения и управления групповыми мероприятиями и группами-участниками
+    /// </summary>
+    public partial class GroupEventsPage : Page
+    {
+        private bool filtersVisible = false;
+        private bool groupInfoVisible = false;
+        private int selectedEventId = 0;
+        private int selectedGroupId = 0;
+        private Event selectedEvent = null;
+        private Group selectedGroup = null;
+        private List<Event> allGroupEvents = new List<Event>();
+        private List<Event> filteredEvents = new List<Event>();
+        private List<Group> allGroups = new List<Group>();
+        private List<Group> filteredGroups = new List<Group>();
+        private List<GroupEvent> eventParticipants = new List<GroupEvent>();
+        private List<Specialization> allSpecializations = new List<Specialization>();
+        private string currentSearchText = "";
+        private List<int> selectedSpecializationIds = new List<int>();
+        private List<int> selectedCourses = new List<int>() { 1, 2, 3, 4 };
+        private Dictionary<int, string> specializationsDict = new Dictionary<int, string>();
+        private Dictionary<int, string> curatorsDict = new Dictionary<int, string>();
+
+        public GroupEventsPage()
+        {
+            InitializeComponent();
+            Loaded += GroupEventsPage_Loaded;
+            ThemeManager.Instance.ThemeChanged += OnThemeChanged;
+        }
+
+        private void OnThemeChanged(object sender, bool isDarkTheme)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                if (filteredEvents.Any())
+                {
+                    UpdateEventsList();
+                }
+                if (selectedEventId > 0 && eventParticipants.Any())
+                {
+                    LoadGroupsForEvent(selectedEventId);
+                }
+                if (selectedGroup != null && groupInfoVisible)
+                {
+                    LoadGroupInfoToForm(selectedGroup);
+                }
+            });
+        }
+
+        private void GroupEventsPage_Loaded(object sender, RoutedEventArgs e)
+        {
+            GroupsModeBtn.IsChecked = true;
+            ModeSelector.Margin = new Thickness(2, 0, 0, 0);
+            LoadSpecializationsFromDatabase();
+            LoadAllGroupsFromDatabase();
+            LoadAllGroupEventsFromDatabase();
+            CreateSpecializationCheckBoxes();
+            selectedCourses = new List<int> { 1, 2, 3, 4 };
+            Course1.IsChecked = true;
+            Course2.IsChecked = true;
+            Course3.IsChecked = true;
+            Course4.IsChecked = true;
+            SearchTextBox.TextChanged += SearchTextBox_TextChanged;
+            ApplyAllFilters();
+        }
+
+        private void LoadSpecializationsFromDatabase()
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var result = context.usp_Specializations_GetAll();
+                    allSpecializations = result.Select(r => new Specialization
+                    {
+                        specialization_id = r.specialization_id,
+                        spec_name = r.spec_name
+                    }).OrderBy(s => s.spec_name).ToList();
+                    specializationsDict = allSpecializations.ToDictionary(s => s.specialization_id, s => s.spec_name);
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка загрузки специальностей: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadAllGroupsFromDatabase()
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var result = context.usp_Groups_GetAll();
+                    allGroups = result.Select(r => new Group
+                    {
+                        group_id = r.group_id,
+                        group_name = r.group_name,
+                        specialization_id = r.specialization_id,
+                        curator_id = r.curator_id
+                    }).OrderBy(g => g.group_name).ToList();
+
+                    var employeesResult = context.usp_Employees_GetAll();
+                    curatorsDict = employeesResult.ToDictionary(e => e.employee_id,
+                        e => e.last_name + " " + e.first_name + " " + e.middle_name);
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка загрузки групп: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadAllGroupEventsFromDatabase()
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    allGroupEvents = context.Events
+                        .Where(e => e.is_group_event == true)
+                        .OrderByDescending(e => e.event_date)
+                        .ToList();
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка загрузки групповых мероприятий: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void CreateSpecializationCheckBoxes()
+        {
+            SpecializationFilters.Children.Clear();
+            selectedSpecializationIds.Clear();
+
+            foreach (var spec in allSpecializations)
+            {
+                var checkBox = new CheckBox
+                {
+                    Content = spec.spec_name,
+                    Tag = spec.specialization_id,
+                    Margin = new Thickness(0, 0, 0, 8),
+                    Style = (Style)FindResource("ReportCheckBoxStyle"),
+                    FontSize = 12,
+                    IsChecked = true
+                };
+
+                checkBox.Checked += SpecializationCheckBox_Changed;
+                checkBox.Unchecked += SpecializationCheckBox_Changed;
+
+                selectedSpecializationIds.Add(spec.specialization_id);
+                SpecializationFilters.Children.Add(checkBox);
+            }
+        }
+
+        private void ApplyAllFilters()
+        {
+            try
+            {
+                filteredEvents = new List<Event>(allGroupEvents);
+
+                if (!string.IsNullOrWhiteSpace(currentSearchText) && currentSearchText != "Поиск...")
+                {
+                    string searchLower = currentSearchText.ToLower();
+                    filteredEvents = filteredEvents
+                        .Where(e => e.event_name.ToLower().Contains(searchLower) ||
+                                    e.event_location.ToLower().Contains(searchLower) ||
+                                    (e.nominations != null && e.nominations.ToLower().Contains(searchLower)))
+                        .ToList();
+                }
+
+                filteredEvents = filteredEvents.OrderByDescending(e => e.event_date).ToList();
+                UpdateEventsList();
+
+                if (filteredEvents.Count > 0)
+                {
+                    if (selectedEventId > 0 && filteredEvents.Any(e => e.event_id == selectedEventId))
+                    {
+                        SelectEvent(selectedEventId);
+                    }
+                    else
+                    {
+                        SelectEvent(filteredEvents[0].event_id);
+                    }
+                }
+                else
+                {
+                    GroupsList.Children.Clear();
+                    selectedEvent = null;
+                    selectedEventId = 0;
+
+                    if (allGroupEvents.Count > 0)
+                    {
+                        var messageText = new TextBlock
+                        {
+                            Text = "Нет мероприятий, соответствующих поиску",
+                            Foreground = (SolidColorBrush)FindResource("LightTextColor"),
+                            FontSize = 14,
+                            HorizontalAlignment = HorizontalAlignment.Center,
+                            VerticalAlignment = VerticalAlignment.Center,
+                            TextAlignment = TextAlignment.Center,
+                            Margin = new Thickness(0, 20, 0, 0)
+                        };
+                        GroupsList.Children.Add(messageText);
+                    }
+                }
+
+                filteredGroups = new List<Group>(allGroups);
+
+                if (!string.IsNullOrWhiteSpace(currentSearchText) && currentSearchText != "Поиск...")
+                {
+                    string searchLower = currentSearchText.ToLower();
+                    filteredGroups = filteredGroups
+                        .Where(g => g.group_name.ToLower().Contains(searchLower) ||
+                                    (specializationsDict.ContainsKey(g.specialization_id) &&
+                                     specializationsDict[g.specialization_id].ToLower().Contains(searchLower)))
+                        .ToList();
+                }
+
+                if (selectedSpecializationIds.Count > 0 && selectedSpecializationIds.Count < allSpecializations.Count)
+                {
+                    filteredGroups = filteredGroups
+                        .Where(g => selectedSpecializationIds.Contains(g.specialization_id))
+                        .ToList();
+                }
+
+                if (selectedCourses.Count > 0 && selectedCourses.Count < 4)
+                {
+                    filteredGroups = filteredGroups
+                        .Where(g => GetCourseFromGroupName(g.group_name).Any(c => selectedCourses.Contains(c)))
+                        .ToList();
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка применения фильтров: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private List<int> GetCourseFromGroupName(string groupName)
+        {
+            var courses = new List<int>();
+            if (string.IsNullOrEmpty(groupName)) return courses;
+            if (groupName.Contains("1") || groupName.Contains("11")) courses.Add(1);
+            if (groupName.Contains("2") || groupName.Contains("22")) courses.Add(2);
+            if (groupName.Contains("3") || groupName.Contains("33")) courses.Add(3);
+            if (groupName.Contains("4") || groupName.Contains("44")) courses.Add(4);
+            return courses;
+        }
+
+        private void UpdateEventsList()
+        {
+            EventsList.Children.Clear();
+            foreach (var eventItem in filteredEvents)
+            {
+                CreateEventCard(eventItem);
+            }
+        }
+
+        private void CreateEventCard(Event eventItem)
+        {
+            var border = new Border();
+            if (eventItem.event_id == selectedEventId)
+            {
+                border.Style = (Style)FindResource("SelectedEventCardStyle");
+            }
+            else
+            {
+                border.Style = (Style)FindResource("EventCardStyle");
+            }
+            border.Tag = eventItem.event_id;
+            border.MouseLeftButtonDown += EventItem_MouseLeftButtonDown;
+
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var nameTextBlock = new TextBlock
+            {
+                Text = eventItem.event_name,
+                Style = (Style)FindResource("CardTextStyle"),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+
+            var dateTextBlock = new TextBlock
+            {
+                Text = eventItem.event_date.ToString("dd.MM.yyyy"),
+                Foreground = (SolidColorBrush)FindResource("WindowBackground"),
+                FontSize = 11,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 10, 0)
+            };
+
+            var infoButton = new Button
+            {
+                Style = (Style)FindResource("StudentSelectionButtonStyle"),
+                Width = 25,
+                Height = 25,
+                Tag = eventItem.event_id,
+                ToolTip = "Подробная информация",
+                Margin = new Thickness(0, 0, 5, 0)
+            };
+
+            var infoImage = new Image
+            {
+                Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Images/infoIcon.png")),
+                Width = 13,
+                Height = 13,
+                Stretch = Stretch.Uniform
+            };
+
+            infoButton.Content = infoImage;
+            infoButton.Click += InfoButton_Click;
+
+            Grid.SetColumn(nameTextBlock, 0);
+            Grid.SetColumn(dateTextBlock, 1);
+            Grid.SetColumn(infoButton, 2);
+            grid.Children.Add(nameTextBlock);
+            grid.Children.Add(dateTextBlock);
+            grid.Children.Add(infoButton);
+            border.Child = grid;
+            EventsList.Children.Add(border);
+        }
+
+        private void InfoButton_Click(object sender, RoutedEventArgs e)
+        {
+            var button = sender as Button;
+            if (button != null && button.Tag != null)
+            {
+                int eventId = (int)button.Tag;
+                selectedEventId = eventId;
+                LoadSelectedEventInfo(eventId);
+                if (selectedEvent != null)
+                {
+                    ShowEventInfo();
+                }
+            }
+        }
+
+        private void LoadGroupsForEvent(int eventId)
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var query = from ge in context.GroupEvents
+                                join g in context.Groups on ge.group_id equals g.group_id
+                                where ge.event_id == eventId
+                                select new
+                                {
+                                    ge.participation_id,
+                                    ge.group_id,
+                                    ge.event_id,
+                                    ge.result,
+                                    g.group_name,
+                                    g.specialization_id,
+                                    g.curator_id
+                                };
+
+                    var participantsData = query.ToList();
+
+                    eventParticipants = participantsData.Select(p => new GroupEvent
+                    {
+                        participation_id = p.participation_id,
+                        group_id = p.group_id,
+                        event_id = p.event_id,
+                        result = p.result,
+                        Group = new Group
+                        {
+                            group_id = p.group_id,
+                            group_name = p.group_name,
+                            specialization_id = p.specialization_id,
+                            curator_id = p.curator_id
+                        }
+                    }).ToList();
+
+                    GroupsList.Children.Clear();
+                    foreach (var participant in eventParticipants)
+                    {
+                        CreateGroupParticipantCard(participant);
+                    }
+
+                    if (eventParticipants.Count == 0)
+                    {
+                        var messageText = new TextBlock
+                        {
+                            Text = "Нет групп-участников в этом мероприятии",
+                            Foreground = (SolidColorBrush)FindResource("LightTextColor"),
+                            FontSize = 14,
+                            HorizontalAlignment = HorizontalAlignment.Center,
+                            VerticalAlignment = VerticalAlignment.Center,
+                            TextAlignment = TextAlignment.Center,
+                            Margin = new Thickness(0, 20, 0, 0)
+                        };
+                        GroupsList.Children.Add(messageText);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка загрузки групп-участников: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void CreateGroupParticipantCard(GroupEvent participant)
+        {
+            var border = new Border();
+            border.Style = (Style)FindResource("StudentCardColoredStyle");
+
+            var cardBrushes = new[]
+            {
+                (SolidColorBrush)FindResource("StudentCardBrush1"),
+                (SolidColorBrush)FindResource("StudentCardBrush2"),
+                (SolidColorBrush)FindResource("StudentCardBrush3"),
+                (SolidColorBrush)FindResource("StudentCardBrush4"),
+                (SolidColorBrush)FindResource("StudentCardBrush5")
+            };
+
+            var random = new Random(participant.group_id);
+            var brushIndex = random.Next(cardBrushes.Length);
+            border.Background = cardBrushes[brushIndex];
+
+            string specName = specializationsDict.ContainsKey(participant.Group.specialization_id)
+                ? specializationsDict[participant.Group.specialization_id]
+                : "Не указана";
+
+            string resultText = !string.IsNullOrEmpty(participant.result) ? " • " + participant.result : "";
+
+            var textBlock = new TextBlock
+            {
+                Text = participant.Group.group_name + " • " + specName + resultText,
+                Foreground = Brushes.White,
+                FontSize = 13,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(10, 0, 0, 0),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            border.Child = textBlock;
+            GroupsList.Children.Add(border);
+        }
+
+        private void SelectEvent(int eventId)
+        {
+            ResetEventSelection();
+            foreach (Border border in EventsList.Children)
+            {
+                if (border.Tag != null && border.Tag.ToString() == eventId.ToString())
+                {
+                    border.Style = (Style)FindResource("SelectedEventCardStyle");
+                    LoadSelectedEventInfo(eventId);
+                    LoadGroupsForEvent(eventId);
+                    break;
+                }
+            }
+            selectedEventId = eventId;
+        }
+
+        private void ResetEventSelection()
+        {
+            foreach (Border border in EventsList.Children)
+            {
+                border.Style = (Style)FindResource("EventCardStyle");
+            }
+        }
+
+        private void LoadSelectedEventInfo(int eventId)
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    selectedEvent = context.Events
+                        .Include("EventType")
+                        .FirstOrDefault(e => e.event_id == eventId);
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка загрузки информации о мероприятии: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void ShowEventInfo()
+        {
+            if (selectedEvent == null)
+            {
+                CustomMessageBox.Show("Выберите мероприятие", "Внимание",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+            // Можно реализовать показ информации о мероприятии
+        }
+
+        private void LoadSelectedGroupInfo(int groupId)
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var result = context.usp_Groups_GetById(groupId).FirstOrDefault();
+                    if (result != null)
+                    {
+                        selectedGroup = new Group
+                        {
+                            group_id = result.group_id,
+                            group_name = result.group_name,
+                            specialization_id = result.specialization_id,
+                            curator_id = result.curator_id
+                        };
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка загрузки информации о группе: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadGroupInfoToForm(Group group)
+        {
+            GroupNameValue.Text = group.group_name;
+            GroupSpecializationValue.Text = specializationsDict.ContainsKey(group.specialization_id)
+                ? specializationsDict[group.specialization_id]
+                : "Не указана";
+            GroupCuratorValue.Text = group.curator_id.HasValue && curatorsDict.ContainsKey(group.curator_id.Value)
+                ? curatorsDict[group.curator_id.Value]
+                : "Не назначен";
+        }
+
+        private void ShowGroupInfo()
+        {
+            if (selectedGroup == null)
+            {
+                CustomMessageBox.Show("Выберите группу", "Внимание",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            if (filtersVisible)
+            {
+                FiltersPanel.Visibility = Visibility.Collapsed;
+                filtersVisible = false;
+                GroupsSection.Margin = new Thickness(10, 0, 20, 15);
+                GroupsSection.Height = Double.NaN;
+                GroupsSection.VerticalAlignment = VerticalAlignment.Stretch;
+                FiltersBtn.Style = (Style)FindResource("FiltersButtonStyle");
+            }
+
+            RightSectionTitle.Text = "О группе";
+            GroupsSection.Visibility = Visibility.Collapsed;
+            GroupInfoSection.Visibility = Visibility.Visible;
+            groupInfoVisible = true;
+            LoadGroupInfoToForm(selectedGroup);
+        }
+
+        private void EventItem_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var border = sender as Border;
+            if (border != null && border.Tag != null)
+            {
+                int.TryParse(border.Tag.ToString(), out int eventId);
+                if (e.ClickCount == 2)
+                {
+                    selectedEventId = eventId;
+                    LoadSelectedEventInfo(eventId);
+                    ShowEventInfo();
+                }
+                else
+                {
+                    SelectEvent(eventId);
+                }
+            }
+        }
+
+        private void GroupItem_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var border = sender as Border;
+            if (border != null && border.Tag != null)
+            {
+                int.TryParse(border.Tag.ToString(), out int groupId);
+                if (e.ClickCount == 2)
+                {
+                    selectedGroupId = groupId;
+                    LoadSelectedGroupInfo(groupId);
+                    ShowGroupInfo();
+                }
+                else
+                {
+                    selectedGroupId = groupId;
+                    LoadSelectedGroupInfo(groupId);
+                }
+            }
+        }
+
+        private void BackButton_Click(object sender, RoutedEventArgs e)
+        {
+            RightSectionTitle.Text = "Группы-участники";
+            GroupInfoSection.Visibility = Visibility.Collapsed;
+            GroupsSection.Visibility = Visibility.Visible;
+            groupInfoVisible = false;
+        }
+
+        private void SearchTextBox_GotFocus(object sender, RoutedEventArgs e)
+        {
+            if (SearchTextBox.Text == "Поиск...")
+            {
+                SearchTextBox.Text = "";
+                SearchTextBox.Foreground = (SolidColorBrush)Application.Current.Resources["LightTextColor"];
+            }
+        }
+
+        private void SearchTextBox_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(SearchTextBox.Text))
+            {
+                SearchTextBox.Text = "Поиск...";
+                SearchTextBox.Foreground = new SolidColorBrush(Color.FromArgb(255, 150, 150, 150));
+            }
+        }
+
+        private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            currentSearchText = SearchTextBox.Text;
+            ApplyAllFilters();
+        }
+
+        private void FiltersBtn_Click(object sender, RoutedEventArgs e)
+        {
+            filtersVisible = !filtersVisible;
+
+            if (filtersVisible)
+            {
+                FiltersPanel.Visibility = Visibility.Visible;
+                GroupsSection.Margin = new Thickness(10, 0, 20, 260);
+                GroupsSection.Height = 250;
+                GroupsSection.VerticalAlignment = VerticalAlignment.Top;
+                FiltersBtn.Style = (Style)FindResource("FiltersButtonActiveStyle");
+            }
+            else
+            {
+                FiltersPanel.Visibility = Visibility.Collapsed;
+                GroupsSection.Margin = new Thickness(10, 0, 20, 15);
+                GroupsSection.Height = Double.NaN;
+                GroupsSection.VerticalAlignment = VerticalAlignment.Stretch;
+                FiltersBtn.Style = (Style)FindResource("FiltersButtonStyle");
+            }
+        }
+
+        private void ViewMode_Checked(object sender, RoutedEventArgs e)
+        {
+            var button = sender as RadioButton;
+            if (button != null)
+            {
+                if (button.Name == "GroupsModeBtn")
+                {
+                    ModeSelector.Margin = new Thickness(2, 0, 0, 0);
+                }
+                else if (button.Name == "EducationalEventsModeBtn")
+                {
+                    ModeSelector.Margin = new Thickness(128, 0, 0, 0);
+                }
+
+                var mainWindow = Window.GetWindow(this) as MainWindow;
+                if (mainWindow != null)
+                {
+                    if (button.Name == "GroupsModeBtn")
+                    {
+                        mainWindow.LoadPage("GroupEvents");
+                    }
+                    else if (button.Name == "EducationalEventsModeBtn")
+                    {
+                        mainWindow.LoadPage("EducationalEvents");
+                    }
+                }
+            }
+        }
+
+        private void ReportBtn_Click(object sender, RoutedEventArgs e)
+        {
+            var mainWindow = Window.GetWindow(this) as MainWindow;
+            if (mainWindow?.MainFrame != null)
+            {
+                ReportsPage.SelectedGroupId = selectedGroupId;
+                mainWindow.MainFrame.Navigate(new ReportsPage("Group"));
+                mainWindow.UpdateActiveMenuButton("Reports");
+            }
+        }
+
+        private void AddGroupEventButton_Click(object sender, RoutedEventArgs e)
+        {
+            var mainWindow = Window.GetWindow(this) as MainWindow;
+            if (mainWindow != null)
+            {
+                var page = new AddEditGroupEventPage();
+                mainWindow.MainFrame.Navigate(page);
+                mainWindow.LockMenu(true);
+            }
+        }
+
+        private void EditGroupEventButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (selectedEventId > 0)
+            {
+                var mainWindow = Window.GetWindow(this) as MainWindow;
+                if (mainWindow != null)
+                {
+                    var page = new AddEditGroupEventPage(selectedEventId);
+                    mainWindow.MainFrame.Navigate(page);
+                    mainWindow.LockMenu(true);
+                }
+            }
+            else
+            {
+                CustomMessageBox.Show("Выберите мероприятие для редактирования", "Внимание",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+            }
+        }
+        private void SpecializationCheckBox_Changed(object sender, RoutedEventArgs e)
+        {
+            var checkBox = sender as CheckBox;
+            if (checkBox != null && checkBox.Tag is int specId)
+            {
+                if (checkBox.IsChecked == true)
+                {
+                    if (!selectedSpecializationIds.Contains(specId))
+                        selectedSpecializationIds.Add(specId);
+                }
+                else
+                {
+                    selectedSpecializationIds.Remove(specId);
+                }
+                ApplyAllFilters();
+            }
+        }
+
+        private void CourseCheckBox_Changed(object sender, RoutedEventArgs e)
+        {
+            var checkBox = sender as CheckBox;
+            if (checkBox != null)
+            {
+                int courseNumber = 0;
+                if (checkBox.Name == "Course1") courseNumber = 1;
+                else if (checkBox.Name == "Course2") courseNumber = 2;
+                else if (checkBox.Name == "Course3") courseNumber = 3;
+                else if (checkBox.Name == "Course4") courseNumber = 4;
+
+                if (checkBox.IsChecked == true)
+                {
+                    if (!selectedCourses.Contains(courseNumber))
+                        selectedCourses.Add(courseNumber);
+                }
+                else
+                {
+                    selectedCourses.Remove(courseNumber);
+                }
+                ApplyAllFilters();
+            }
+        }
+
+        private void ResetFiltersButton_Click(object sender, RoutedEventArgs e)
+        {
+            currentSearchText = "";
+            SearchTextBox.Text = "Поиск...";
+            SearchTextBox.Foreground = new SolidColorBrush(Color.FromArgb(255, 140, 140, 140));
+
+            foreach (var child in SpecializationFilters.Children)
+            {
+                if (child is CheckBox cb)
+                {
+                    cb.IsChecked = true;
+                    if (cb.Tag is int specId && !selectedSpecializationIds.Contains(specId))
+                        selectedSpecializationIds.Add(specId);
+                }
+            }
+
+            Course1.IsChecked = true;
+            Course2.IsChecked = true;
+            Course3.IsChecked = true;
+            Course4.IsChecked = true;
+
+            selectedCourses.Clear();
+            selectedCourses.AddRange(new[] { 1, 2, 3, 4 });
+
+            ApplyAllFilters();
+        }
+    }
+}

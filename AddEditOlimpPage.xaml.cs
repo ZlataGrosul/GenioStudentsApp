@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Data.Entity;
+using System.Data.Entity.Core.Objects;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Collections.ObjectModel;
-using System.Data.Entity;
+using System.Windows.Media.Imaging;
 
 namespace GenioStudentsApp
 {
@@ -18,10 +20,12 @@ namespace GenioStudentsApp
         public string Nominations { get; set; }
         public string Location { get; set; }
         public List<TempParticipant> Participants { get; set; }
+        public List<int> SelectedEmployeeIds { get; set; }
 
         public TempEventData()
         {
             Participants = new List<TempParticipant>();
+            SelectedEmployeeIds = new List<int>();
         }
     }
 
@@ -40,17 +44,38 @@ namespace GenioStudentsApp
         private List<Student> allStudents = new List<Student>();
         private ObservableCollection<StudentEvent> studentParticipations = new ObservableCollection<StudentEvent>();
         private List<EventType> eventTypes = new List<EventType>();
+        private List<Employee> allEmployees = new List<Employee>();
+        private ObservableCollection<Employee> selectedEmployees = new ObservableCollection<Employee>();
         private Event currentEvent = null;
         private TextBox currentDateTextBox = null;
         private Student selectedStudentForResult = null;
         private static TempEventData tempData = new TempEventData();
         private Dictionary<int, string> groupsDict = new Dictionary<int, string>();
 
+        // Для отслеживания изменений
+        private string originalEventName = "";
+        private string originalEventDate = "";
+        private string originalEventLevel = "";
+        private int originalEventTypeId = 0;
+        private string originalNominations = "";
+        private string originalLocation = "";
+        private List<int> originalEmployeeIds = new List<int>();
+        private List<int> originalParticipantIds = new List<int>();
+
         public AddEditOlimpPage()
         {
             InitializeComponent();
             Loaded += AddEditOlimpPage_Loaded;
             ThemeManager.Instance.ThemeChanged += OnThemeChanged;
+
+            // Подписка на события для отслеживания изменений
+            EventNameTextBox.TextChanged += OnDataChanged;
+            EventDateTextBox.TextChanged += OnDataChanged;
+            EventNominationsTextBox.TextChanged += OnDataChanged;
+            EventLocationTextBox.TextChanged += OnDataChanged;
+            EventLevelComboBox.SelectionChanged += OnDataChanged;
+            EventTypeComboBox.SelectionChanged += OnDataChanged;
+            StudentResultTextBox.TextChanged += OnStudentResultTextChanged;
         }
 
         public AddEditOlimpPage(int eventId) : this()
@@ -64,13 +89,126 @@ namespace GenioStudentsApp
             Dispatcher.Invoke(() =>
             {
                 LoadAllStudents();
+                LoadAllEmployees();
                 foreach (var participation in studentParticipations)
                 {
                     UpdateParticipantCard(participation);
                 }
+                RefreshSelectedEmployeesList();
+                UpdateResultFieldValidation();
             });
         }
 
+        private void OnDataChanged(object sender, EventArgs e)
+        {
+            UpdateSaveButtonState();
+        }
+
+        private void OnStudentResultTextChanged(object sender, TextChangedEventArgs e)
+        {
+            UpdateResultFieldValidation();
+            UpdateSaveButtonState();
+        }
+
+        private void UpdateResultFieldValidation()
+        {
+            Dispatcher.Invoke(() =>
+            {
+                bool hasSelectedStudent = selectedStudentForResult != null;
+                bool hasExistingResult = studentParticipations.Any(sp => sp.student_id == selectedStudentForResult?.student_id);
+                bool resultIsEmpty = string.IsNullOrWhiteSpace(StudentResultTextBox.Text);
+
+                bool needsValidation = hasSelectedStudent && !hasExistingResult && resultIsEmpty;
+
+                // Обновляем обводку бордера
+                if (ResultBorder != null)
+                {
+                    if (needsValidation)
+                    {
+                        ResultBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(97, 85, 245)); // Акцентный цвет
+                        ResultBorder.BorderThickness = new Thickness(2);
+                    }
+                    else
+                    {
+                        ResultBorder.BorderBrush = Brushes.Transparent;
+                        ResultBorder.BorderThickness = new Thickness(2);
+                    }
+                }
+
+                // Обновляем текст подсказки
+                if (ResultValidationText != null)
+                {
+                    if (needsValidation)
+                    {
+                        ResultValidationText.Text = "Заполните результат участия этого студента";
+                        ResultValidationText.Visibility = Visibility.Visible;
+                    }
+                    else
+                    {
+                        ResultValidationText.Visibility = Visibility.Collapsed;
+                    }
+                }
+            });
+        }
+
+        private void UpdateSaveButtonState()
+        {
+            if (!isEditMode)
+            {
+                SaveButton.IsEnabled = true;
+                return;
+            }
+
+            bool hasChanges = false;
+
+            // Проверяем изменения основных полей
+            if (EventNameTextBox.Text != originalEventName)
+                hasChanges = true;
+
+            if (EventDateTextBox.Text != originalEventDate)
+                hasChanges = true;
+
+            var levelItem = EventLevelComboBox.SelectedItem as ComboBoxItem;
+            string currentLevel = levelItem?.Content.ToString() ?? "";
+            if (currentLevel != originalEventLevel)
+                hasChanges = true;
+
+            var typeItem = EventTypeComboBox.SelectedItem as ComboBoxItem;
+            int currentTypeId = typeItem?.Tag != null ? (int)typeItem.Tag : 0;
+            if (currentTypeId != originalEventTypeId)
+                hasChanges = true;
+
+            if (EventNominationsTextBox.Text != originalNominations)
+                hasChanges = true;
+
+            if (EventLocationTextBox.Text != originalLocation)
+                hasChanges = true;
+
+            // Проверяем изменения в сопровождающих
+            var currentEmployeeIds = selectedEmployees.Select(e => e.employee_id).ToList();
+            if (!currentEmployeeIds.SequenceEqual(originalEmployeeIds))
+                hasChanges = true;
+
+            // Проверяем изменения в участниках и их результатах
+            var currentParticipantIds = studentParticipations.Select(p => p.student_id).ToList();
+            if (!currentParticipantIds.SequenceEqual(originalParticipantIds))
+                hasChanges = true;
+            else
+            {
+                // Проверяем изменения результатов
+                foreach (var participation in studentParticipations)
+                {
+                    var originalParticipation = studentParticipations.FirstOrDefault(p => p.student_id == participation.student_id);
+                    if (originalParticipation != null && originalParticipation.result != participation.result)
+                    {
+                        hasChanges = true;
+                        break;
+                    }
+                }
+            }
+
+            SaveButton.IsEnabled = hasChanges;
+        }
 
         private void AddEditOlimpPage_Loaded(object sender, RoutedEventArgs e)
         {
@@ -81,19 +219,47 @@ namespace GenioStudentsApp
                 DeleteButton.IsEnabled = true;
                 LoadEventData(eventId);
                 LoadSelectedStudentsForEvent(eventId);
+                LoadSelectedEmployeesForEvent(eventId);
+
+                // Сохраняем оригинальные значения для отслеживания изменений
+                SaveOriginalValues();
             }
             else
             {
                 DeleteButton.IsEnabled = false;
                 LoadTempData();
+                SaveButton.IsEnabled = true; // Для нового мероприятия кнопка всегда активна
             }
 
+            // Настройка поиска студентов
             StudentSearchTextBox.Text = "Поиск...";
             StudentSearchTextBox.Foreground = new SolidColorBrush(Color.FromArgb(255, 140, 140, 140));
 
             StudentSearchTextBox.GotFocus += StudentSearchTextBox_GotFocus;
             StudentSearchTextBox.LostFocus += StudentSearchTextBox_LostFocus;
             StudentSearchTextBox.TextChanged += StudentSearchTextBox_TextChanged;
+
+            // Настройка выбора сотрудников
+            EmployeeComboBox.SelectionChanged += EmployeeComboBox_SelectionChanged;
+            RefreshSelectedEmployeesList();
+        }
+
+        private void SaveOriginalValues()
+        {
+            originalEventName = EventNameTextBox.Text;
+            originalEventDate = EventDateTextBox.Text;
+
+            var levelItem = EventLevelComboBox.SelectedItem as ComboBoxItem;
+            originalEventLevel = levelItem?.Content.ToString() ?? "";
+
+            var typeItem = EventTypeComboBox.SelectedItem as ComboBoxItem;
+            originalEventTypeId = typeItem?.Tag != null ? (int)typeItem.Tag : 0;
+
+            originalNominations = EventNominationsTextBox.Text;
+            originalLocation = EventLocationTextBox.Text;
+
+            originalEmployeeIds = selectedEmployees.Select(e => e.employee_id).ToList();
+            originalParticipantIds = studentParticipations.Select(p => p.student_id).ToList();
         }
 
         private void SaveTempData()
@@ -125,6 +291,12 @@ namespace GenioStudentsApp
                         Result = participation.result
                     });
                 }
+            }
+
+            tempData.SelectedEmployeeIds.Clear();
+            foreach (var employee in selectedEmployees)
+            {
+                tempData.SelectedEmployeeIds.Add(employee.employee_id);
             }
         }
 
@@ -177,7 +349,20 @@ namespace GenioStudentsApp
                     CreateParticipantCard(participation);
                 }
             }
+
+            selectedEmployees.Clear();
+            foreach (int empId in tempData.SelectedEmployeeIds)
+            {
+                var employee = allEmployees.FirstOrDefault(e => e.employee_id == empId);
+                if (employee != null)
+                {
+                    selectedEmployees.Add(employee);
+                }
+            }
+            RefreshSelectedEmployeesList();
+
             LoadAllStudents();
+            LoadAllEmployees();
         }
 
         private void ClearTempData()
@@ -198,11 +383,14 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
+                    // Загрузка групп
                     var groups = context.Groups.ToList();
                     groupsDict = groups.ToDictionary(g => g.group_id, g => g.group_name);
 
+                    // Загрузка студентов
                     allStudents = context.Students.ToList();
 
+                    // Загрузка типов мероприятий
                     eventTypes = context.EventTypes.ToList();
                     EventTypeComboBox.Items.Clear();
                     foreach (var type in eventTypes)
@@ -216,6 +404,7 @@ namespace GenioStudentsApp
                     if (EventTypeComboBox.Items.Count > 0)
                         EventTypeComboBox.SelectedIndex = 0;
 
+                    // Загрузка уровней
                     EventLevelComboBox.Items.Clear();
                     var levels = new[] { "Город", "Область", "Республика", "Международный" };
                     foreach (var level in levels)
@@ -225,12 +414,55 @@ namespace GenioStudentsApp
                     if (EventLevelComboBox.Items.Count > 0)
                         EventLevelComboBox.SelectedIndex = 0;
 
-                    LoadAllStudents();
+                    // Загрузка сотрудников
+                    LoadAllEmployees();
                 }
             }
             catch (Exception ex)
             {
                 CustomMessageBox.Show("Ошибка загрузки данных: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadAllEmployees()
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    // Используем хранимую процедуру для получения всех сотрудников
+                    var employeesResult = context.usp_Employees_GetAll().ToList();
+                    allEmployees = employeesResult.Select(e => new Employee
+                    {
+                        employee_id = e.employee_id,
+                        last_name = e.last_name,
+                        first_name = e.first_name,
+                        middle_name = e.middle_name,
+                        phone = e.phone
+                    }).ToList();
+
+                    EmployeeComboBox.Items.Clear();
+                    EmployeeComboBox.Items.Add(new ComboBoxItem { Content = "-- Выберите сопровождающего --", Tag = -1 });
+
+                    foreach (var employee in allEmployees)
+                    {
+                        string fullName = employee.last_name + " " + employee.first_name;
+                        if (!string.IsNullOrEmpty(employee.middle_name))
+                            fullName += " " + employee.middle_name;
+
+                        EmployeeComboBox.Items.Add(new ComboBoxItem
+                        {
+                            Content = fullName,
+                            Tag = employee.employee_id
+                        });
+                    }
+                    EmployeeComboBox.SelectedIndex = 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка загрузки сотрудников: " + ex.Message, "Ошибка",
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
@@ -294,15 +526,13 @@ namespace GenioStudentsApp
             if (isParticipant)
             {
                 button.Style = (Style)FindResource("DeleteListItemButtonStyle");
-                image.Source = new System.Windows.Media.Imaging.BitmapImage(
-                    new Uri("pack://application:,,,/Images/iconRemove.png"));
+                image.Source = new BitmapImage(new Uri("pack://application:,,,/Images/iconRemove.png"));
                 button.ToolTip = "Удалить из участников";
             }
             else
             {
                 button.Style = (Style)FindResource("StudentSelectionButtonStyle");
-                image.Source = new System.Windows.Media.Imaging.BitmapImage(
-                    new Uri("pack://application:,,,/Images/addIcon.png"));
+                image.Source = new BitmapImage(new Uri("pack://application:,,,/Images/addIcon.png"));
                 button.ToolTip = "Добавить к участникам";
             }
 
@@ -339,6 +569,7 @@ namespace GenioStudentsApp
                         StudentResultTextBox.Text = "";
                         StudentResultTextBox.IsEnabled = false;
                         AddResultButton.IsEnabled = false;
+                        UpdateResultFieldValidation();
                     }
                     UpdateStudentItem(student, false);
                 }
@@ -349,10 +580,12 @@ namespace GenioStudentsApp
                     StudentResultTextBox.Text = "";
                     AddResultButton.IsEnabled = true;
                     UpdateAllStudentItemsSelection();
+                    UpdateResultFieldValidation();
                 }
 
                 e.Handled = true;
                 SaveTempData();
+                UpdateSaveButtonState();
             }
         }
 
@@ -376,6 +609,7 @@ namespace GenioStudentsApp
                 AddResultButton.IsEnabled = true;
                 UpdateAllStudentItemsSelection();
             }
+            UpdateResultFieldValidation();
         }
 
         private void UpdateAllStudentItemsSelection()
@@ -405,15 +639,13 @@ namespace GenioStudentsApp
                                 if (isParticipant)
                                 {
                                     button.Style = (Style)FindResource("DeleteListItemButtonStyle");
-                                    image.Source = new System.Windows.Media.Imaging.BitmapImage(
-                                        new Uri("pack://application:,,,/Images/iconRemove.png"));
+                                    image.Source = new BitmapImage(new Uri("pack://application:,,,/Images/iconRemove.png"));
                                     button.ToolTip = "Удалить из участников";
                                 }
                                 else
                                 {
                                     button.Style = (Style)FindResource("StudentSelectionButtonStyle");
-                                    image.Source = new System.Windows.Media.Imaging.BitmapImage(
-                                        new Uri("pack://application:,,,/Images/addIcon.png"));
+                                    image.Source = new BitmapImage(new Uri("pack://application:,,,/Images/addIcon.png"));
                                     button.ToolTip = "Добавить к участникам";
                                 }
                             }
@@ -455,15 +687,13 @@ namespace GenioStudentsApp
                                 if (isParticipant)
                                 {
                                     button.Style = (Style)FindResource("DeleteListItemButtonStyle");
-                                    image.Source = new System.Windows.Media.Imaging.BitmapImage(
-                                        new Uri("pack://application:,,,/Images/iconRemove.png"));
+                                    image.Source = new BitmapImage(new Uri("pack://application:,,,/Images/iconRemove.png"));
                                     button.ToolTip = "Удалить из участников";
                                 }
                                 else
                                 {
                                     button.Style = (Style)FindResource("StudentSelectionButtonStyle");
-                                    image.Source = new System.Windows.Media.Imaging.BitmapImage(
-                                        new Uri("pack://application:,,,/Images/addIcon.png"));
+                                    image.Source = new BitmapImage(new Uri("pack://application:,,,/Images/addIcon.png"));
                                     button.ToolTip = "Добавить к участникам";
                                 }
                             }
@@ -508,7 +738,9 @@ namespace GenioStudentsApp
             StudentResultTextBox.IsEnabled = false;
             AddResultButton.IsEnabled = false;
             UpdateAllStudentItemsSelection();
+            UpdateResultFieldValidation();
             SaveTempData();
+            UpdateSaveButtonState();
         }
 
         private string GetShortName(Student student)
@@ -584,8 +816,7 @@ namespace GenioStudentsApp
 
             var deleteImage = new Image
             {
-                Source = new System.Windows.Media.Imaging.BitmapImage(
-                    new Uri("pack://application:,,,/Images/iconRemove.png")),
+                Source = new BitmapImage(new Uri("pack://application:,,,/Images/iconRemove.png")),
                 Width = 15,
                 Height = 15,
                 Stretch = Stretch.Uniform
@@ -654,33 +885,44 @@ namespace GenioStudentsApp
                     StudentResultTextBox.Text = "";
                     StudentResultTextBox.IsEnabled = false;
                     AddResultButton.IsEnabled = false;
+                    UpdateResultFieldValidation();
                 }
                 SaveTempData();
+                UpdateSaveButtonState();
             }
         }
 
+        /// <summary>
+        /// Загрузка данных мероприятия для редактирования
+        /// </summary>
         private void LoadEventData(int eventId)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    currentEvent = context.Events.FirstOrDefault(o => o.event_id == eventId);
-                    if (currentEvent != null)
-                    {
-                        EventDateTextBox.Text = currentEvent.event_date.ToString("dd.MM.yyyy");
-                        EventNameTextBox.Text = currentEvent.event_name;
+                    // Прямой запрос к таблицам вместо хранимой процедуры
+                    var eventData = context.Events
+                        .Include("EventType")
+                        .FirstOrDefault(e => e.event_id == eventId);
 
-                        var levelIndex = GetLevelIndex(currentEvent.event_level);
+                    if (eventData != null)
+                    {
+                        currentEvent = eventData;
+
+                        EventDateTextBox.Text = eventData.event_date.ToString("dd.MM.yyyy");
+                        EventNameTextBox.Text = eventData.event_name;
+
+                        var levelIndex = GetLevelIndex(eventData.event_level);
                         if (levelIndex >= 0)
                             EventLevelComboBox.SelectedIndex = levelIndex;
 
-                        var typeIndex = GetEventTypeIndex(currentEvent.event_type_id);
+                        var typeIndex = GetEventTypeIndex(eventData.event_type_id);
                         if (typeIndex >= 0)
                             EventTypeComboBox.SelectedIndex = typeIndex;
 
-                        EventNominationsTextBox.Text = currentEvent.nominations;
-                        EventLocationTextBox.Text = currentEvent.event_location;
+                        EventNominationsTextBox.Text = eventData.nominations;
+                        EventLocationTextBox.Text = eventData.event_location;
                     }
                 }
             }
@@ -691,22 +933,71 @@ namespace GenioStudentsApp
             }
         }
 
+        /// <summary>
+        /// Загрузка участников мероприятия для редактирования
+        /// </summary>
         private void LoadSelectedStudentsForEvent(int eventId)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var participants = context.StudentEvents
-                        .Include("Student")
-                        .Where(se => se.event_id == eventId)
-                        .ToList();
+                    // Прямой запрос к таблицам вместо хранимой процедуры
+                    var query = from se in context.StudentEvents
+                                join s in context.Students on se.student_id equals s.student_id
+                                where se.event_id == eventId
+                                select new
+                                {
+                                    se.participation_id,
+                                    se.student_id,
+                                    se.event_id,
+                                    se.result,
+                                    s.last_name,
+                                    s.first_name,
+                                    s.middle_name,
+                                    s.group_id,
+                                    s.birth_date,
+                                    s.phone,
+                                    s.home_phone,
+                                    s.admission_date,
+                                    s.graduation_date,
+                                    s.course_number
+                                };
+
+                    var participantsData = query.ToList();
 
                     studentParticipations.Clear();
                     ParticipantResultsPanel.Children.Clear();
 
-                    foreach (var participation in participants)
+                    foreach (var part in participantsData)
                     {
+                        var student = allStudents.FirstOrDefault(s => s.student_id == part.student_id);
+                        if (student == null)
+                        {
+                            student = new Student
+                            {
+                                student_id = part.student_id,
+                                last_name = part.last_name,
+                                first_name = part.first_name,
+                                middle_name = part.middle_name,
+                                group_id = part.group_id,
+                                birth_date = part.birth_date,
+                                phone = part.phone,
+                                home_phone = part.home_phone,
+                                admission_date = part.admission_date,
+                                graduation_date = part.graduation_date,
+                                course_number = part.course_number
+                            };
+                        }
+
+                        var participation = new StudentEvent
+                        {
+                            participation_id = part.participation_id,
+                            student_id = part.student_id,
+                            event_id = eventId,
+                            result = part.result,
+                            Student = student
+                        };
                         studentParticipations.Add(participation);
                         CreateParticipantCard(participation);
                     }
@@ -717,6 +1008,157 @@ namespace GenioStudentsApp
             {
                 CustomMessageBox.Show("Ошибка загрузки участников: " + ex.Message, "Ошибка",
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        /// <summary>
+        /// Загрузка сопровождающих мероприятия для редактирования
+        /// </summary>
+        private void LoadSelectedEmployeesForEvent(int eventId)
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    // Прямой запрос к таблицам вместо хранимой процедуры
+                    var query = from ee in context.EmployeeEvents
+                                join e in context.Employees on ee.employee_id equals e.employee_id
+                                where ee.event_id == eventId
+                                select new
+                                {
+                                    ee.assignment_id,
+                                    e.employee_id,
+                                    e.last_name,
+                                    e.first_name,
+                                    e.middle_name,
+                                    e.phone
+                                };
+
+                    var employeesData = query.ToList();
+
+                    selectedEmployees.Clear();
+                    foreach (var emp in employeesData)
+                    {
+                        var employee = allEmployees.FirstOrDefault(e => e.employee_id == emp.employee_id);
+                        if (employee == null)
+                        {
+                            employee = new Employee
+                            {
+                                employee_id = emp.employee_id,
+                                last_name = emp.last_name,
+                                first_name = emp.first_name,
+                                middle_name = emp.middle_name,
+                                phone = emp.phone
+                            };
+                            allEmployees.Add(employee);
+                        }
+                        selectedEmployees.Add(employee);
+                    }
+                    RefreshSelectedEmployeesList();
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка загрузки сопровождающих: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void RefreshSelectedEmployeesList()
+        {
+            SelectedEmployeesPanel.Children.Clear();
+
+            foreach (var employee in selectedEmployees)
+            {
+                string fullName = employee.last_name + " " + employee.first_name;
+                if (!string.IsNullOrEmpty(employee.middle_name))
+                    fullName += " " + employee.middle_name;
+
+                var border = new Border
+                {
+                    Style = (Style)FindResource("ParticipantResultItemStyle"),
+                    Margin = new Thickness(0, 0, 0, 5)
+                };
+
+                var grid = new Grid();
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                var textBlock = new TextBlock
+                {
+                    Text = fullName,
+                    Foreground = (SolidColorBrush)FindResource("LightTextColor"),
+                    FontSize = 12,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(5, 5, 5, 5)
+                };
+
+                var deleteButton = new Button
+                {
+                    Style = (Style)FindResource("DeleteListItemButtonStyle"),
+                    Width = 27,
+                    Height = 27,
+                    Tag = employee,
+                    Margin = new Thickness(5, 0, 5, 0),
+                    ToolTip = "Удалить сопровождающего"
+                };
+
+                var deleteImage = new Image
+                {
+                    Source = new BitmapImage(new Uri("pack://application:,,,/Images/iconRemove.png")),
+                    Width = 15,
+                    Height = 15,
+                    Stretch = Stretch.Uniform
+                };
+
+                deleteButton.Content = deleteImage;
+                deleteButton.Click += RemoveEmployeeButton_Click;
+
+                Grid.SetColumn(textBlock, 0);
+                Grid.SetColumn(deleteButton, 1);
+                grid.Children.Add(textBlock);
+                grid.Children.Add(deleteButton);
+
+                border.Child = grid;
+                SelectedEmployeesPanel.Children.Add(border);
+            }
+        }
+
+        private void RemoveEmployeeButton_Click(object sender, RoutedEventArgs e)
+        {
+            var button = sender as Button;
+            if (button != null && button.Tag is Employee employee)
+            {
+                selectedEmployees.Remove(employee);
+                RefreshSelectedEmployeesList();
+                SaveTempData();
+                UpdateSaveButtonState();
+            }
+        }
+
+        private void EmployeeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (EmployeeComboBox.SelectedItem is ComboBoxItem selectedItem && selectedItem.Tag is int employeeId && employeeId > 0)
+            {
+                // Проверяем, не выбран ли уже этот сотрудник
+                if (!selectedEmployees.Any(emp => emp.employee_id == employeeId))
+                {
+                    var employee = allEmployees.FirstOrDefault(emp => emp.employee_id == employeeId);
+                    if (employee != null && selectedEmployees.Count < 5)
+                    {
+                        selectedEmployees.Add(employee);
+                        RefreshSelectedEmployeesList();
+                        SaveTempData();
+                        UpdateSaveButtonState();
+                    }
+                    else if (selectedEmployees.Count >= 5)
+                    {
+                        CustomMessageBox.Show("Можно выбрать не более 5 сопровождающих", "Предупреждение",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                    }
+                }
+                // Сбрасываем выбор в комбобоксе
+                EmployeeComboBox.SelectedIndex = 0;
             }
         }
 
@@ -749,6 +1191,8 @@ namespace GenioStudentsApp
             EventLocationTextBox.Text = "";
             studentParticipations.Clear();
             ParticipantResultsPanel.Children.Clear();
+            selectedEmployees.Clear();
+            RefreshSelectedEmployeesList();
             StudentResultTextBox.Text = "";
             StudentResultTextBox.IsEnabled = false;
             AddResultButton.IsEnabled = false;
@@ -776,6 +1220,7 @@ namespace GenioStudentsApp
                 currentDateTextBox.Text = selectedDate.ToString("dd.MM.yyyy");
                 DatePickerPopup.IsOpen = false;
                 SaveTempData();
+                UpdateSaveButtonState();
             }
         }
 
@@ -923,102 +1368,91 @@ namespace GenioStudentsApp
 
         private int SaveEditedEvent(GenioStudentsEntities context)
         {
-            if (DateTime.TryParse(EventDateTextBox.Text, out DateTime newDate))
-            {
-                currentEvent.event_date = newDate;
-            }
-            currentEvent.event_name = EventNameTextBox.Text.Trim();
+            // Обновляем мероприятие через хранимую процедуру
+            DateTime eventDate = DateTime.TryParse(EventDateTextBox.Text, out DateTime parsedDate) ? parsedDate : DateTime.Now;
 
             var levelItem = EventLevelComboBox.SelectedItem as ComboBoxItem;
-            if (levelItem != null && !string.IsNullOrWhiteSpace(levelItem.Content.ToString()))
-                currentEvent.event_level = levelItem.Content.ToString().Trim();
+            string eventLevel = levelItem != null ? levelItem.Content.ToString() : "Город";
 
             var typeItem = EventTypeComboBox.SelectedItem as ComboBoxItem;
-            if (typeItem != null && typeItem.Tag != null)
-                currentEvent.event_type_id = (int)typeItem.Tag;
+            int eventTypeId = typeItem != null && typeItem.Tag != null ? (int)typeItem.Tag : 1;
 
-            currentEvent.nominations = (EventNominationsTextBox.Text ?? "").Trim();
-            currentEvent.event_location = (EventLocationTextBox.Text ?? "").Trim();
-            currentEvent.is_group_event = false;
+            string eventName = EventNameTextBox.Text.Trim();
+            string nominations = (EventNominationsTextBox.Text ?? "").Trim();
+            string eventLocation = (EventLocationTextBox.Text ?? "").Trim();
 
-            context.Entry(currentEvent).State = EntityState.Modified;
-            context.SaveChanges();
+            // Вызываем хранимую процедуру обновления мероприятия
+            context.usp_Events_Update(eventId, eventName, eventDate, eventTypeId, eventLevel, eventLocation, nominations, false);
 
-            var oldParticipations = context.StudentEvents.Where(se => se.event_id == currentEvent.event_id).ToList();
-            context.StudentEvents.RemoveRange(oldParticipations);
-            context.SaveChanges();
-
-            if (studentParticipations.Any())
+            // Удаляем старые связи с участниками через хранимую процедуру
+            var oldParticipations = context.StudentEvents.Where(se => se.event_id == eventId).ToList();
+            foreach (var participation in oldParticipations)
             {
-                foreach (var participation in studentParticipations)
-                {
-                    var newParticipation = new StudentEvent
-                    {
-                        student_id = participation.student_id,
-                        event_id = currentEvent.event_id,
-                        result = participation.result
-                    };
-                    context.StudentEvents.Add(newParticipation);
-                }
-                context.SaveChanges();
+                context.usp_StudentEvents_Delete(participation.participation_id);
             }
-            return currentEvent.event_id;
+
+            // Добавляем новых участников через хранимую процедуру
+            foreach (var participation in studentParticipations)
+            {
+                ObjectParameter participationIdParam = new ObjectParameter("participation_id", typeof(int));
+                context.usp_StudentEvents_Insert(participation.student_id, eventId, participation.result ?? "", participationIdParam);
+            }
+
+            // Обновляем сопровождающих
+            var oldEmployeeAssignments = context.EmployeeEvents.Where(ee => ee.event_id == eventId).ToList();
+            foreach (var assignment in oldEmployeeAssignments)
+            {
+                context.usp_EmployeeEvents_Delete(assignment.assignment_id);
+            }
+
+            // Добавляем новых сопровождающих через хранимую процедуру
+            foreach (var employee in selectedEmployees)
+            {
+                ObjectParameter assignmentIdParam = new ObjectParameter("assignment_id", typeof(int));
+                context.usp_EmployeeEvents_Insert(employee.employee_id, eventId, assignmentIdParam);
+            }
+
+            context.SaveChanges();
+            return eventId;
         }
 
         private int SaveNewEvent(GenioStudentsEntities context)
         {
-            var newEvent = new Event();
-            UpdateEventData(newEvent);
-            newEvent.is_group_event = false;
-
-            context.Events.Add(newEvent);
-            context.SaveChanges();
-
-            int eventId = newEvent.event_id;
-
-            if (studentParticipations.Any())
-            {
-                foreach (var participation in studentParticipations)
-                {
-                    var newParticipation = new StudentEvent
-                    {
-                        student_id = participation.student_id,
-                        event_id = eventId,
-                        result = participation.result
-                    };
-                    context.StudentEvents.Add(newParticipation);
-                }
-                context.SaveChanges();
-            }
-            return eventId;
-        }
-
-        private void UpdateEventData(Event eventItem)
-        {
-            if (DateTime.TryParse(EventDateTextBox.Text, out DateTime date))
-                eventItem.event_date = date;
-            else
-            {
-                eventItem.event_date = DateTime.Now;
-                EventDateTextBox.Text = eventItem.event_date.ToString("dd.MM.yyyy");
-            }
-
-            eventItem.event_name = EventNameTextBox.Text.Trim();
+            // Создаем новое мероприятие через хранимую процедуру
+            DateTime eventDate = DateTime.TryParse(EventDateTextBox.Text, out DateTime parsedDate) ? parsedDate : DateTime.Now;
 
             var levelItem = EventLevelComboBox.SelectedItem as ComboBoxItem;
-            if (levelItem != null && !string.IsNullOrWhiteSpace(levelItem.Content.ToString()))
-                eventItem.event_level = levelItem.Content.ToString().Trim();
-            else
-                eventItem.event_level = "Город";
+            string eventLevel = levelItem != null ? levelItem.Content.ToString() : "Город";
 
             var typeItem = EventTypeComboBox.SelectedItem as ComboBoxItem;
-            if (typeItem != null && typeItem.Tag != null)
-                eventItem.event_type_id = (int)typeItem.Tag;
-            else
-                eventItem.event_type_id = eventTypes.FirstOrDefault()?.event_type_id ?? 1;
+            int eventTypeId = typeItem != null && typeItem.Tag != null ? (int)typeItem.Tag : 1;
 
-            eventItem.nominations = (EventNominationsTextBox.Text ?? "").Trim();
-            eventItem.event_location = (EventLocationTextBox.Text ?? "").Trim();
+            string eventName = EventNameTextBox.Text.Trim();
+            string nominations = (EventNominationsTextBox.Text ?? "").Trim();
+            string eventLocation = (EventLocationTextBox.Text ?? "").Trim();
+
+            // Вызываем хранимую процедуру вставки мероприятия
+            ObjectParameter eventIdParam = new ObjectParameter("event_id", typeof(int));
+            context.usp_Events_Insert(eventName, eventDate, eventTypeId, eventLevel, eventLocation, nominations, false, eventIdParam);
+
+            int newEventId = (int)eventIdParam.Value;
+
+            // Добавляем участников через хранимую процедуру
+            foreach (var participation in studentParticipations)
+            {
+                ObjectParameter participationIdParam = new ObjectParameter("participation_id", typeof(int));
+                context.usp_StudentEvents_Insert(participation.student_id, newEventId, participation.result ?? "", participationIdParam);
+            }
+
+            // Добавляем сопровождающих через хранимую процедуру
+            foreach (var employee in selectedEmployees)
+            {
+                ObjectParameter assignmentIdParam = new ObjectParameter("assignment_id", typeof(int));
+                context.usp_EmployeeEvents_Insert(employee.employee_id, newEventId, assignmentIdParam);
+            }
+
+            context.SaveChanges();
+            return newEventId;
         }
 
         private void DeleteButton_Click(object sender, RoutedEventArgs e)
@@ -1035,19 +1469,16 @@ namespace GenioStudentsApp
                     {
                         using (var context = new GenioStudentsEntities())
                         {
-                            var eventToDelete = context.Events.Find(eventId);
-                            if (eventToDelete != null)
-                            {
-                                context.Events.Remove(eventToDelete);
-                                context.SaveChanges();
-                            }
-                            CustomMessageBox.Show("Мероприятие удалено", "Удаление",
-                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
-                            ClearTempData();
-                            var mainWindow = Window.GetWindow(this) as MainWindow;
-                            if (mainWindow != null)
-                                mainWindow.LoadPage("Olympiads");
+                            // Используем хранимую процедуру для удаления мероприятия
+                            context.usp_Events_Delete(eventId);
+                            context.SaveChanges();
                         }
+                        CustomMessageBox.Show("Мероприятие удалено", "Удаление",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+                        ClearTempData();
+                        var mainWindow = Window.GetWindow(this) as MainWindow;
+                        if (mainWindow != null)
+                            mainWindow.LoadPage("Olympiads");
                     }
                     catch (Exception ex)
                     {

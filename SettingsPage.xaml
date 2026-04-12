@@ -245,6 +245,14 @@
                                         <Button x:Name="ClearGroupFormButton" Style="{StaticResource DeleteButtonStyle}" Width="36" Height="36" Margin="0,0,0,0" Click="ClearGroupFormButton_Click" ToolTip="Очистить форму">
                                             <Image Source="/Images/cleanicon.png" Width="19" Height="19" Stretch="Uniform"/>
                                         </Button>
+                                        <Button x:Name="ReturnToPreviousPageButton" 
+        Style="{DynamicResource FiltersButtonStyle}" 
+        Width="120" Height="35" 
+        Content="← Вернуться" 
+        Margin="10,0,0,0" 
+        Click="ReturnToPreviousPageButton_Click"
+        Visibility="Collapsed"
+        ToolTip="Вернуться к редактированию мероприятия"/>
                                     </StackPanel>
                                 </Grid>
                             </Border>

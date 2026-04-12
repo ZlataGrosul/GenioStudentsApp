@@ -14,19 +14,19 @@ namespace GenioStudentsApp
     using System.Data.Entity.Infrastructure;
     using System.Data.Entity.Core.Objects;
     using System.Linq;
-    
+
     public partial class GenioStudentsEntities : DbContext
     {
         public GenioStudentsEntities()
             : base("name=GenioStudentsEntities")
         {
         }
-    
+
         protected override void OnModelCreating(DbModelBuilder modelBuilder)
         {
             throw new UnintentionalCodeFirstException();
         }
-    
+
         public virtual DbSet<EmployeeEvent> EmployeeEvents { get; set; }
         public virtual DbSet<Employee> Employees { get; set; }
         public virtual DbSet<Event> Events { get; set; }
@@ -38,934 +38,934 @@ namespace GenioStudentsApp
         public virtual DbSet<StudentEvent> StudentEvents { get; set; }
         public virtual DbSet<Student> Students { get; set; }
         public virtual DbSet<sysdiagram> sysdiagrams { get; set; }
-    
+
         public virtual int sp_alterdiagram(string diagramname, Nullable<int> owner_id, Nullable<int> version, byte[] definition)
         {
             var diagramnameParameter = diagramname != null ?
                 new ObjectParameter("diagramname", diagramname) :
                 new ObjectParameter("diagramname", typeof(string));
-    
+
             var owner_idParameter = owner_id.HasValue ?
                 new ObjectParameter("owner_id", owner_id) :
                 new ObjectParameter("owner_id", typeof(int));
-    
+
             var versionParameter = version.HasValue ?
                 new ObjectParameter("version", version) :
                 new ObjectParameter("version", typeof(int));
-    
+
             var definitionParameter = definition != null ?
                 new ObjectParameter("definition", definition) :
                 new ObjectParameter("definition", typeof(byte[]));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("sp_alterdiagram", diagramnameParameter, owner_idParameter, versionParameter, definitionParameter);
         }
-    
+
         public virtual int sp_creatediagram(string diagramname, Nullable<int> owner_id, Nullable<int> version, byte[] definition)
         {
             var diagramnameParameter = diagramname != null ?
                 new ObjectParameter("diagramname", diagramname) :
                 new ObjectParameter("diagramname", typeof(string));
-    
+
             var owner_idParameter = owner_id.HasValue ?
                 new ObjectParameter("owner_id", owner_id) :
                 new ObjectParameter("owner_id", typeof(int));
-    
+
             var versionParameter = version.HasValue ?
                 new ObjectParameter("version", version) :
                 new ObjectParameter("version", typeof(int));
-    
+
             var definitionParameter = definition != null ?
                 new ObjectParameter("definition", definition) :
                 new ObjectParameter("definition", typeof(byte[]));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("sp_creatediagram", diagramnameParameter, owner_idParameter, versionParameter, definitionParameter);
         }
-    
+
         public virtual int sp_dropdiagram(string diagramname, Nullable<int> owner_id)
         {
             var diagramnameParameter = diagramname != null ?
                 new ObjectParameter("diagramname", diagramname) :
                 new ObjectParameter("diagramname", typeof(string));
-    
+
             var owner_idParameter = owner_id.HasValue ?
                 new ObjectParameter("owner_id", owner_id) :
                 new ObjectParameter("owner_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("sp_dropdiagram", diagramnameParameter, owner_idParameter);
         }
-    
+
         public virtual ObjectResult<sp_helpdiagramdefinition_Result> sp_helpdiagramdefinition(string diagramname, Nullable<int> owner_id)
         {
             var diagramnameParameter = diagramname != null ?
                 new ObjectParameter("diagramname", diagramname) :
                 new ObjectParameter("diagramname", typeof(string));
-    
+
             var owner_idParameter = owner_id.HasValue ?
                 new ObjectParameter("owner_id", owner_id) :
                 new ObjectParameter("owner_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_helpdiagramdefinition_Result>("sp_helpdiagramdefinition", diagramnameParameter, owner_idParameter);
         }
-    
+
         public virtual ObjectResult<sp_helpdiagrams_Result> sp_helpdiagrams(string diagramname, Nullable<int> owner_id)
         {
             var diagramnameParameter = diagramname != null ?
                 new ObjectParameter("diagramname", diagramname) :
                 new ObjectParameter("diagramname", typeof(string));
-    
+
             var owner_idParameter = owner_id.HasValue ?
                 new ObjectParameter("owner_id", owner_id) :
                 new ObjectParameter("owner_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_helpdiagrams_Result>("sp_helpdiagrams", diagramnameParameter, owner_idParameter);
         }
-    
+
         public virtual int sp_renamediagram(string diagramname, Nullable<int> owner_id, string new_diagramname)
         {
             var diagramnameParameter = diagramname != null ?
                 new ObjectParameter("diagramname", diagramname) :
                 new ObjectParameter("diagramname", typeof(string));
-    
+
             var owner_idParameter = owner_id.HasValue ?
                 new ObjectParameter("owner_id", owner_id) :
                 new ObjectParameter("owner_id", typeof(int));
-    
+
             var new_diagramnameParameter = new_diagramname != null ?
                 new ObjectParameter("new_diagramname", new_diagramname) :
                 new ObjectParameter("new_diagramname", typeof(string));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("sp_renamediagram", diagramnameParameter, owner_idParameter, new_diagramnameParameter);
         }
-    
+
         public virtual int sp_upgraddiagrams()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("sp_upgraddiagrams");
         }
-    
+
         public virtual int usp_EmployeeEvents_Delete(Nullable<int> assignment_id)
         {
             var assignment_idParameter = assignment_id.HasValue ?
                 new ObjectParameter("assignment_id", assignment_id) :
                 new ObjectParameter("assignment_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_EmployeeEvents_Delete", assignment_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_EmployeeEvents_GetAll_Result> usp_EmployeeEvents_GetAll()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_EmployeeEvents_GetAll_Result>("usp_EmployeeEvents_GetAll");
         }
-    
+
         public virtual ObjectResult<usp_EmployeeEvents_GetByEmployeeId_Result> usp_EmployeeEvents_GetByEmployeeId(Nullable<int> employee_id)
         {
             var employee_idParameter = employee_id.HasValue ?
                 new ObjectParameter("employee_id", employee_id) :
                 new ObjectParameter("employee_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_EmployeeEvents_GetByEmployeeId_Result>("usp_EmployeeEvents_GetByEmployeeId", employee_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_EmployeeEvents_GetByEventId_Result> usp_EmployeeEvents_GetByEventId(Nullable<int> event_id)
         {
             var event_idParameter = event_id.HasValue ?
                 new ObjectParameter("event_id", event_id) :
                 new ObjectParameter("event_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_EmployeeEvents_GetByEventId_Result>("usp_EmployeeEvents_GetByEventId", event_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_EmployeeEvents_GetById_Result> usp_EmployeeEvents_GetById(Nullable<int> assignment_id)
         {
             var assignment_idParameter = assignment_id.HasValue ?
                 new ObjectParameter("assignment_id", assignment_id) :
                 new ObjectParameter("assignment_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_EmployeeEvents_GetById_Result>("usp_EmployeeEvents_GetById", assignment_idParameter);
         }
-    
+
         public virtual int usp_EmployeeEvents_Insert(Nullable<int> employee_id, Nullable<int> event_id, ObjectParameter assignment_id)
         {
             var employee_idParameter = employee_id.HasValue ?
                 new ObjectParameter("employee_id", employee_id) :
                 new ObjectParameter("employee_id", typeof(int));
-    
+
             var event_idParameter = event_id.HasValue ?
                 new ObjectParameter("event_id", event_id) :
                 new ObjectParameter("event_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_EmployeeEvents_Insert", employee_idParameter, event_idParameter, assignment_id);
         }
-    
+
         public virtual int usp_Employees_Delete(Nullable<int> employee_id)
         {
             var employee_idParameter = employee_id.HasValue ?
                 new ObjectParameter("employee_id", employee_id) :
                 new ObjectParameter("employee_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Employees_Delete", employee_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_Employees_GetAll_Result> usp_Employees_GetAll()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Employees_GetAll_Result>("usp_Employees_GetAll");
         }
-    
+
         public virtual ObjectResult<usp_Employees_GetById_Result> usp_Employees_GetById(Nullable<int> employee_id)
         {
             var employee_idParameter = employee_id.HasValue ?
                 new ObjectParameter("employee_id", employee_id) :
                 new ObjectParameter("employee_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Employees_GetById_Result>("usp_Employees_GetById", employee_idParameter);
         }
-    
+
         public virtual int usp_Employees_Insert(string last_name, string first_name, string middle_name, string phone, ObjectParameter employee_id)
         {
             var last_nameParameter = last_name != null ?
                 new ObjectParameter("last_name", last_name) :
                 new ObjectParameter("last_name", typeof(string));
-    
+
             var first_nameParameter = first_name != null ?
                 new ObjectParameter("first_name", first_name) :
                 new ObjectParameter("first_name", typeof(string));
-    
+
             var middle_nameParameter = middle_name != null ?
                 new ObjectParameter("middle_name", middle_name) :
                 new ObjectParameter("middle_name", typeof(string));
-    
+
             var phoneParameter = phone != null ?
                 new ObjectParameter("phone", phone) :
                 new ObjectParameter("phone", typeof(string));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Employees_Insert", last_nameParameter, first_nameParameter, middle_nameParameter, phoneParameter, employee_id);
         }
-    
+
         public virtual int usp_Employees_Update(Nullable<int> employee_id, string last_name, string first_name, string middle_name, string phone)
         {
             var employee_idParameter = employee_id.HasValue ?
                 new ObjectParameter("employee_id", employee_id) :
                 new ObjectParameter("employee_id", typeof(int));
-    
+
             var last_nameParameter = last_name != null ?
                 new ObjectParameter("last_name", last_name) :
                 new ObjectParameter("last_name", typeof(string));
-    
+
             var first_nameParameter = first_name != null ?
                 new ObjectParameter("first_name", first_name) :
                 new ObjectParameter("first_name", typeof(string));
-    
+
             var middle_nameParameter = middle_name != null ?
                 new ObjectParameter("middle_name", middle_name) :
                 new ObjectParameter("middle_name", typeof(string));
-    
+
             var phoneParameter = phone != null ?
                 new ObjectParameter("phone", phone) :
                 new ObjectParameter("phone", typeof(string));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Employees_Update", employee_idParameter, last_nameParameter, first_nameParameter, middle_nameParameter, phoneParameter);
         }
-    
+
         public virtual int usp_Events_Delete(Nullable<int> event_id)
         {
             var event_idParameter = event_id.HasValue ?
                 new ObjectParameter("event_id", event_id) :
                 new ObjectParameter("event_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Events_Delete", event_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_Events_GetAll_Result> usp_Events_GetAll()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Events_GetAll_Result>("usp_Events_GetAll");
         }
-    
+
         public virtual ObjectResult<usp_Events_GetById_Result> usp_Events_GetById(Nullable<int> event_id)
         {
             var event_idParameter = event_id.HasValue ?
                 new ObjectParameter("event_id", event_id) :
                 new ObjectParameter("event_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Events_GetById_Result>("usp_Events_GetById", event_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_Events_GetGroupEvents_Result> usp_Events_GetGroupEvents()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Events_GetGroupEvents_Result>("usp_Events_GetGroupEvents");
         }
-    
+
         public virtual ObjectResult<usp_Events_GetIndividualEvents_Result> usp_Events_GetIndividualEvents()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Events_GetIndividualEvents_Result>("usp_Events_GetIndividualEvents");
         }
-    
+
         public virtual int usp_Events_Insert(string event_name, Nullable<System.DateTime> event_date, Nullable<int> event_type_id, string event_level, string event_location, string nominations, Nullable<bool> is_group_event, ObjectParameter event_id)
         {
             var event_nameParameter = event_name != null ?
                 new ObjectParameter("event_name", event_name) :
                 new ObjectParameter("event_name", typeof(string));
-    
+
             var event_dateParameter = event_date.HasValue ?
                 new ObjectParameter("event_date", event_date) :
                 new ObjectParameter("event_date", typeof(System.DateTime));
-    
+
             var event_type_idParameter = event_type_id.HasValue ?
                 new ObjectParameter("event_type_id", event_type_id) :
                 new ObjectParameter("event_type_id", typeof(int));
-    
+
             var event_levelParameter = event_level != null ?
                 new ObjectParameter("event_level", event_level) :
                 new ObjectParameter("event_level", typeof(string));
-    
+
             var event_locationParameter = event_location != null ?
                 new ObjectParameter("event_location", event_location) :
                 new ObjectParameter("event_location", typeof(string));
-    
+
             var nominationsParameter = nominations != null ?
                 new ObjectParameter("nominations", nominations) :
                 new ObjectParameter("nominations", typeof(string));
-    
+
             var is_group_eventParameter = is_group_event.HasValue ?
                 new ObjectParameter("is_group_event", is_group_event) :
                 new ObjectParameter("is_group_event", typeof(bool));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Events_Insert", event_nameParameter, event_dateParameter, event_type_idParameter, event_levelParameter, event_locationParameter, nominationsParameter, is_group_eventParameter, event_id);
         }
-    
+
         public virtual int usp_Events_Update(Nullable<int> event_id, string event_name, Nullable<System.DateTime> event_date, Nullable<int> event_type_id, string event_level, string event_location, string nominations, Nullable<bool> is_group_event)
         {
             var event_idParameter = event_id.HasValue ?
                 new ObjectParameter("event_id", event_id) :
                 new ObjectParameter("event_id", typeof(int));
-    
+
             var event_nameParameter = event_name != null ?
                 new ObjectParameter("event_name", event_name) :
                 new ObjectParameter("event_name", typeof(string));
-    
+
             var event_dateParameter = event_date.HasValue ?
                 new ObjectParameter("event_date", event_date) :
                 new ObjectParameter("event_date", typeof(System.DateTime));
-    
+
             var event_type_idParameter = event_type_id.HasValue ?
                 new ObjectParameter("event_type_id", event_type_id) :
                 new ObjectParameter("event_type_id", typeof(int));
-    
+
             var event_levelParameter = event_level != null ?
                 new ObjectParameter("event_level", event_level) :
                 new ObjectParameter("event_level", typeof(string));
-    
+
             var event_locationParameter = event_location != null ?
                 new ObjectParameter("event_location", event_location) :
                 new ObjectParameter("event_location", typeof(string));
-    
+
             var nominationsParameter = nominations != null ?
                 new ObjectParameter("nominations", nominations) :
                 new ObjectParameter("nominations", typeof(string));
-    
+
             var is_group_eventParameter = is_group_event.HasValue ?
                 new ObjectParameter("is_group_event", is_group_event) :
                 new ObjectParameter("is_group_event", typeof(bool));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Events_Update", event_idParameter, event_nameParameter, event_dateParameter, event_type_idParameter, event_levelParameter, event_locationParameter, nominationsParameter, is_group_eventParameter);
         }
-    
+
         public virtual int usp_EventTypes_Delete(Nullable<int> event_type_id)
         {
             var event_type_idParameter = event_type_id.HasValue ?
                 new ObjectParameter("event_type_id", event_type_id) :
                 new ObjectParameter("event_type_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_EventTypes_Delete", event_type_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_EventTypes_GetAll_Result> usp_EventTypes_GetAll()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_EventTypes_GetAll_Result>("usp_EventTypes_GetAll");
         }
-    
+
         public virtual ObjectResult<usp_EventTypes_GetById_Result> usp_EventTypes_GetById(Nullable<int> event_type_id)
         {
             var event_type_idParameter = event_type_id.HasValue ?
                 new ObjectParameter("event_type_id", event_type_id) :
                 new ObjectParameter("event_type_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_EventTypes_GetById_Result>("usp_EventTypes_GetById", event_type_idParameter);
         }
-    
+
         public virtual int usp_EventTypes_Insert(string type_name, ObjectParameter event_type_id)
         {
             var type_nameParameter = type_name != null ?
                 new ObjectParameter("type_name", type_name) :
                 new ObjectParameter("type_name", typeof(string));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_EventTypes_Insert", type_nameParameter, event_type_id);
         }
-    
+
         public virtual int usp_EventTypes_Update(Nullable<int> event_type_id, string type_name)
         {
             var event_type_idParameter = event_type_id.HasValue ?
                 new ObjectParameter("event_type_id", event_type_id) :
                 new ObjectParameter("event_type_id", typeof(int));
-    
+
             var type_nameParameter = type_name != null ?
                 new ObjectParameter("type_name", type_name) :
                 new ObjectParameter("type_name", typeof(string));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_EventTypes_Update", event_type_idParameter, type_nameParameter);
         }
-    
+
         public virtual int usp_GroupEvents_Delete(Nullable<int> participation_id)
         {
             var participation_idParameter = participation_id.HasValue ?
                 new ObjectParameter("participation_id", participation_id) :
                 new ObjectParameter("participation_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_GroupEvents_Delete", participation_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_GroupEvents_GetAll_Result> usp_GroupEvents_GetAll()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_GroupEvents_GetAll_Result>("usp_GroupEvents_GetAll");
         }
-    
+
         public virtual ObjectResult<usp_GroupEvents_GetByEventId_Result> usp_GroupEvents_GetByEventId(Nullable<int> event_id)
         {
             var event_idParameter = event_id.HasValue ?
                 new ObjectParameter("event_id", event_id) :
                 new ObjectParameter("event_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_GroupEvents_GetByEventId_Result>("usp_GroupEvents_GetByEventId", event_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_GroupEvents_GetByGroupId_Result> usp_GroupEvents_GetByGroupId(Nullable<int> group_id)
         {
             var group_idParameter = group_id.HasValue ?
                 new ObjectParameter("group_id", group_id) :
                 new ObjectParameter("group_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_GroupEvents_GetByGroupId_Result>("usp_GroupEvents_GetByGroupId", group_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_GroupEvents_GetById_Result> usp_GroupEvents_GetById(Nullable<int> participation_id)
         {
             var participation_idParameter = participation_id.HasValue ?
                 new ObjectParameter("participation_id", participation_id) :
                 new ObjectParameter("participation_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_GroupEvents_GetById_Result>("usp_GroupEvents_GetById", participation_idParameter);
         }
-    
+
         public virtual int usp_GroupEvents_Insert(Nullable<int> group_id, Nullable<int> event_id, string result, ObjectParameter participation_id)
         {
             var group_idParameter = group_id.HasValue ?
                 new ObjectParameter("group_id", group_id) :
                 new ObjectParameter("group_id", typeof(int));
-    
+
             var event_idParameter = event_id.HasValue ?
                 new ObjectParameter("event_id", event_id) :
                 new ObjectParameter("event_id", typeof(int));
-    
+
             var resultParameter = result != null ?
                 new ObjectParameter("result", result) :
                 new ObjectParameter("result", typeof(string));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_GroupEvents_Insert", group_idParameter, event_idParameter, resultParameter, participation_id);
         }
-    
+
         public virtual int usp_GroupEvents_Update(Nullable<int> participation_id, string result)
         {
             var participation_idParameter = participation_id.HasValue ?
                 new ObjectParameter("participation_id", participation_id) :
                 new ObjectParameter("participation_id", typeof(int));
-    
+
             var resultParameter = result != null ?
                 new ObjectParameter("result", result) :
                 new ObjectParameter("result", typeof(string));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_GroupEvents_Update", participation_idParameter, resultParameter);
         }
-    
+
         public virtual int usp_Groups_Delete(Nullable<int> group_id)
         {
             var group_idParameter = group_id.HasValue ?
                 new ObjectParameter("group_id", group_id) :
                 new ObjectParameter("group_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Groups_Delete", group_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_Groups_GetAll_Result> usp_Groups_GetAll()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Groups_GetAll_Result>("usp_Groups_GetAll");
         }
-    
+
         public virtual ObjectResult<usp_Groups_GetById_Result> usp_Groups_GetById(Nullable<int> group_id)
         {
             var group_idParameter = group_id.HasValue ?
                 new ObjectParameter("group_id", group_id) :
                 new ObjectParameter("group_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Groups_GetById_Result>("usp_Groups_GetById", group_idParameter);
         }
-    
+
         public virtual int usp_Groups_Insert(string group_name, Nullable<int> specialization_id, Nullable<int> curator_id, ObjectParameter group_id)
         {
             var group_nameParameter = group_name != null ?
                 new ObjectParameter("group_name", group_name) :
                 new ObjectParameter("group_name", typeof(string));
-    
+
             var specialization_idParameter = specialization_id.HasValue ?
                 new ObjectParameter("specialization_id", specialization_id) :
                 new ObjectParameter("specialization_id", typeof(int));
-    
+
             var curator_idParameter = curator_id.HasValue ?
                 new ObjectParameter("curator_id", curator_id) :
                 new ObjectParameter("curator_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Groups_Insert", group_nameParameter, specialization_idParameter, curator_idParameter, group_id);
         }
-    
+
         public virtual int usp_Groups_Update(Nullable<int> group_id, string group_name, Nullable<int> specialization_id, Nullable<int> curator_id)
         {
             var group_idParameter = group_id.HasValue ?
                 new ObjectParameter("group_id", group_id) :
                 new ObjectParameter("group_id", typeof(int));
-    
+
             var group_nameParameter = group_name != null ?
                 new ObjectParameter("group_name", group_name) :
                 new ObjectParameter("group_name", typeof(string));
-    
+
             var specialization_idParameter = specialization_id.HasValue ?
                 new ObjectParameter("specialization_id", specialization_id) :
                 new ObjectParameter("specialization_id", typeof(int));
-    
+
             var curator_idParameter = curator_id.HasValue ?
                 new ObjectParameter("curator_id", curator_id) :
                 new ObjectParameter("curator_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Groups_Update", group_idParameter, group_nameParameter, specialization_idParameter, curator_idParameter);
         }
-    
+
         public virtual int usp_HonorBoard_Delete(Nullable<int> honor_id)
         {
             var honor_idParameter = honor_id.HasValue ?
                 new ObjectParameter("honor_id", honor_id) :
                 new ObjectParameter("honor_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_HonorBoard_Delete", honor_idParameter);
         }
-    
+
         public virtual int usp_HonorBoard_DeleteByDate(Nullable<System.DateTime> placement_date)
         {
             var placement_dateParameter = placement_date.HasValue ?
                 new ObjectParameter("placement_date", placement_date) :
                 new ObjectParameter("placement_date", typeof(System.DateTime));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_HonorBoard_DeleteByDate", placement_dateParameter);
         }
-    
+
         public virtual ObjectResult<usp_HonorBoard_GetAll_Result> usp_HonorBoard_GetAll()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_HonorBoard_GetAll_Result>("usp_HonorBoard_GetAll");
         }
-    
+
         public virtual ObjectResult<usp_HonorBoard_GetByDate_Result> usp_HonorBoard_GetByDate(Nullable<System.DateTime> placement_date)
         {
             var placement_dateParameter = placement_date.HasValue ?
                 new ObjectParameter("placement_date", placement_date) :
                 new ObjectParameter("placement_date", typeof(System.DateTime));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_HonorBoard_GetByDate_Result>("usp_HonorBoard_GetByDate", placement_dateParameter);
         }
-    
+
         public virtual ObjectResult<usp_HonorBoard_GetById_Result> usp_HonorBoard_GetById(Nullable<int> honor_id)
         {
             var honor_idParameter = honor_id.HasValue ?
                 new ObjectParameter("honor_id", honor_id) :
                 new ObjectParameter("honor_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_HonorBoard_GetById_Result>("usp_HonorBoard_GetById", honor_idParameter);
         }
-    
+
         public virtual int usp_HonorBoard_Insert(Nullable<int> student_id, Nullable<System.DateTime> placement_date, string photo_path, ObjectParameter honor_id)
         {
             var student_idParameter = student_id.HasValue ?
                 new ObjectParameter("student_id", student_id) :
                 new ObjectParameter("student_id", typeof(int));
-    
+
             var placement_dateParameter = placement_date.HasValue ?
                 new ObjectParameter("placement_date", placement_date) :
                 new ObjectParameter("placement_date", typeof(System.DateTime));
-    
+
             var photo_pathParameter = photo_path != null ?
                 new ObjectParameter("photo_path", photo_path) :
                 new ObjectParameter("photo_path", typeof(string));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_HonorBoard_Insert", student_idParameter, placement_dateParameter, photo_pathParameter, honor_id);
         }
-    
+
         public virtual int usp_HonorBoard_Update(Nullable<int> honor_id, Nullable<int> student_id, Nullable<System.DateTime> placement_date, string photo_path)
         {
             var honor_idParameter = honor_id.HasValue ?
                 new ObjectParameter("honor_id", honor_id) :
                 new ObjectParameter("honor_id", typeof(int));
-    
+
             var student_idParameter = student_id.HasValue ?
                 new ObjectParameter("student_id", student_id) :
                 new ObjectParameter("student_id", typeof(int));
-    
+
             var placement_dateParameter = placement_date.HasValue ?
                 new ObjectParameter("placement_date", placement_date) :
                 new ObjectParameter("placement_date", typeof(System.DateTime));
-    
+
             var photo_pathParameter = photo_path != null ?
                 new ObjectParameter("photo_path", photo_path) :
                 new ObjectParameter("photo_path", typeof(string));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_HonorBoard_Update", honor_idParameter, student_idParameter, placement_dateParameter, photo_pathParameter);
         }
-    
+
         public virtual int usp_Specializations_Delete(Nullable<int> specialization_id)
         {
             var specialization_idParameter = specialization_id.HasValue ?
                 new ObjectParameter("specialization_id", specialization_id) :
                 new ObjectParameter("specialization_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Specializations_Delete", specialization_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_Specializations_GetAll_Result> usp_Specializations_GetAll()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Specializations_GetAll_Result>("usp_Specializations_GetAll");
         }
-    
+
         public virtual ObjectResult<usp_Specializations_GetById_Result> usp_Specializations_GetById(Nullable<int> specialization_id)
         {
             var specialization_idParameter = specialization_id.HasValue ?
                 new ObjectParameter("specialization_id", specialization_id) :
                 new ObjectParameter("specialization_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Specializations_GetById_Result>("usp_Specializations_GetById", specialization_idParameter);
         }
-    
+
         public virtual int usp_Specializations_Insert(string spec_name, ObjectParameter specialization_id)
         {
             var spec_nameParameter = spec_name != null ?
                 new ObjectParameter("spec_name", spec_name) :
                 new ObjectParameter("spec_name", typeof(string));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Specializations_Insert", spec_nameParameter, specialization_id);
         }
-    
+
         public virtual int usp_Specializations_Update(Nullable<int> specialization_id, string spec_name)
         {
             var specialization_idParameter = specialization_id.HasValue ?
                 new ObjectParameter("specialization_id", specialization_id) :
                 new ObjectParameter("specialization_id", typeof(int));
-    
+
             var spec_nameParameter = spec_name != null ?
                 new ObjectParameter("spec_name", spec_name) :
                 new ObjectParameter("spec_name", typeof(string));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Specializations_Update", specialization_idParameter, spec_nameParameter);
         }
-    
+
         public virtual int usp_StudentEvents_Delete(Nullable<int> participation_id)
         {
             var participation_idParameter = participation_id.HasValue ?
                 new ObjectParameter("participation_id", participation_id) :
                 new ObjectParameter("participation_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_StudentEvents_Delete", participation_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_StudentEvents_GetAll_Result> usp_StudentEvents_GetAll()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_StudentEvents_GetAll_Result>("usp_StudentEvents_GetAll");
         }
-    
+
         public virtual ObjectResult<usp_StudentEvents_GetByEventId_Result> usp_StudentEvents_GetByEventId(Nullable<int> event_id)
         {
             var event_idParameter = event_id.HasValue ?
                 new ObjectParameter("event_id", event_id) :
                 new ObjectParameter("event_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_StudentEvents_GetByEventId_Result>("usp_StudentEvents_GetByEventId", event_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_StudentEvents_GetById_Result> usp_StudentEvents_GetById(Nullable<int> participation_id)
         {
             var participation_idParameter = participation_id.HasValue ?
                 new ObjectParameter("participation_id", participation_id) :
                 new ObjectParameter("participation_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_StudentEvents_GetById_Result>("usp_StudentEvents_GetById", participation_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_StudentEvents_GetByStudentId_Result> usp_StudentEvents_GetByStudentId(Nullable<int> student_id)
         {
             var student_idParameter = student_id.HasValue ?
                 new ObjectParameter("student_id", student_id) :
                 new ObjectParameter("student_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_StudentEvents_GetByStudentId_Result>("usp_StudentEvents_GetByStudentId", student_idParameter);
         }
-    
+
         public virtual int usp_StudentEvents_Insert(Nullable<int> student_id, Nullable<int> event_id, string result, ObjectParameter participation_id)
         {
             var student_idParameter = student_id.HasValue ?
                 new ObjectParameter("student_id", student_id) :
                 new ObjectParameter("student_id", typeof(int));
-    
+
             var event_idParameter = event_id.HasValue ?
                 new ObjectParameter("event_id", event_id) :
                 new ObjectParameter("event_id", typeof(int));
-    
+
             var resultParameter = result != null ?
                 new ObjectParameter("result", result) :
                 new ObjectParameter("result", typeof(string));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_StudentEvents_Insert", student_idParameter, event_idParameter, resultParameter, participation_id);
         }
-    
+
         public virtual int usp_StudentEvents_Update(Nullable<int> participation_id, string result)
         {
             var participation_idParameter = participation_id.HasValue ?
                 new ObjectParameter("participation_id", participation_id) :
                 new ObjectParameter("participation_id", typeof(int));
-    
+
             var resultParameter = result != null ?
                 new ObjectParameter("result", result) :
                 new ObjectParameter("result", typeof(string));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_StudentEvents_Update", participation_idParameter, resultParameter);
         }
-    
+
         public virtual int usp_Students_AdvanceCourse(Nullable<System.DateTime> current_date, ObjectParameter studentsUpdated)
         {
             var current_dateParameter = current_date.HasValue ?
                 new ObjectParameter("current_date", current_date) :
                 new ObjectParameter("current_date", typeof(System.DateTime));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Students_AdvanceCourse", current_dateParameter, studentsUpdated);
         }
-    
+
         public virtual int usp_Students_CheckAdvanceCourse(Nullable<System.DateTime> current_date, ObjectParameter canAdvance, ObjectParameter message, ObjectParameter studentsToAdvance)
         {
             var current_dateParameter = current_date.HasValue ?
                 new ObjectParameter("current_date", current_date) :
                 new ObjectParameter("current_date", typeof(System.DateTime));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Students_CheckAdvanceCourse", current_dateParameter, canAdvance, message, studentsToAdvance);
         }
-    
+
         public virtual int usp_Students_Delete(Nullable<int> student_id)
         {
             var student_idParameter = student_id.HasValue ?
                 new ObjectParameter("student_id", student_id) :
                 new ObjectParameter("student_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Students_Delete", student_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_Students_GetAll_Result> usp_Students_GetAll()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Students_GetAll_Result>("usp_Students_GetAll");
         }
-    
+
         public virtual ObjectResult<usp_Students_GetByCourse_Result> usp_Students_GetByCourse(Nullable<int> course_number)
         {
             var course_numberParameter = course_number.HasValue ?
                 new ObjectParameter("course_number", course_number) :
                 new ObjectParameter("course_number", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Students_GetByCourse_Result>("usp_Students_GetByCourse", course_numberParameter);
         }
-    
+
         public virtual ObjectResult<usp_Students_GetById_Result> usp_Students_GetById(Nullable<int> student_id)
         {
             var student_idParameter = student_id.HasValue ?
                 new ObjectParameter("student_id", student_id) :
                 new ObjectParameter("student_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Students_GetById_Result>("usp_Students_GetById", student_idParameter);
         }
-    
+
         public virtual int usp_Students_Insert(string last_name, string first_name, string middle_name, Nullable<System.DateTime> birth_date, string phone, string home_phone, Nullable<System.DateTime> admission_date, Nullable<System.DateTime> graduation_date, Nullable<int> course_number, Nullable<int> group_id, ObjectParameter student_id)
         {
             var last_nameParameter = last_name != null ?
                 new ObjectParameter("last_name", last_name) :
                 new ObjectParameter("last_name", typeof(string));
-    
+
             var first_nameParameter = first_name != null ?
                 new ObjectParameter("first_name", first_name) :
                 new ObjectParameter("first_name", typeof(string));
-    
+
             var middle_nameParameter = middle_name != null ?
                 new ObjectParameter("middle_name", middle_name) :
                 new ObjectParameter("middle_name", typeof(string));
-    
+
             var birth_dateParameter = birth_date.HasValue ?
                 new ObjectParameter("birth_date", birth_date) :
                 new ObjectParameter("birth_date", typeof(System.DateTime));
-    
+
             var phoneParameter = phone != null ?
                 new ObjectParameter("phone", phone) :
                 new ObjectParameter("phone", typeof(string));
-    
+
             var home_phoneParameter = home_phone != null ?
                 new ObjectParameter("home_phone", home_phone) :
                 new ObjectParameter("home_phone", typeof(string));
-    
+
             var admission_dateParameter = admission_date.HasValue ?
                 new ObjectParameter("admission_date", admission_date) :
                 new ObjectParameter("admission_date", typeof(System.DateTime));
-    
+
             var graduation_dateParameter = graduation_date.HasValue ?
                 new ObjectParameter("graduation_date", graduation_date) :
                 new ObjectParameter("graduation_date", typeof(System.DateTime));
-    
+
             var course_numberParameter = course_number.HasValue ?
                 new ObjectParameter("course_number", course_number) :
                 new ObjectParameter("course_number", typeof(int));
-    
+
             var group_idParameter = group_id.HasValue ?
                 new ObjectParameter("group_id", group_id) :
                 new ObjectParameter("group_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Students_Insert", last_nameParameter, first_nameParameter, middle_nameParameter, birth_dateParameter, phoneParameter, home_phoneParameter, admission_dateParameter, graduation_dateParameter, course_numberParameter, group_idParameter, student_id);
         }
-    
+
         public virtual int usp_Students_Update(Nullable<int> student_id, string last_name, string first_name, string middle_name, Nullable<System.DateTime> birth_date, string phone, string home_phone, Nullable<System.DateTime> admission_date, Nullable<System.DateTime> graduation_date, Nullable<int> course_number, Nullable<int> group_id)
         {
             var student_idParameter = student_id.HasValue ?
                 new ObjectParameter("student_id", student_id) :
                 new ObjectParameter("student_id", typeof(int));
-    
+
             var last_nameParameter = last_name != null ?
                 new ObjectParameter("last_name", last_name) :
                 new ObjectParameter("last_name", typeof(string));
-    
+
             var first_nameParameter = first_name != null ?
                 new ObjectParameter("first_name", first_name) :
                 new ObjectParameter("first_name", typeof(string));
-    
+
             var middle_nameParameter = middle_name != null ?
                 new ObjectParameter("middle_name", middle_name) :
                 new ObjectParameter("middle_name", typeof(string));
-    
+
             var birth_dateParameter = birth_date.HasValue ?
                 new ObjectParameter("birth_date", birth_date) :
                 new ObjectParameter("birth_date", typeof(System.DateTime));
-    
+
             var phoneParameter = phone != null ?
                 new ObjectParameter("phone", phone) :
                 new ObjectParameter("phone", typeof(string));
-    
+
             var home_phoneParameter = home_phone != null ?
                 new ObjectParameter("home_phone", home_phone) :
                 new ObjectParameter("home_phone", typeof(string));
-    
+
             var admission_dateParameter = admission_date.HasValue ?
                 new ObjectParameter("admission_date", admission_date) :
                 new ObjectParameter("admission_date", typeof(System.DateTime));
-    
+
             var graduation_dateParameter = graduation_date.HasValue ?
                 new ObjectParameter("graduation_date", graduation_date) :
                 new ObjectParameter("graduation_date", typeof(System.DateTime));
-    
+
             var course_numberParameter = course_number.HasValue ?
                 new ObjectParameter("course_number", course_number) :
                 new ObjectParameter("course_number", typeof(int));
-    
+
             var group_idParameter = group_id.HasValue ?
                 new ObjectParameter("group_id", group_id) :
                 new ObjectParameter("group_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Students_Update", student_idParameter, last_nameParameter, first_nameParameter, middle_nameParameter, birth_dateParameter, phoneParameter, home_phoneParameter, admission_dateParameter, graduation_dateParameter, course_numberParameter, group_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_Students_Filter_Result> usp_Students_Filter(string specializationIds, string courseNumbers, string searchText)
         {
             var specializationIdsParameter = specializationIds != null ?
                 new ObjectParameter("SpecializationIds", specializationIds) :
                 new ObjectParameter("SpecializationIds", typeof(string));
-    
+
             var courseNumbersParameter = courseNumbers != null ?
                 new ObjectParameter("CourseNumbers", courseNumbers) :
                 new ObjectParameter("CourseNumbers", typeof(string));
-    
+
             var searchTextParameter = searchText != null ?
                 new ObjectParameter("SearchText", searchText) :
                 new ObjectParameter("SearchText", typeof(string));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Students_Filter_Result>("usp_Students_Filter", specializationIdsParameter, courseNumbersParameter, searchTextParameter);
         }
-    
+
         public virtual ObjectResult<usp_Students_GetAllWithDetails_Result> usp_Students_GetAllWithDetails()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Students_GetAllWithDetails_Result>("usp_Students_GetAllWithDetails");
         }
-    
+
         public virtual ObjectResult<usp_Students_GetByIdWithDetails_Result> usp_Students_GetByIdWithDetails(Nullable<int> student_id)
         {
             var student_idParameter = student_id.HasValue ?
                 new ObjectParameter("student_id", student_id) :
                 new ObjectParameter("student_id", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Students_GetByIdWithDetails_Result>("usp_Students_GetByIdWithDetails", student_idParameter);
         }
-    
+
         public virtual ObjectResult<usp_Analytics_GetEventsByMonths_Result> usp_Analytics_GetEventsByMonths(Nullable<int> months_count)
         {
             var months_countParameter = months_count.HasValue ?
                 new ObjectParameter("months_count", months_count) :
                 new ObjectParameter("months_count", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Analytics_GetEventsByMonths_Result>("usp_Analytics_GetEventsByMonths", months_countParameter);
         }
-    
+
         public virtual ObjectResult<usp_Analytics_GetMostActiveGroup_Result> usp_Analytics_GetMostActiveGroup()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Analytics_GetMostActiveGroup_Result>("usp_Analytics_GetMostActiveGroup");
         }
-    
+
         public virtual ObjectResult<usp_Analytics_GetSpecializationStats_Result> usp_Analytics_GetSpecializationStats()
         {
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Analytics_GetSpecializationStats_Result>("usp_Analytics_GetSpecializationStats");
         }
-    
+
         public virtual ObjectResult<usp_Analytics_GetStudentRating_Result> usp_Analytics_GetStudentRating(Nullable<int> top_count)
         {
             var top_countParameter = top_count.HasValue ?
                 new ObjectParameter("top_count", top_count) :
                 new ObjectParameter("top_count", typeof(int));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<usp_Analytics_GetStudentRating_Result>("usp_Analytics_GetStudentRating", top_countParameter);
         }
-    
+
         public virtual int usp_Events_GetEventsCountByDateRange(Nullable<System.DateTime> start_date, Nullable<System.DateTime> end_date, ObjectParameter events_count)
         {
             var start_dateParameter = start_date.HasValue ?
                 new ObjectParameter("start_date", start_date) :
                 new ObjectParameter("start_date", typeof(System.DateTime));
-    
+
             var end_dateParameter = end_date.HasValue ?
                 new ObjectParameter("end_date", end_date) :
                 new ObjectParameter("end_date", typeof(System.DateTime));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_Events_GetEventsCountByDateRange", start_dateParameter, end_dateParameter, events_count);
         }
-    
+
         public virtual int usp_HonorBoard_UpdatePhoto(Nullable<int> honor_id, string photo_path)
         {
             var honor_idParameter = honor_id.HasValue ?
                 new ObjectParameter("honor_id", honor_id) :
                 new ObjectParameter("honor_id", typeof(int));
-    
+
             var photo_pathParameter = photo_path != null ?
                 new ObjectParameter("photo_path", photo_path) :
                 new ObjectParameter("photo_path", typeof(string));
-    
+
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("usp_HonorBoard_UpdatePhoto", honor_idParameter, photo_pathParameter);
         }
     }

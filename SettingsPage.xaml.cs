@@ -14,6 +14,10 @@ namespace GenioStudentsApp
 {
     public partial class SettingsPage : Page
     {
+        private string returnToPage = null;
+        private int returnEventId = 0;
+        private bool isFromAddEditGroupEventPage = false;
+
         // Данные для специальностей
         private List<Specialization> allSpecializations = new List<Specialization>();
         private Specialization currentEditingSpecialization = null;
@@ -73,6 +77,42 @@ namespace GenioStudentsApp
 
         private void SettingsPage_Loaded(object sender, RoutedEventArgs e)
         {
+            // Проверяем, есть ли страница для возврата
+            if (App.Current.Properties.Contains("ReturnToPage"))
+            {
+                returnToPage = App.Current.Properties["ReturnToPage"].ToString();
+
+                if (returnToPage == "AddEditGroupEventPage")
+                {
+                    isFromAddEditGroupEventPage = true;
+
+                    // Показываем кнопку возврата
+                    if (ReturnToPreviousPageButton != null)
+                    {
+                        ReturnToPreviousPageButton.Visibility = Visibility.Visible;
+                    }
+                }
+
+                // Не удаляем ReturnToPage сразу, он понадобится при возврате
+                // App.Current.Properties.Remove("ReturnToPage");
+
+                if (App.Current.Properties.Contains("ReturnEventId"))
+                {
+                    returnEventId = (int)App.Current.Properties["ReturnEventId"];
+                    // Не удаляем, понадобится при возврате
+                    // App.Current.Properties.Remove("ReturnEventId");
+                }
+            }
+            else
+            {
+                // Скрываем кнопку возврата, если пришли не из AddEditGroupEventPage
+                if (ReturnToPreviousPageButton != null)
+                {
+                    ReturnToPreviousPageButton.Visibility = Visibility.Collapsed;
+                }
+                isFromAddEditGroupEventPage = false;
+            }
+
             LoadSpecializationsFromDatabase();
             LoadEventTypesFromDatabase();
             LoadEmployeesFromDatabase();
@@ -1229,6 +1269,25 @@ namespace GenioStudentsApp
                         CustomMessageBox.Show("Ошибка удаления группы: " + ex.Message, "Ошибка",
                             CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
                     }
+                }
+            }
+        }
+
+        private void ReturnToPreviousPageButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (isFromAddEditGroupEventPage && App.Current.Properties.Contains("ReturnToPage"))
+            {
+                var mainWindow = Window.GetWindow(this) as MainWindow;
+                if (mainWindow != null)
+                {
+                    int eventId = App.Current.Properties.Contains("ReturnEventId") ? (int)App.Current.Properties["ReturnEventId"] : 0;
+                    AddEditGroupEventPage targetPage = eventId > 0 ? new AddEditGroupEventPage(eventId) : new AddEditGroupEventPage();
+                    targetPage.SetIsLoadingFromSettings(true);
+                    mainWindow.MainFrame.Navigate(targetPage);
+                    mainWindow.UpdateActiveMenuButton("EducationalEvents");
+                    mainWindow.LockMenu(true);
+                    App.Current.Properties.Remove("ReturnToPage");
+                    App.Current.Properties.Remove("ReturnEventId");
                 }
             }
         }

@@ -53,7 +53,8 @@ namespace GenioStudentsApp
         private void StudentsPage_Loaded(object sender, RoutedEventArgs e)
         {
             StudentsModeBtn.IsChecked = true;
-            ModeSelector.Margin = new Thickness(2, 0, 0, 0);
+            ModeSelector.Margin = new Thickness(2, 0, 0, 0); // Выделение на "Учащиеся"
+
             LoadSpecializationsFromDatabase();
             LoadAllStudentsFromDatabase();
             CreateSpecializationCheckBoxes();
@@ -88,7 +89,7 @@ namespace GenioStudentsApp
             }
         }
 
-        // Загрузка всех студентов через новую хранимую процедуру usp_Students_GetAllWithDetails
+        // Загрузка всех студентов через хранимую процедуру usp_Students_GetAllWithDetails
         private void LoadAllStudentsFromDatabase()
         {
             try
@@ -122,7 +123,6 @@ namespace GenioStudentsApp
                         };
                         allStudents.Add(student);
 
-                        // Сохраняем название специальности для студента
                         if (r.specialization_id.HasValue && !string.IsNullOrEmpty(r.spec_name))
                         {
                             studentSpecializationDict[student.student_id] = r.spec_name;
@@ -197,13 +197,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Получение ID специальности студента
-        private int GetStudentSpecializationId(Student student)
-        {
-            if (student?.Group == null) return 0;
-            return student.Group.specialization_id;
-        }
-
         // Применение всех фильтров к списку студентов
         private void ApplyAllFilters()
         {
@@ -211,7 +204,6 @@ namespace GenioStudentsApp
             {
                 filteredStudents = new List<Student>(allStudents);
 
-                // Фильтр по поисковому запросу
                 if (!string.IsNullOrWhiteSpace(currentSearchText) && currentSearchText != "Поиск...")
                 {
                     string searchLower = currentSearchText.ToLower();
@@ -223,7 +215,6 @@ namespace GenioStudentsApp
                         .ToList();
                 }
 
-                // Фильтр по специальностям (через группу студента)
                 if (selectedSpecializationIds.Count > 0 && selectedSpecializationIds.Count < allSpecializations.Count)
                 {
                     filteredStudents = filteredStudents
@@ -231,7 +222,6 @@ namespace GenioStudentsApp
                         .ToList();
                 }
 
-                // Фильтр по курсам
                 if (selectedCourses.Count > 0 && selectedCourses.Count < 4)
                 {
                     filteredStudents = filteredStudents
@@ -241,7 +231,6 @@ namespace GenioStudentsApp
 
                 UpdateStudentsList();
 
-                // Выбор первого студента из отфильтрованного списка
                 if (filteredStudents.Count > 0)
                 {
                     if (selectedStudentId > 0 && filteredStudents.Any(s => s.student_id == selectedStudentId))
@@ -319,37 +308,86 @@ namespace GenioStudentsApp
             StudentsList.Children.Add(border);
         }
 
-        // Загрузка мероприятий студента через хранимую процедуру usp_StudentEvents_GetByStudentId
+        // Загрузка мероприятий студента
         private void LoadEventsForStudent(int studentId)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var result = context.usp_StudentEvents_GetByStudentId(studentId);
-                    studentEvents = result.Select(r => new StudentEvent
-                    {
-                        participation_id = r.participation_id,
-                        student_id = r.student_id,
-                        event_id = r.event_id,
-                        result = r.result,
-                        Event = new Event
-                        {
-                            event_id = r.event_id,
-                            event_name = r.event_name,
-                            event_date = r.event_date,
-                            event_level = r.event_level,
-                            event_location = r.event_location
-                        }
-                    }).OrderByDescending(se => se.Event.event_date).ToList();
+                    var query = from se in context.StudentEvents
+                                join e in context.Events on se.event_id equals e.event_id
+                                where se.student_id == studentId
+                                select new
+                                {
+                                    se.participation_id,
+                                    se.student_id,
+                                    se.event_id,
+                                    se.result,
+                                    e.event_name,
+                                    e.event_date,
+                                    e.event_type_id,
+                                    e.event_level,
+                                    e.event_location
+                                };
 
+                    var allStudentEvents = query.OrderByDescending(e => e.event_date).ToList();
                     EventsList.Children.Clear();
-                    foreach (var studentEvent in studentEvents)
-                    {
-                        CreateEventCard(studentEvent);
-                    }
 
-                    if (studentEvents.Count == 0)
+                    if (allStudentEvents.Any())
+                    {
+                        var olympiadEvents = allStudentEvents.Where(e => e.event_type_id == 1).ToList();
+                        var educationalEvents = allStudentEvents.Where(e => e.event_type_id == 2).ToList();
+
+                        if (olympiadEvents.Any())
+                        {
+                            var olympiadHeader = new TextBlock
+                            {
+                                Text = "ОЛИМПИАДЫ",
+                                Foreground = (SolidColorBrush)FindResource("AccentColor"),
+                                FontSize = 14,
+                                FontWeight = FontWeights.Bold,
+                                Margin = new Thickness(0, 0, 0, 10)
+                            };
+                            EventsList.Children.Add(olympiadHeader);
+
+                            foreach (var result in olympiadEvents)
+                            {
+                                CreateEventCardFromData(result);
+                            }
+                        }
+
+                        if (olympiadEvents.Any() && educationalEvents.Any())
+                        {
+                            var separator = new Border
+                            {
+                                Height = 2,
+                                Background = (SolidColorBrush)FindResource("AccentColor"),
+                                Margin = new Thickness(0, 15, 0, 15),
+                                Opacity = 0.5
+                            };
+                            EventsList.Children.Add(separator);
+                        }
+
+                        if (educationalEvents.Any())
+                        {
+                            var educationalHeader = new TextBlock
+                            {
+                                Text = "ВОСПИТАТЕЛЬНЫЕ РАБОТЫ",
+                                Foreground = (SolidColorBrush)FindResource("AccentColor"),
+                                FontSize = 14,
+                                FontWeight = FontWeights.Bold,
+                                Margin = new Thickness(0, 0, 0, 10)
+                            };
+                            EventsList.Children.Add(educationalHeader);
+
+                            foreach (var result in educationalEvents)
+                            {
+                                CreateEventCardFromData(result);
+                            }
+                        }
+                    }
+                    else
                     {
                         var messageText = new TextBlock
                         {
@@ -372,8 +410,7 @@ namespace GenioStudentsApp
             }
         }
 
-        // Создание карточки мероприятия для отображения в списке
-        private void CreateEventCard(StudentEvent studentEvent)
+        private void CreateEventCardFromData(dynamic result)
         {
             var border = new Border();
             border.Style = (Style)FindResource("EventCardStyle");
@@ -385,15 +422,15 @@ namespace GenioStudentsApp
 
             var nameTextBlock = new TextBlock
             {
-                Text = studentEvent.Event.event_name,
+                Text = result.event_name,
                 Style = (Style)FindResource("CardTextStyle"),
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
 
-            string resultText = !string.IsNullOrEmpty(studentEvent.result) ? " • " + studentEvent.result : "";
+            string resultText = !string.IsNullOrEmpty(result.result) ? " - " + result.result : "";
             var dateTextBlock = new TextBlock
             {
-                Text = studentEvent.Event.event_date.ToString("dd.MM.yyyy") + resultText,
+                Text = ((DateTime)result.event_date).ToString("dd.MM.yyyy") + resultText,
                 Foreground = (SolidColorBrush)FindResource("WindowBackground"),
                 FontSize = 11,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -408,7 +445,6 @@ namespace GenioStudentsApp
             EventsList.Children.Add(border);
         }
 
-        // Выбор студента
         private void SelectStudent(int studentId)
         {
             ResetStudentSelection();
@@ -425,7 +461,6 @@ namespace GenioStudentsApp
             selectedStudentId = studentId;
         }
 
-        // Сброс выделения студентов
         private void ResetStudentSelection()
         {
             foreach (Border border in StudentsList.Children)
@@ -434,7 +469,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Загрузка информации о выбранном студенте через хранимую процедуру usp_Students_GetByIdWithDetails
         private void LoadSelectedStudentInfo(int studentId)
         {
             try
@@ -464,7 +498,6 @@ namespace GenioStudentsApp
                             }
                         };
 
-                        // Сохраняем специальность в словарь
                         if (result.specialization_id.HasValue && !string.IsNullOrEmpty(result.spec_name))
                         {
                             studentSpecializationDict[studentId] = result.spec_name;
@@ -483,7 +516,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Получение названия специальности по ID студента
         private string GetStudentSpecializationName(int studentId)
         {
             if (studentSpecializationDict.TryGetValue(studentId, out string specName))
@@ -491,7 +523,6 @@ namespace GenioStudentsApp
             return "Не указана";
         }
 
-        // Заполнение формы информацией о студенте
         private void LoadStudentInfoToForm(Student student)
         {
             StudentNameValue.Text = student.last_name + " " + student.first_name + " " + student.middle_name;
@@ -505,7 +536,6 @@ namespace GenioStudentsApp
             StudentHomePhoneValue.Text = student.home_phone ?? "Не указано";
         }
 
-        // Обработчик клика по карточке студента
         private void StudentItem_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             var border = sender as Border;
@@ -524,7 +554,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Отображение информации о студенте в правой панели
         private void ShowStudentInfo()
         {
             if (selectedStudent == null)
@@ -551,7 +580,6 @@ namespace GenioStudentsApp
             LoadStudentInfoToForm(selectedStudent);
         }
 
-        // Кнопка назад из режима просмотра информации о студенте
         private void BackButton_Click(object sender, RoutedEventArgs e)
         {
             RightSectionTitle.Text = "Мероприятия учащегося";
@@ -560,7 +588,6 @@ namespace GenioStudentsApp
             studentInfoVisible = false;
         }
 
-        // Кнопка добавления нового студента
         private void AddButton_Click(object sender, RoutedEventArgs e)
         {
             var mainWindow = Window.GetWindow(this) as MainWindow;
@@ -572,7 +599,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Кнопка редактирования выбранного студента
         private void EditButton_Click(object sender, RoutedEventArgs e)
         {
             if (selectedStudentId > 0)
@@ -597,7 +623,6 @@ namespace GenioStudentsApp
             if (SearchTextBox.Text == "Поиск...")
             {
                 SearchTextBox.Text = "";
-                // Используем DynamicResource через FindResource
                 SearchTextBox.Foreground = (SolidColorBrush)Application.Current.Resources["LightTextColor"];
             }
         }
@@ -607,7 +632,6 @@ namespace GenioStudentsApp
             if (string.IsNullOrWhiteSpace(SearchTextBox.Text))
             {
                 SearchTextBox.Text = "Поиск...";
-                // Используем серый цвет для текста-подсказки
                 SearchTextBox.Foreground = new SolidColorBrush(Color.FromArgb(255, 150, 150, 150));
             }
         }
@@ -618,7 +642,6 @@ namespace GenioStudentsApp
             ApplyAllFilters();
         }
 
-        // Обработчик изменения фильтра по специальностям
         private void SpecializationCheckBox_Changed(object sender, RoutedEventArgs e)
         {
             var checkBox = sender as CheckBox;
@@ -637,7 +660,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Обработчик изменения фильтра по курсам
         private void CourseCheckBox_Changed(object sender, RoutedEventArgs e)
         {
             var checkBox = sender as CheckBox;
@@ -662,7 +684,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Обработчик кнопки фильтров
         private void FiltersBtn_Click(object sender, RoutedEventArgs e)
         {
             filtersVisible = !filtersVisible;
@@ -689,12 +710,21 @@ namespace GenioStudentsApp
             }
         }
 
-        // Обработчик переключения режимов (Учащиеся/Мероприятия)
         private void ViewMode_Checked(object sender, RoutedEventArgs e)
         {
             var button = sender as RadioButton;
             if (button != null)
             {
+                // Обновляем положение выделения
+                if (button.Name == "StudentsModeBtn")
+                {
+                    ModeSelector.Margin = new Thickness(2, 0, 0, 0);
+                }
+                else if (button.Name == "EventsModeBtn")
+                {
+                    ModeSelector.Margin = new Thickness(121, 0, 0, 0);
+                }
+
                 var mainWindow = Window.GetWindow(this) as MainWindow;
                 if (mainWindow != null)
                 {
@@ -710,22 +740,15 @@ namespace GenioStudentsApp
             }
         }
 
-        // Обработчик кнопки отчета на странице студентов
         private void ReportBtn_Click(object sender, RoutedEventArgs e)
         {
             var mainWindow = Window.GetWindow(this) as MainWindow;
             if (mainWindow?.MainFrame != null)
             {
-                // Сохраняем ID выбранного студента в статическое свойство
                 ReportsPage.SelectedStudentId = selectedStudentId;
-
-                // Передаем тип отчета "Student"
                 mainWindow.MainFrame.Navigate(new ReportsPage("Student"));
-
-                // Обновляем активную кнопку меню
                 mainWindow.UpdateActiveMenuButton("Reports");
             }
         }
-        
     }
 }
