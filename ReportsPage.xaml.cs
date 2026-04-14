@@ -512,33 +512,55 @@ namespace GenioStudentsApp
                 };
             }
 
-            var eventsResult = db.usp_StudentEvents_GetByStudentId(studentId);
-            var events = eventsResult
-                .Where(r => r.event_date >= startDate && r.event_date <= endDate)
-                .Select(r => new StudentEvent
-                {
-                    student_id = r.student_id,
-                    event_id = r.event_id,
-                    result = r.result,
-                    Event = new Event
-                    {
-                        event_id = r.event_id,
-                        event_name = r.event_name,
-                        event_date = r.event_date,
-                        event_level = r.event_level,
-                        event_location = r.event_location
-                    }
-                }).OrderByDescending(se => se.Event.event_date).ToList();
+            var eventsQuery = from se in db.StudentEvents
+                              join e in db.Events on se.event_id equals e.event_id
+                              where se.student_id == studentId && e.event_date >= startDate && e.event_date <= endDate && e.is_group_event == false
+                              select new
+                              {
+                                  se.student_id,
+                                  se.event_id,
+                                  se.result,
+                                  Event = new
+                                  {
+                                      e.event_id,
+                                      e.event_name,
+                                      e.event_date,
+                                      e.event_level,
+                                      e.event_location
+                                  }
+                              };
 
-            var honorResult = db.usp_HonorBoard_GetAll();
-            var honorBoardEntries = honorResult
-                .Where(h => h.student_id == studentId && h.placement_date >= startDate && h.placement_date <= endDate)
-                .Select(h => new HonorBoard
+            var events = eventsQuery.ToList().Select(r => new StudentEvent
+            {
+                student_id = r.student_id,
+                event_id = r.event_id,
+                result = r.result,
+                Event = new Event
                 {
-                    honor_id = h.honor_id,
-                    student_id = h.student_id,
-                    placement_date = h.placement_date
-                }).OrderByDescending(h => h.placement_date).ToList();
+                    event_id = r.Event.event_id,
+                    event_name = r.Event.event_name,
+                    event_date = r.Event.event_date,
+                    event_level = r.Event.event_level,
+                    event_location = r.Event.event_location
+                }
+            }).OrderByDescending(se => se.Event.event_date).ToList();
+
+            var honorBoardQuery = db.HonorBoards
+                .Where(h => h.student_id == studentId && h.placement_date >= startDate && h.placement_date <= endDate)
+                .Select(h => new
+                {
+                    h.honor_id,
+                    h.student_id,
+                    h.placement_date
+                })
+                .OrderByDescending(h => h.placement_date);
+
+            var honorBoardEntries = honorBoardQuery.ToList().Select(h => new HonorBoard
+            {
+                honor_id = h.honor_id,
+                student_id = h.student_id,
+                placement_date = h.placement_date
+            }).ToList();
 
             return new StudentReportData
             {
@@ -566,41 +588,57 @@ namespace GenioStudentsApp
             var students = db.Students.Where(s => s.group_id == groupId).ToList();
             var studentIds = students.Select(s => s.student_id).ToList();
 
-            var participations = new List<StudentEvent>();
-            foreach (var studentIdItem in studentIds)
-            {
-                var eventsResult = db.usp_StudentEvents_GetByStudentId(studentIdItem);
-                var studentEvents = eventsResult
-                    .Where(r => r.event_date >= startDate && r.event_date <= endDate)
-                    .Select(r => new StudentEvent
-                    {
-                        student_id = r.student_id,
-                        event_id = r.event_id,
-                        result = r.result,
-                        Event = new Event
-                        {
-                            event_id = r.event_id,
-                            event_name = r.event_name,
-                            event_date = r.event_date,
-                            event_level = r.event_level,
-                            event_location = r.event_location
-                        },
-                        Student = students.FirstOrDefault(s => s.student_id == r.student_id)
-                    }).ToList();
-                participations.AddRange(studentEvents);
-            }
-            participations = participations.OrderByDescending(p => p.Event.event_date).ToList();
+            var participationsQuery = from se in db.StudentEvents
+                                      join e in db.Events on se.event_id equals e.event_id
+                                      where studentIds.Contains(se.student_id) && e.event_date >= startDate && e.event_date <= endDate && e.is_group_event == false
+                                      select new
+                                      {
+                                          se.student_id,
+                                          se.event_id,
+                                          se.result,
+                                          Event = new
+                                          {
+                                              e.event_id,
+                                              e.event_name,
+                                              e.event_date,
+                                              e.event_level,
+                                              e.event_location
+                                          }
+                                      };
 
-            var honorResult = db.usp_HonorBoard_GetAll();
-            var honorBoardEntries = honorResult
-                .Where(h => studentIds.Contains(h.student_id) && h.placement_date >= startDate && h.placement_date <= endDate)
-                .Select(h => new HonorBoard
+            var participations = participationsQuery.ToList().Select(r => new StudentEvent
+            {
+                student_id = r.student_id,
+                event_id = r.event_id,
+                result = r.result,
+                Event = new Event
                 {
-                    honor_id = h.honor_id,
-                    student_id = h.student_id,
-                    placement_date = h.placement_date,
-                    Student = students.FirstOrDefault(s => s.student_id == h.student_id)
-                }).OrderByDescending(h => h.placement_date).ToList();
+                    event_id = r.Event.event_id,
+                    event_name = r.Event.event_name,
+                    event_date = r.Event.event_date,
+                    event_level = r.Event.event_level,
+                    event_location = r.Event.event_location
+                },
+                Student = students.FirstOrDefault(s => s.student_id == r.student_id)
+            }).OrderByDescending(p => p.Event.event_date).ToList();
+
+            var honorBoardEntries = (from h in db.HonorBoards
+                                     where studentIds.Contains(h.student_id) && h.placement_date >= startDate && h.placement_date <= endDate
+                                     select new
+                                     {
+                                         h.honor_id,
+                                         h.student_id,
+                                         h.placement_date
+                                     }).ToList()
+                                     .Select(h => new HonorBoard
+                                     {
+                                         honor_id = h.honor_id,
+                                         student_id = h.student_id,
+                                         placement_date = h.placement_date,
+                                         Student = students.FirstOrDefault(s => s.student_id == h.student_id)
+                                     })
+                                     .OrderByDescending(h => h.placement_date)
+                                     .ToList();
 
             return new GroupReportData
             {

@@ -132,7 +132,15 @@ namespace GenioStudentsApp
 
                 if (ResultValidationText != null)
                 {
-                    ResultValidationText.Visibility = needsValidation ? Visibility.Visible : Visibility.Collapsed;
+                    if (needsValidation)
+                    {
+                        ResultValidationText.Text = "Заполните результат участия этой группы";
+                        ResultValidationText.Visibility = Visibility.Visible;
+                    }
+                    else
+                    {
+                        ResultValidationText.Visibility = Visibility.Collapsed;
+                    }
                 }
             });
         }
@@ -159,11 +167,13 @@ namespace GenioStudentsApp
 
             if (isEditMode && eventId > 0)
             {
+                DeleteButton.IsEnabled = true;
                 LoadEventData();
                 LoadExistingParticipations();
             }
             else
             {
+                DeleteButton.IsEnabled = false;
                 EventDateTextBox.Text = DateTime.Today.ToString("dd.MM.yyyy");
                 EventLevelComboBox.SelectedIndex = 0;
                 if (EventTypeComboBox.Items.Count > 0)
@@ -1281,7 +1291,46 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
+        private void DeleteButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (isEditMode && eventId > 0)
+            {
+                var result = CustomMessageBox.Show("Вы уверены, что хотите удалить это групповое мероприятие?\nВсе данные об участии групп будут также удалены.",
+                    "Подтверждение удаления",
+                    CustomMessageBoxButton.YesNo, CustomMessageBoxIcon.Warning);
 
+                if (result == CustomMessageBoxResult.Yes)
+                {
+                    try
+                    {
+                        using (var context = new GenioStudentsEntities())
+                        {
+                            context.usp_Events_Delete(eventId);
+                            context.SaveChanges();
+                        }
+
+                        if (File.Exists(tempDataPath))
+                            File.Delete(tempDataPath);
+
+                        string curatorsPath = tempDataPath + ".curators";
+                        if (File.Exists(curatorsPath))
+                            File.Delete(curatorsPath);
+
+                        CustomMessageBox.Show("Групповое мероприятие удалено", "Удаление",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+
+                        var mainWindow = Window.GetWindow(this) as MainWindow;
+                        if (mainWindow != null)
+                            mainWindow.LoadPage("GroupEvents");
+                    }
+                    catch (Exception ex)
+                    {
+                        CustomMessageBox.Show("Ошибка удаления: " + ex.Message, "Ошибка",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                    }
+                }
+            }
+        }
         private void EventDateButton_Click(object sender, RoutedEventArgs e)
         {
             DatePickerPopup.IsOpen = true;

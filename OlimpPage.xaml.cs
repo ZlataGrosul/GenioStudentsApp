@@ -59,18 +59,30 @@ namespace GenioStudentsApp
             ApplyAllFilters();
         }
 
-        // Загрузка всех мероприятий из БД через хранимую процедуру usp_Events_GetAll
         private void LoadAllEventsFromDatabase()
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    // Загружаем только индивидуальные мероприятия (is_group_event = false)
-                    allEvents = context.Events
-                        .Where(e => e.is_group_event == false)
-                        .OrderByDescending(o => o.event_date)
-                        .ToList();
+                    var educationalType = context.EventTypes
+                        .FirstOrDefault(et => et.type_name.Contains("Воспитательная"));
+                    int educationalTypeId = educationalType?.event_type_id ?? 0;
+
+                    if (educationalTypeId > 0)
+                    {
+                        allEvents = context.Events
+                            .Where(e => e.is_group_event == false && e.event_type_id != educationalTypeId)
+                            .OrderByDescending(o => o.event_date)
+                            .ToList();
+                    }
+                    else
+                    {
+                        allEvents = context.Events
+                            .Where(e => e.is_group_event == false)
+                            .OrderByDescending(o => o.event_date)
+                            .ToList();
+                    }
                 }
             }
             catch (Exception ex)
@@ -79,6 +91,7 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
+
         // Применение всех фильтров к списку мероприятий
         private void ApplyAllFilters()
         {

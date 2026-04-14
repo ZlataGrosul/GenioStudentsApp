@@ -34,7 +34,6 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- ШАПКА -->
         <Border Grid.Row="0" Grid.ColumnSpan="2" Background="Transparent" Margin="20,10,20,10">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -43,7 +42,6 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- ПОЛЕ ПОИСКА -->
                 <Border Grid.Column="0" Background="{StaticResource ReportFrameColor}" CornerRadius="12" Width="318" Height="38" Margin="0,0,15,0">
                     <Grid>
                         <TextBox x:Name="SearchTextBox" Style="{StaticResource SearchTextBoxStyle}" Padding="38,0,10,0" VerticalAlignment="Center" Text="Поиск..." GotFocus="SearchTextBox_GotFocus" LostFocus="SearchTextBox_LostFocus"/>
@@ -51,12 +49,10 @@
                     </Grid>
                 </Border>
 
-                <!-- КНОПКА ФИЛЬТРОВ -->
                 <Button x:Name="FiltersBtn" Grid.Column="1" Style="{StaticResource FiltersButtonStyle}" Width="56" Height="38" HorizontalAlignment="Left" Click="FiltersBtn_Click">
                     <Image Source="/Images/filterIcon.png" Width="20" Height="20" Stretch="Uniform"/>
                 </Button>
 
-                <!-- ПЕРЕКЛЮЧАТЕЛЬ ГРУППЫ/ВОСПИТАТЕЛЬНЫЕ РАБОТЫ -->
                 <Border Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="12" Width="251" Height="38" Margin="80,0,15,0" HorizontalAlignment="Left">
                     <Grid>
                         <Border x:Name="ModeSelector" Background="{StaticResource AccentColor}" CornerRadius="8" Width="121" Height="28" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="121,0,0,0"/>
@@ -65,37 +61,31 @@
                     </Grid>
                 </Border>
 
-                <!-- КНОПКА ОТЧЕТ -->
                 <Button x:Name="ReportBtn" Grid.Column="2" Style="{StaticResource ReportButtonStyle}" Width="120" Height="38" HorizontalAlignment="Right" Click="ReportBtn_Click">
                     <TextBlock Text="Отчет"/>
                 </Button>
             </Grid>
         </Border>
 
-        <!-- МЕСТО ПОД ШАПКОЙ -->
         <Border Grid.Row="1" Grid.ColumnSpan="2" Height="15" Background="Transparent"/>
 
-        <!-- ЗАГОЛОВКИ РАЗДЕЛОВ -->
         <TextBlock Grid.Row="2" Grid.Column="0" Text="Воспитательные работы" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="30,0,20,10" HorizontalAlignment="Left"/>
 
         <TextBlock x:Name="RightSectionTitle" Grid.Row="2" Grid.Column="1" Text="Учащиеся" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="20,0,20,10" HorizontalAlignment="Left"/>
 
-        <!-- РАЗДЕЛ ВОСПИТАТЕЛЬНЫХ РАБОТ -->
         <Border Grid.Row="3" Grid.Column="0" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Margin="20,0,10,15" x:Name="EventsSection" Style="{StaticResource HoverFrameStyle}">
             <ScrollViewer Style="{StaticResource CustomScrollViewerStyle}" Padding="15">
                 <StackPanel x:Name="EventsList"/>
             </ScrollViewer>
         </Border>
 
-        <!-- РАЗДЕЛ УЧАЩИХСЯ -->
         <Border x:Name="StudentsSection" Grid.Row="3" Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Margin="10,0,20,15" Style="{StaticResource HoverFrameStyle}">
             <ScrollViewer Style="{StaticResource CustomScrollViewerStyle}" Padding="15">
                 <StackPanel x:Name="StudentsList"/>
             </ScrollViewer>
         </Border>
 
-        <!-- ПАНЕЛЬ ФИЛЬТРОВ -->
-        <Border x:Name="FiltersPanel" Grid.Row="3" Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="10" Margin="10,0,20,15" Height="205" VerticalAlignment="Bottom" Visibility="Collapsed" Style="{StaticResource HoverFrameStyle}">
+        <Border x:Name="FiltersPanel" Grid.Row="3" Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="10" Margin="10,0,20,15" Height="180" VerticalAlignment="Bottom" Visibility="Collapsed" Style="{StaticResource HoverFrameStyle}">
             <StackPanel Margin="15">
                 <Grid Margin="0,0,0,15">
                     <Grid.ColumnDefinitions>
@@ -112,7 +102,7 @@
                     </Button>
                 </Grid>
 
-                <ComboBox x:Name="FiltersComboBox" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}" Height="40" FontSize="13" Margin="0,0,0,15"/>
+                <ComboBox x:Name="ResponsibleComboBox" Style="{StaticResource SearchableComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}" Height="40" FontSize="13" Margin="0,0,0,15" SelectionChanged="ResponsibleComboBox_SelectionChanged" IsEditable="True" IsTextSearchEnabled="True" TextSearch.TextPath="Content"/>
 
                 <Grid Margin="0,0,0,15">
                     <Grid.ColumnDefinitions>
@@ -150,7 +140,6 @@
             </StackPanel>
         </Border>
 
-        <!-- РАЗДЕЛ ИНФОРМАЦИИ О ВОСПИТАТЕЛЬНОЙ РАБОТЕ -->
         <Border x:Name="EventInfoSection" Grid.Row="3" Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Margin="10,0,20,15" Visibility="Collapsed" Style="{StaticResource HoverFrameStyle}">
             <Grid>
                 <Grid.RowDefinitions>
@@ -200,7 +189,6 @@
             </Grid>
         </Border>
 
-        <!-- ПОДВАЛ С КНОПКАМИ -->
         <Border Grid.Row="4" Grid.Column="0" Background="Transparent" Margin="20,0,20,20" Height="60">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                 <Button Style="{StaticResource PurpleCircleButtonStyle}" Width="35" Height="35" Margin="0,0,10,0" Click="AddButton_Click">
@@ -212,7 +200,6 @@
             </StackPanel>
         </Border>
 
-        <!-- КАЛЕНДАРЬ -->
         <Popup x:Name="DatePickerPopup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Slide" VerticalOffset="5">
             <Border Background="{StaticResource CalendarBackground}" BorderBrush="{StaticResource AccentColor}" BorderThickness="2" CornerRadius="8" Padding="8">
                 <Calendar x:Name="DatePickerCalendar" Style="{StaticResource CustomCalendarStyle}" SelectionMode="SingleDate" SelectedDatesChanged="DatePickerCalendar_SelectedDatesChanged"/>

@@ -11,17 +11,12 @@ using System.Windows.Media.Imaging;
 
 namespace GenioStudentsApp
 {
-    /// <summary>
-    /// Временные данные воспитательной работы для сохранения при навигации
-    /// </summary>
     public class TempEducationalEventData
     {
         public string EventName { get; set; }
         public string EventDate { get; set; }
-        public string EventLevel { get; set; }
-        public int EventTypeId { get; set; }
         public string Nominations { get; set; }
-        public string Location { get; set; }
+        public int EventTypeId { get; set; }
         public List<TempParticipant> Participants { get; set; }
         public List<int> SelectedEmployeeIds { get; set; }
 
@@ -32,9 +27,6 @@ namespace GenioStudentsApp
         }
     }
 
-    /// <summary>
-    /// Страница добавления и редактирования воспитательных работ
-    /// </summary>
     public partial class AddEditEducationalEventPage : Page
     {
         private bool isEditMode = false;
@@ -49,14 +41,12 @@ namespace GenioStudentsApp
         private Student selectedStudentForResult = null;
         private static TempEducationalEventData tempData = new TempEducationalEventData();
         private Dictionary<int, string> groupsDict = new Dictionary<int, string>();
+        private int educationalEventTypeId = 0;
 
-        // Для отслеживания изменений
         private string originalEventName = "";
         private string originalEventDate = "";
-        private string originalEventLevel = "";
         private int originalEventTypeId = 0;
         private string originalNominations = "";
-        private string originalLocation = "";
         private List<int> originalEmployeeIds = new List<int>();
         private List<int> originalParticipantIds = new List<int>();
 
@@ -66,12 +56,9 @@ namespace GenioStudentsApp
             Loaded += AddEditEducationalEventPage_Loaded;
             ThemeManager.Instance.ThemeChanged += OnThemeChanged;
 
-            // Подписка на события для отслеживания изменений
             EventNameTextBox.TextChanged += OnDataChanged;
             EventDateTextBox.TextChanged += OnDataChanged;
             EventNominationsTextBox.TextChanged += OnDataChanged;
-            EventLocationTextBox.TextChanged += OnDataChanged;
-            EventLevelComboBox.SelectionChanged += OnDataChanged;
             EventTypeComboBox.SelectionChanged += OnDataChanged;
             StudentResultTextBox.TextChanged += OnStudentResultTextChanged;
         }
@@ -118,7 +105,6 @@ namespace GenioStudentsApp
 
                 bool needsValidation = hasSelectedStudent && !hasExistingResult && resultIsEmpty;
 
-                // Обновляем обводку бордера
                 if (ResultBorder != null)
                 {
                     if (needsValidation)
@@ -133,7 +119,6 @@ namespace GenioStudentsApp
                     }
                 }
 
-                // Обновляем текст подсказки
                 if (ResultValidationText != null)
                 {
                     if (needsValidation)
@@ -159,16 +144,10 @@ namespace GenioStudentsApp
 
             bool hasChanges = false;
 
-            // Проверяем изменения основных полей
             if (EventNameTextBox.Text != originalEventName)
                 hasChanges = true;
 
             if (EventDateTextBox.Text != originalEventDate)
-                hasChanges = true;
-
-            var levelItem = EventLevelComboBox.SelectedItem as ComboBoxItem;
-            string currentLevel = levelItem?.Content.ToString() ?? "";
-            if (currentLevel != originalEventLevel)
                 hasChanges = true;
 
             var typeItem = EventTypeComboBox.SelectedItem as ComboBoxItem;
@@ -179,21 +158,15 @@ namespace GenioStudentsApp
             if (EventNominationsTextBox.Text != originalNominations)
                 hasChanges = true;
 
-            if (EventLocationTextBox.Text != originalLocation)
-                hasChanges = true;
-
-            // Проверяем изменения в ответственных
             var currentEmployeeIds = selectedEmployees.Select(e => e.employee_id).ToList();
             if (!currentEmployeeIds.SequenceEqual(originalEmployeeIds))
                 hasChanges = true;
 
-            // Проверяем изменения в участниках и их результатах
             var currentParticipantIds = studentParticipations.Select(p => p.student_id).ToList();
             if (!currentParticipantIds.SequenceEqual(originalParticipantIds))
                 hasChanges = true;
             else
             {
-                // Проверяем изменения результатов
                 foreach (var participation in studentParticipations)
                 {
                     var originalParticipation = studentParticipations.FirstOrDefault(p => p.student_id == participation.student_id);
@@ -218,8 +191,6 @@ namespace GenioStudentsApp
                 LoadEventData(eventId);
                 LoadSelectedStudentsForEvent(eventId);
                 LoadSelectedEmployeesForEvent(eventId);
-
-                // Сохраняем оригинальные значения для отслеживания изменений
                 SaveOriginalValues();
             }
             else
@@ -229,7 +200,6 @@ namespace GenioStudentsApp
                 SaveButton.IsEnabled = true;
             }
 
-            // Настройка поиска учащихся
             StudentSearchTextBox.Text = "Поиск...";
             StudentSearchTextBox.Foreground = new SolidColorBrush(Color.FromArgb(255, 140, 140, 140));
 
@@ -237,7 +207,6 @@ namespace GenioStudentsApp
             StudentSearchTextBox.LostFocus += StudentSearchTextBox_LostFocus;
             StudentSearchTextBox.TextChanged += StudentSearchTextBox_TextChanged;
 
-            // Настройка выбора сотрудников
             EmployeeComboBox.SelectionChanged += EmployeeComboBox_SelectionChanged;
             RefreshSelectedEmployeesList();
         }
@@ -247,14 +216,10 @@ namespace GenioStudentsApp
             originalEventName = EventNameTextBox.Text;
             originalEventDate = EventDateTextBox.Text;
 
-            var levelItem = EventLevelComboBox.SelectedItem as ComboBoxItem;
-            originalEventLevel = levelItem?.Content.ToString() ?? "";
-
             var typeItem = EventTypeComboBox.SelectedItem as ComboBoxItem;
             originalEventTypeId = typeItem?.Tag != null ? (int)typeItem.Tag : 0;
 
             originalNominations = EventNominationsTextBox.Text;
-            originalLocation = EventLocationTextBox.Text;
 
             originalEmployeeIds = selectedEmployees.Select(e => e.employee_id).ToList();
             originalParticipantIds = studentParticipations.Select(p => p.student_id).ToList();
@@ -265,11 +230,6 @@ namespace GenioStudentsApp
             tempData.EventName = EventNameTextBox.Text;
             tempData.EventDate = EventDateTextBox.Text;
             tempData.Nominations = EventNominationsTextBox.Text;
-            tempData.Location = EventLocationTextBox.Text;
-
-            var levelItem = EventLevelComboBox.SelectedItem as ComboBoxItem;
-            if (levelItem != null)
-                tempData.EventLevel = levelItem.Content.ToString();
 
             var typeItem = EventTypeComboBox.SelectedItem as ComboBoxItem;
             if (typeItem != null && typeItem.Tag != null)
@@ -303,19 +263,6 @@ namespace GenioStudentsApp
             EventNameTextBox.Text = tempData.EventName;
             EventDateTextBox.Text = tempData.EventDate;
             EventNominationsTextBox.Text = tempData.Nominations;
-            EventLocationTextBox.Text = tempData.Location;
-
-            if (!string.IsNullOrEmpty(tempData.EventLevel))
-            {
-                foreach (ComboBoxItem item in EventLevelComboBox.Items)
-                {
-                    if (item.Content.ToString() == tempData.EventLevel)
-                    {
-                        EventLevelComboBox.SelectedItem = item;
-                        break;
-                    }
-                }
-            }
 
             if (tempData.EventTypeId > 0)
             {
@@ -381,14 +328,11 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    // Загрузка групп
                     var groups = context.Groups.ToList();
                     groupsDict = groups.ToDictionary(g => g.group_id, g => g.group_name);
 
-                    // Загрузка учащихся
                     allStudents = context.Students.ToList();
 
-                    // Загрузка типов воспитательных работ
                     var eventTypesResult = context.usp_EventTypes_GetAll();
                     eventTypes = eventTypesResult.Select(et => new EventType
                     {
@@ -404,21 +348,21 @@ namespace GenioStudentsApp
                             Content = type.type_name,
                             Tag = type.event_type_id
                         });
+                        if (type.type_name.Contains("Воспитательная"))
+                        {
+                            educationalEventTypeId = type.event_type_id;
+                        }
                     }
-                    if (EventTypeComboBox.Items.Count > 0)
-                        EventTypeComboBox.SelectedIndex = 0;
 
-                    // Загрузка уровней
-                    EventLevelComboBox.Items.Clear();
-                    var levels = new[] { "Колледж", "Город", "Область", "Республика" };
-                    foreach (var level in levels)
+                    foreach (ComboBoxItem item in EventTypeComboBox.Items)
                     {
-                        EventLevelComboBox.Items.Add(new ComboBoxItem { Content = level });
+                        if (item.Tag != null && (int)item.Tag == educationalEventTypeId)
+                        {
+                            EventTypeComboBox.SelectedItem = item;
+                            break;
+                        }
                     }
-                    if (EventLevelComboBox.Items.Count > 0)
-                        EventLevelComboBox.SelectedIndex = 0;
 
-                    // Загрузка сотрудников
                     LoadAllEmployees();
                 }
             }
@@ -895,16 +839,12 @@ namespace GenioStudentsApp
             }
         }
 
-        /// <summary>
-        /// Загрузка данных воспитательной работы для редактирования
-        /// </summary>
         private void LoadEventData(int eventId)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    // Прямой запрос к таблицам вместо хранимой процедуры
                     var eventData = context.Events
                         .Include("EventType")
                         .FirstOrDefault(e => e.event_id == eventId);
@@ -916,16 +856,11 @@ namespace GenioStudentsApp
                         EventDateTextBox.Text = eventData.event_date.ToString("dd.MM.yyyy");
                         EventNameTextBox.Text = eventData.event_name;
 
-                        var levelIndex = GetLevelIndex(eventData.event_level);
-                        if (levelIndex >= 0)
-                            EventLevelComboBox.SelectedIndex = levelIndex;
-
                         var typeIndex = GetEventTypeIndex(eventData.event_type_id);
                         if (typeIndex >= 0)
                             EventTypeComboBox.SelectedIndex = typeIndex;
 
                         EventNominationsTextBox.Text = eventData.nominations;
-                        EventLocationTextBox.Text = eventData.event_location;
                     }
                 }
             }
@@ -936,16 +871,12 @@ namespace GenioStudentsApp
             }
         }
 
-        /// <summary>
-        /// Загрузка участников воспитательной работы для редактирования
-        /// </summary>
         private void LoadSelectedStudentsForEvent(int eventId)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    // Прямой запрос к таблицам вместо хранимой процедуры
                     var query = from se in context.StudentEvents
                                 join s in context.Students on se.student_id equals s.student_id
                                 where se.event_id == eventId
@@ -1014,16 +945,12 @@ namespace GenioStudentsApp
             }
         }
 
-        /// <summary>
-        /// Загрузка ответственных за воспитательную работу для редактирования
-        /// </summary>
         private void LoadSelectedEmployeesForEvent(int eventId)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    // Прямой запрос к таблицам вместо хранимой процедуры
                     var query = from ee in context.EmployeeEvents
                                 join e in context.Employees on ee.employee_id equals e.employee_id
                                 where ee.event_id == eventId
@@ -1161,12 +1088,6 @@ namespace GenioStudentsApp
                 }
                 EmployeeComboBox.SelectedIndex = 0;
             }
-        }
-
-        private int GetLevelIndex(string level)
-        {
-            var levels = new[] { "Колледж", "Город", "Область", "Республика" };
-            return Array.IndexOf(levels, level);
         }
 
         private int GetEventTypeIndex(int typeId)
@@ -1352,40 +1273,32 @@ namespace GenioStudentsApp
         {
             DateTime eventDate = DateTime.TryParse(EventDateTextBox.Text, out DateTime parsedDate) ? parsedDate : DateTime.Now;
 
-            var levelItem = EventLevelComboBox.SelectedItem as ComboBoxItem;
-            string eventLevel = levelItem != null ? levelItem.Content.ToString() : "Колледж";
-
             var typeItem = EventTypeComboBox.SelectedItem as ComboBoxItem;
-            int eventTypeId = typeItem != null && typeItem.Tag != null ? (int)typeItem.Tag : 1;
+            int eventTypeId = typeItem != null && typeItem.Tag != null ? (int)typeItem.Tag : educationalEventTypeId;
 
             string eventName = EventNameTextBox.Text.Trim();
             string nominations = (EventNominationsTextBox.Text ?? "").Trim();
-            string eventLocation = (EventLocationTextBox.Text ?? "").Trim();
 
-            context.usp_Events_Update(eventId, eventName, eventDate, eventTypeId, eventLevel, eventLocation, nominations, false);
+            context.usp_Events_Update(eventId, eventName, eventDate, eventTypeId, null, null, nominations, false);
 
-            // Удаляем старые связи с участниками
             var oldParticipations = context.StudentEvents.Where(se => se.event_id == eventId).ToList();
             foreach (var participation in oldParticipations)
             {
                 context.usp_StudentEvents_Delete(participation.participation_id);
             }
 
-            // Добавляем новых участников
             foreach (var participation in studentParticipations)
             {
                 ObjectParameter participationIdParam = new ObjectParameter("participation_id", typeof(int));
                 context.usp_StudentEvents_Insert(participation.student_id, eventId, participation.result ?? "", participationIdParam);
             }
 
-            // Обновляем ответственных
             var oldEmployeeAssignments = context.EmployeeEvents.Where(ee => ee.event_id == eventId).ToList();
             foreach (var assignment in oldEmployeeAssignments)
             {
                 context.usp_EmployeeEvents_Delete(assignment.assignment_id);
             }
 
-            // Добавляем новых ответственных
             foreach (var employee in selectedEmployees)
             {
                 ObjectParameter assignmentIdParam = new ObjectParameter("assignment_id", typeof(int));
@@ -1400,29 +1313,23 @@ namespace GenioStudentsApp
         {
             DateTime eventDate = DateTime.TryParse(EventDateTextBox.Text, out DateTime parsedDate) ? parsedDate : DateTime.Now;
 
-            var levelItem = EventLevelComboBox.SelectedItem as ComboBoxItem;
-            string eventLevel = levelItem != null ? levelItem.Content.ToString() : "Колледж";
-
             var typeItem = EventTypeComboBox.SelectedItem as ComboBoxItem;
-            int eventTypeId = typeItem != null && typeItem.Tag != null ? (int)typeItem.Tag : 1;
+            int eventTypeId = typeItem != null && typeItem.Tag != null ? (int)typeItem.Tag : educationalEventTypeId;
 
             string eventName = EventNameTextBox.Text.Trim();
             string nominations = (EventNominationsTextBox.Text ?? "").Trim();
-            string eventLocation = (EventLocationTextBox.Text ?? "").Trim();
 
             ObjectParameter eventIdParam = new ObjectParameter("event_id", typeof(int));
-            context.usp_Events_Insert(eventName, eventDate, eventTypeId, eventLevel, eventLocation, nominations, false, eventIdParam);
+            context.usp_Events_Insert(eventName, eventDate, eventTypeId, null, null, nominations, false, eventIdParam);
 
             int newEventId = (int)eventIdParam.Value;
 
-            // Добавляем участников
             foreach (var participation in studentParticipations)
             {
                 ObjectParameter participationIdParam = new ObjectParameter("participation_id", typeof(int));
                 context.usp_StudentEvents_Insert(participation.student_id, newEventId, participation.result ?? "", participationIdParam);
             }
 
-            // Добавляем ответственных
             foreach (var employee in selectedEmployees)
             {
                 ObjectParameter assignmentIdParam = new ObjectParameter("assignment_id", typeof(int));

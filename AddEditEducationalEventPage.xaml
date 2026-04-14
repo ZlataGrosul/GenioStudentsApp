@@ -18,11 +18,9 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- ЗАГОЛОВКИ -->
         <TextBlock Grid.Row="0" Grid.Column="0" Text="Воспитательная работа" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="30,15,20,10" HorizontalAlignment="Left"/>
         <TextBlock Grid.Row="0" Grid.Column="1" Text="Учащиеся" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="25,15,20,10" HorizontalAlignment="Left"/>
 
-        <!-- ЛЕВЫЙ ФРЕЙМ - РЕДАКТИРОВАНИЕ -->
         <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource ReportFrameColor}" CornerRadius="8" Margin="20,0,10,15" Style="{DynamicResource HoverFrameStyle}">
             <ScrollViewer x:Name="EventScrollViewer" Style="{DynamicResource CustomScrollViewerStyle}" Padding="20,15">
                 <StackPanel>
@@ -38,12 +36,8 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <!-- ДАТА -->
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="Дата:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Center" Margin="10,0,15,15"/>
                         <Border Grid.Row="0" Grid.Column="1" Background="{DynamicResource MenuItemHoverColor}" CornerRadius="8" Height="35" Margin="0,0,0,15">
                             <Grid>
@@ -54,26 +48,14 @@
                             </Grid>
                         </Border>
 
-                        <!-- НАЗВАНИЕ -->
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="Название:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,15,15"/>
                         <TextBox Grid.Row="1" Grid.Column="1" x:Name="EventNameTextBox" Style="{DynamicResource WrappingTextBoxStyle}" Background="{DynamicResource MenuItemHoverColor}" Foreground="{DynamicResource LightTextColor}" FontSize="12" MinHeight="60" Padding="12" Margin="0,0,0,15" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" MaxLength="200"/>
 
-                        <!-- УРОВЕНЬ -->
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Уровень:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Center" Margin="10,0,15,15"/>
-                        <ComboBox Grid.Row="2" Grid.Column="1" x:Name="EventLevelComboBox" Style="{DynamicResource CustomComboBoxStyle}" ItemContainerStyle="{DynamicResource CustomComboBoxItemStyle}" Height="35" FontSize="12" Margin="0,0,0,15">
-                            <ComboBoxItem Content="Колледж"/>
-                            <ComboBoxItem Content="Город"/>
-                            <ComboBoxItem Content="Область"/>
-                            <ComboBoxItem Content="Республика"/>
-                        </ComboBox>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Вид:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Center" Margin="10,0,15,15"/>
+                        <ComboBox Grid.Row="2" Grid.Column="1" x:Name="EventTypeComboBox" Style="{DynamicResource CustomComboBoxStyle}" ItemContainerStyle="{DynamicResource CustomComboBoxItemStyle}" Height="35" FontSize="12" Margin="0,0,0,15" IsEnabled="False"/>
 
-                        <!-- ВИД -->
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Вид:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Center" Margin="10,0,15,15"/>
-                        <ComboBox Grid.Row="3" Grid.Column="1" x:Name="EventTypeComboBox" Style="{DynamicResource CustomComboBoxStyle}" ItemContainerStyle="{DynamicResource CustomComboBoxItemStyle}" Height="35" FontSize="12" Margin="0,0,0,15"/>
-
-                        <!-- РЕЗУЛЬТАТ -->
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Результат:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Center" Margin="10,0,15,15"/>
-                        <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,0,0,15">
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Результат:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Center" Margin="10,0,15,15"/>
+                        <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,0,0,15">
                             <Border x:Name="ResultBorder" Style="{DynamicResource ResultBorderStyle}">
                                 <Grid>
                                     <TextBox x:Name="StudentResultTextBox" Style="{DynamicResource ResultTextBoxStyle}" IsEnabled="False"/>
@@ -85,32 +67,24 @@
                             <TextBlock x:Name="ResultValidationText" FontSize="10" Foreground="{DynamicResource AccentColor}" Margin="5,3,0,0" Visibility="Collapsed"/>
                         </StackPanel>
 
-                        <!-- НОМИНАЦИИ -->
-                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Номинации:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,15,15"/>
-                        <TextBox Grid.Row="5" Grid.Column="1" x:Name="EventNominationsTextBox" Style="{DynamicResource WrappingTextBoxStyle}" Background="{DynamicResource MenuItemHoverColor}" Foreground="{DynamicResource LightTextColor}" FontSize="12" MinHeight="60" Padding="12" Margin="0,0,0,15" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" MaxLength="200"/>
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Номинации:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,15,15"/>
+                        <TextBox Grid.Row="4" Grid.Column="1" x:Name="EventNominationsTextBox" Style="{DynamicResource WrappingTextBoxStyle}" Background="{DynamicResource MenuItemHoverColor}" Foreground="{DynamicResource LightTextColor}" FontSize="12" MinHeight="60" Padding="12" Margin="0,0,0,15" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" MaxLength="200"/>
 
-                        <!-- МЕСТО ПРОВЕДЕНИЯ -->
-                        <TextBlock Grid.Row="6" Grid.Column="0" Text="Место проведения:" FontSize="14" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,15,5"/>
-                        <TextBox Grid.Row="6" Grid.Column="1" x:Name="EventLocationTextBox" Style="{DynamicResource WrappingTextBoxStyle}" Background="{DynamicResource MenuItemHoverColor}" Foreground="{DynamicResource LightTextColor}" FontSize="12" MinHeight="60" Padding="12" Margin="0,0,0,15" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" MaxLength="200"/>
-
-                        <!-- ОТВЕТСТВЕННЫЕ -->
-                        <TextBlock Grid.Row="7" Grid.Column="0" Text="Ответственные:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Top" Margin="10,5,15,5"/>
-                        <StackPanel Grid.Row="7" Grid.Column="1" Margin="0,0,0,15">
-                            <ComboBox x:Name="EmployeeComboBox" Style="{DynamicResource CustomComboBoxStyle}" ItemContainerStyle="{DynamicResource CustomComboBoxItemStyle}" Height="35" FontSize="12" Margin="0,0,0,10"/>
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Ответственные:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Top" Margin="10,5,15,5"/>
+                        <StackPanel Grid.Row="5" Grid.Column="1" Margin="0,0,0,15">
+                            <ComboBox x:Name="EmployeeComboBox" Style="{DynamicResource SearchableComboBoxStyle}" ItemContainerStyle="{DynamicResource CustomComboBoxItemStyle}" Height="35" FontSize="12" Margin="0,0,0,10" IsEditable="True" IsTextSearchEnabled="True" TextSearch.TextPath="Content"/>
                             <StackPanel x:Name="SelectedEmployeesPanel" Margin="0,5,0,0"/>
                             <TextBlock Text="(можно выбрать до 5 ответственных)" FontSize="10" Foreground="{DynamicResource LightTextColor}" Opacity="0.6" Margin="5,5,0,0"/>
                         </StackPanel>
                     </Grid>
-                    <!-- РЕЗУЛЬТАТЫ УЧАСТИЯ -->
+
                     <TextBlock Text="Результаты участия" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="0,15,0,5"/>
                     <Border Height="1" Background="{DynamicResource AccentColor}" Opacity="0.5" Margin="0,0,0,15"/>
-
                     <StackPanel x:Name="ParticipantResultsPanel" Margin="0,0,0,0"/>
                 </StackPanel>
             </ScrollViewer>
         </Border>
 
-        <!-- ПРАВЫЙ ФРЕЙМ - СПИСОК УЧАЩИХСЯ -->
         <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource ReportFrameColor}" CornerRadius="8" Margin="10,0,20,15" Style="{DynamicResource HoverFrameStyle}">
             <Grid>
                 <Grid.RowDefinitions>
@@ -144,7 +118,6 @@
             </Grid>
         </Border>
 
-        <!-- ПОДВАЛ С КНОПКАМИ -->
         <Border Grid.Row="2" Grid.ColumnSpan="2" Background="Transparent" Margin="20,0,20,20" Height="60">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                 <Button x:Name="BackButton" Style="{DynamicResource PurpleCircleButtonStyle}" Width="35" Height="35" Margin="0,0,10,0" Click="BackButton_Click">
@@ -159,7 +132,6 @@
             </StackPanel>
         </Border>
 
-        <!-- КАЛЕНДАРЬ -->
         <Popup x:Name="DatePickerPopup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Slide" VerticalOffset="5">
             <Border Background="{DynamicResource CalendarBackground}" BorderBrush="{DynamicResource AccentColor}" BorderThickness="2" CornerRadius="8" Padding="8">
                 <Calendar x:Name="DatePickerCalendar" Style="{DynamicResource CustomCalendarStyle}" SelectionMode="SingleDate" SelectedDatesChanged="DatePickerCalendar_SelectedDatesChanged"/>

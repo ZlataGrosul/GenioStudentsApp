@@ -5,12 +5,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Data.Entity;
 
 namespace GenioStudentsApp
 {
-    /// <summary>
-    /// Страница для отображения и управления воспитательными работами
-    /// </summary>
     public partial class EducationalEventsPage : Page
     {
         private bool filtersVisible = false;
@@ -24,8 +22,9 @@ namespace GenioStudentsApp
         private List<Event> filteredEvents = new List<Event>();
         private List<StudentEvent> eventParticipants = new List<StudentEvent>();
         private string currentSearchText = "";
-        private int currentTypeFilter = 0;
-        private List<EventType> eventTypes = new List<EventType>();
+        private int currentResponsibleFilter = 0;
+        private List<Employee> allEmployees = new List<Employee>();
+        private Dictionary<int, List<int>> eventResponsibles = new Dictionary<int, List<int>>();
 
         public EducationalEventsPage()
         {
@@ -52,18 +51,15 @@ namespace GenioStudentsApp
         private void EducationalEventsPage_Loaded(object sender, RoutedEventArgs e)
         {
             EducationalEventsModeBtn.IsChecked = true;
-            ModeSelector.Margin = new Thickness(121, 0, 0, 0); // Выделение на "Восп. работы" (правая кнопка)
+            ModeSelector.Margin = new Thickness(121, 0, 0, 0);
             UpdateFilterDateTexts();
             LoadAllEducationalEventsFromDatabase();
-            LoadEventTypesToComboBox();
-            FiltersComboBox.SelectionChanged += FiltersComboBox_SelectionChanged;
+            LoadEmployeesToComboBox();
+            LoadEventResponsibles();
             SearchTextBox.TextChanged += SearchTextBox_TextChanged;
             ApplyAllFilters();
         }
 
-        /// <summary>
-        /// Загрузка всех воспитательных работ (фильтрация по типу мероприятия)
-        /// </summary>
         private void LoadAllEducationalEventsFromDatabase()
         {
             try
@@ -74,7 +70,6 @@ namespace GenioStudentsApp
                         .FirstOrDefault(et => et.type_name.Contains("Воспитательная"));
                     int educationalTypeId = educationalType?.event_type_id ?? 2;
 
-                    // Загружаем только индивидуальные воспитательные работы (is_group_event = false)
                     allEvents = context.Events
                         .Where(e => e.event_type_id == educationalTypeId && e.is_group_event == false)
                         .OrderByDescending(o => o.event_date)
@@ -88,47 +83,104 @@ namespace GenioStudentsApp
             }
         }
 
-        /// <summary>
-        /// Применение всех фильтров к списку воспитательных работ
-        /// </summary>
+        private void LoadEmployeesToComboBox()
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var employeesResult = context.usp_Employees_GetAll().ToList();
+                    allEmployees = employeesResult.Select(e => new Employee
+                    {
+                        employee_id = e.employee_id,
+                        last_name = e.last_name,
+                        first_name = e.first_name,
+                        middle_name = e.middle_name,
+                        phone = e.phone
+                    }).ToList();
+
+                    ResponsibleComboBox.Items.Clear();
+                    ResponsibleComboBox.Items.Add(new ComboBoxItem { Content = "Все ответственные", Tag = 0 });
+
+                    foreach (var employee in allEmployees)
+                    {
+                        string fullName = employee.last_name + " " + employee.first_name;
+                        if (!string.IsNullOrEmpty(employee.middle_name))
+                            fullName += " " + employee.middle_name;
+
+                        ResponsibleComboBox.Items.Add(new ComboBoxItem
+                        {
+                            Content = fullName,
+                            Tag = employee.employee_id
+                        });
+                    }
+                    ResponsibleComboBox.SelectedIndex = 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка загрузки сотрудников: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadEventResponsibles()
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var assignments = context.EmployeeEvents.ToList();
+                    eventResponsibles.Clear();
+
+                    foreach (var assignment in assignments)
+                    {
+                        if (!eventResponsibles.ContainsKey(assignment.event_id))
+                            eventResponsibles[assignment.event_id] = new List<int>();
+                        eventResponsibles[assignment.event_id].Add(assignment.employee_id);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка загрузки ответственных: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
         private void ApplyAllFilters()
         {
             try
             {
                 filteredEvents = new List<Event>(allEvents);
 
-                // Фильтр по поисковому запросу
                 if (!string.IsNullOrWhiteSpace(currentSearchText) && currentSearchText != "Поиск...")
                 {
                     filteredEvents = filteredEvents
                         .Where(o => o.event_name.ToLower().Contains(currentSearchText.ToLower()) ||
-                            o.event_location.ToLower().Contains(currentSearchText.ToLower()) ||
-                            o.nominations.ToLower().Contains(currentSearchText.ToLower()))
+                            (o.event_location != null && o.event_location.ToLower().Contains(currentSearchText.ToLower())) ||
+                            (o.nominations != null && o.nominations.ToLower().Contains(currentSearchText.ToLower())))
                         .ToList();
                 }
 
-                // Фильтр по типу мероприятия
-                if (currentTypeFilter > 0)
+                if (currentResponsibleFilter > 0)
                 {
                     filteredEvents = filteredEvents
-                        .Where(o => o.event_type_id == currentTypeFilter)
+                        .Where(e => eventResponsibles.ContainsKey(e.event_id) && eventResponsibles[e.event_id].Contains(currentResponsibleFilter))
                         .ToList();
                 }
 
-                // Фильтр по диапазону дат
                 filteredEvents = filteredEvents
                     .Where(o => o.event_date.Date >= filterStartDate.Date &&
                         o.event_date.Date <= filterEndDate.Date)
                     .ToList();
 
-                // Сортировка по дате (новые сверху)
                 filteredEvents = filteredEvents
                     .OrderByDescending(o => o.event_date)
                     .ToList();
 
                 UpdateEventsList();
 
-                // Выбор первого мероприятия из отфильтрованного списка
                 if (filteredEvents.Count > 0)
                 {
                     if (selectedEventId > 0 && filteredEvents.Any(o => o.event_id == selectedEventId))
@@ -169,9 +221,6 @@ namespace GenioStudentsApp
             }
         }
 
-        /// <summary>
-        /// Обновление списка воспитательных работ в UI
-        /// </summary>
         private void UpdateEventsList()
         {
             EventsList.Children.Clear();
@@ -181,9 +230,6 @@ namespace GenioStudentsApp
             }
         }
 
-        /// <summary>
-        /// Создание карточки воспитательной работы для отображения в списке
-        /// </summary>
         private void CreateEventCard(Event eventItem)
         {
             var border = new Border();
@@ -219,7 +265,6 @@ namespace GenioStudentsApp
                 Margin = new Thickness(0, 0, 10, 0)
             };
 
-            // Кнопка для отображения подробной информации
             var infoButton = new Button
             {
                 Style = (Style)FindResource("StudentSelectionButtonStyle"),
@@ -251,9 +296,6 @@ namespace GenioStudentsApp
             EventsList.Children.Add(border);
         }
 
-        /// <summary>
-        /// Обработчик кнопки информации о воспитательной работе
-        /// </summary>
         private void InfoButton_Click(object sender, RoutedEventArgs e)
         {
             var button = sender as Button;
@@ -269,52 +311,12 @@ namespace GenioStudentsApp
             }
         }
 
-        /// <summary>
-        /// Загрузка типов воспитательных работ в выпадающий список
-        /// </summary>
-        private void LoadEventTypesToComboBox()
-        {
-            try
-            {
-                using (var context = new GenioStudentsEntities())
-                {
-                    var result = context.usp_EventTypes_GetAll();
-                    eventTypes = result.Select(r => new EventType
-                    {
-                        event_type_id = r.event_type_id,
-                        type_name = r.type_name
-                    }).ToList();
-
-                    FiltersComboBox.Items.Clear();
-                    FiltersComboBox.Items.Add(new ComboBoxItem { Content = "Все воспитательные работы", Tag = 0 });
-                    foreach (var type in eventTypes)
-                    {
-                        FiltersComboBox.Items.Add(new ComboBoxItem
-                        {
-                            Content = type.type_name,
-                            Tag = type.event_type_id
-                        });
-                    }
-                    FiltersComboBox.SelectedIndex = 0;
-                }
-            }
-            catch (Exception ex)
-            {
-                CustomMessageBox.Show("Ошибка загрузки типов воспитательных работ: " + ex.Message, "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
-            }
-        }
-
-        /// <summary>
-        /// Загрузка участников воспитательной работы
-        /// </summary>
         private void LoadParticipantsForEvent(int eventId)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    // Прямой запрос к таблицам вместо хранимой процедуры
                     var query = from se in context.StudentEvents
                                 join s in context.Students on se.student_id equals s.student_id
                                 join g in context.Groups on s.group_id equals g.group_id into gj
@@ -381,9 +383,6 @@ namespace GenioStudentsApp
             }
         }
 
-        /// <summary>
-        /// Создание карточки участника для отображения в списке
-        /// </summary>
         private void CreateParticipantCard(StudentEvent participant)
         {
             var border = new Border();
@@ -418,9 +417,6 @@ namespace GenioStudentsApp
             StudentsList.Children.Add(border);
         }
 
-        /// <summary>
-        /// Получение названия группы по студенту
-        /// </summary>
         private string GetGroupName(Student student)
         {
             if (student == null) return "Не указана";
@@ -429,18 +425,12 @@ namespace GenioStudentsApp
             return "Не указана";
         }
 
-        /// <summary>
-        /// Обновление текстовых полей дат фильтра
-        /// </summary>
         private void UpdateFilterDateTexts()
         {
             FilterDateFromText.Text = filterStartDate.ToString("dd.MM.yyyy");
             FilterDateToText.Text = filterEndDate.ToString("dd.MM.yyyy");
         }
 
-        /// <summary>
-        /// Выбор воспитательной работы
-        /// </summary>
         private void SelectEvent(int eventId)
         {
             ResetEventSelection();
@@ -461,9 +451,6 @@ namespace GenioStudentsApp
             }
         }
 
-        /// <summary>
-        /// Сброс выделения воспитательных работ
-        /// </summary>
         private void ResetEventSelection()
         {
             foreach (Border border in EventsList.Children)
@@ -472,9 +459,6 @@ namespace GenioStudentsApp
             }
         }
 
-        /// <summary>
-        /// Загрузка информации о выбранной воспитательной работе
-        /// </summary>
         private void LoadSelectedEventInfo(int eventId)
         {
             try
@@ -506,9 +490,6 @@ namespace GenioStudentsApp
             }
         }
 
-        /// <summary>
-        /// Отображение информации о воспитательной работе в правой панели
-        /// </summary>
         private void ShowEventInfo()
         {
             if (selectedEvent == null)
@@ -525,9 +506,6 @@ namespace GenioStudentsApp
             LoadEventInfoToForm(selectedEvent);
         }
 
-        /// <summary>
-        /// Заполнение формы информацией о воспитательной работе
-        /// </summary>
         private void LoadEventInfoToForm(Event eventItem)
         {
             EventDateValue.Text = eventItem.event_date.ToString("dd.MM.yyyy");
@@ -563,7 +541,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Обработчики событий UI
         private void SearchTextBox_GotFocus(object sender, RoutedEventArgs e)
         {
             if (SearchTextBox.Text == "Поиск...")
@@ -595,8 +572,8 @@ namespace GenioStudentsApp
             {
                 FiltersPanel.Visibility = Visibility.Visible;
                 FiltersPanel.Margin = new Thickness(10, 0, 20, 15);
-                StudentsSection.Margin = new Thickness(10, 0, 20, 225);
-                StudentsSection.Height = 280;
+                StudentsSection.Margin = new Thickness(10, 0, 20, 200);
+                StudentsSection.Height = 255;
                 StudentsSection.VerticalAlignment = VerticalAlignment.Top;
                 FiltersBtn.Style = (Style)FindResource("FiltersButtonActiveStyle");
                 if (eventInfoVisible)
@@ -621,7 +598,6 @@ namespace GenioStudentsApp
             var button = sender as RadioButton;
             if (button != null)
             {
-                // Обновляем положение выделения
                 if (button.Name == "GroupsModeBtn")
                 {
                     ModeSelector.Margin = new Thickness(2, 0, 0, 0);
@@ -757,12 +733,12 @@ namespace GenioStudentsApp
             }
         }
 
-        private void FiltersComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void ResponsibleComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            var selectedItem = FiltersComboBox.SelectedItem as ComboBoxItem;
+            var selectedItem = ResponsibleComboBox.SelectedItem as ComboBoxItem;
             if (selectedItem != null && selectedItem.Tag != null)
             {
-                currentTypeFilter = (int)selectedItem.Tag;
+                currentResponsibleFilter = (int)selectedItem.Tag;
                 ApplyAllFilters();
             }
         }
@@ -770,12 +746,12 @@ namespace GenioStudentsApp
         private void ResetFiltersButton_Click(object sender, RoutedEventArgs e)
         {
             currentSearchText = "";
-            currentTypeFilter = 0;
+            currentResponsibleFilter = 0;
             filterStartDate = DateTime.Now.AddYears(-3);
             filterEndDate = DateTime.Now.AddYears(1);
             SearchTextBox.Text = "Поиск...";
             SearchTextBox.Foreground = new SolidColorBrush(Color.FromArgb(255, 140, 140, 140));
-            FiltersComboBox.SelectedIndex = 0;
+            ResponsibleComboBox.SelectedIndex = 0;
             UpdateFilterDateTexts();
             ApplyAllFilters();
         }
