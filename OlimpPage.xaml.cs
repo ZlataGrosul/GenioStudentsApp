@@ -182,6 +182,7 @@ namespace GenioStudentsApp
         }
 
         // Создание карточки мероприятия для отображения в списке
+        // Исправленный метод CreateEventCard
         private void CreateEventCard(Event eventItem)
         {
             var border = new Border();
@@ -211,13 +212,9 @@ namespace GenioStudentsApp
             var dateTextBlock = new TextBlock
             {
                 Text = eventItem.event_date.ToString("dd.MM.yyyy"),
-                Foreground = (SolidColorBrush)FindResource("WindowBackground"),
-                FontSize = 11,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 10, 0)
+                Style = (Style)FindResource("EventDateTextBlockStyle")
             };
 
-            // Кнопка infoIcon для отображения подробной информации о мероприятии
             var infoButton = new Button
             {
                 Style = (Style)FindResource("StudentSelectionButtonStyle"),
@@ -620,16 +617,29 @@ namespace GenioStudentsApp
             LoadEventInfoToForm(selectedEvent);
         }
 
-        /// Заполнение формы информацией о мероприятии
-        /// </summary>
         private void LoadEventInfoToForm(Event eventItem)
         {
+            // Используем динамические ресурсы для цветов
+            var textColor = (SolidColorBrush)FindResource("LightTextColor");
+            var labelColor = (SolidColorBrush)FindResource("IconGrayColor");
+
             EventDateValue.Text = eventItem.event_date.ToString("dd.MM.yyyy");
+            EventDateValue.Foreground = textColor;
+
             EventNameValue.Text = eventItem.event_name;
+            EventNameValue.Foreground = textColor;
+
             EventLevelValue.Text = eventItem.event_level;
+            EventLevelValue.Foreground = textColor;
+
             EventTypeValue.Text = eventItem.EventType?.type_name ?? "Не указано";
+            EventTypeValue.Foreground = textColor;
+
             EventNominationsValue.Text = eventItem.nominations;
+            EventNominationsValue.Foreground = textColor;
+
             EventLocationValue.Text = eventItem.event_location;
+            EventLocationValue.Foreground = textColor;
 
             try
             {
@@ -644,16 +654,19 @@ namespace GenioStudentsApp
                     if (results.Any())
                     {
                         EventResultValue.Text = string.Join(", ", results.Where(r => !string.IsNullOrEmpty(r)));
+                        EventResultValue.Foreground = textColor;
                     }
                     else
                     {
                         EventResultValue.Text = "Нет данных о результатах";
+                        EventResultValue.Foreground = labelColor;
                     }
                 }
             }
             catch (Exception ex)
             {
                 EventResultValue.Text = "Ошибка загрузки результатов: " + ex.Message;
+                EventResultValue.Foreground = (SolidColorBrush)FindResource("AccentColor");
             }
         }
 

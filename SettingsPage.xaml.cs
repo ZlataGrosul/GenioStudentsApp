@@ -833,6 +833,7 @@ namespace GenioStudentsApp
             {
                 var result = CustomMessageBox.Show("Вы уверены, что хотите удалить специальность \"" + specialization.spec_name + "\"?\n\nВнимание: Это действие нельзя отменить.",
                     "Подтверждение удаления", CustomMessageBoxButton.YesNo, CustomMessageBoxIcon.Warning);
+
                 if (result == CustomMessageBoxResult.Yes)
                 {
                     try
@@ -854,8 +855,27 @@ namespace GenioStudentsApp
                     }
                     catch (Exception ex)
                     {
-                        CustomMessageBox.Show("Ошибка удаления специальности: " + ex.Message, "Ошибка",
-                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                        // Проверяем вложенное исключение на наличие ошибки внешнего ключа
+                        string errorMsg = ex.Message;
+                        if (ex.InnerException != null)
+                        {
+                            errorMsg = ex.InnerException.Message;
+                        }
+
+                        if (errorMsg.Contains("REFERENCE") ||
+                            errorMsg.Contains("foreign key") ||
+                            errorMsg.Contains("FK_"))
+                        {
+                            CustomMessageBox.Show("Невозможно удалить специальность, так как существуют студенты или группы, привязанные к ней.",
+                                "Ошибка удаления",
+                                CustomMessageBoxButton.OK,
+                                CustomMessageBoxIcon.Warning);
+                        }
+                        else
+                        {
+                            CustomMessageBox.Show("Ошибка удаления специальности: " + errorMsg, "Ошибка",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                        }
                     }
                 }
             }

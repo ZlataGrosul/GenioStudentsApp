@@ -866,7 +866,6 @@ namespace GenioStudentsApp
             if (GroupSearchTextBox.Text == "Поиск...")
             {
                 GroupSearchTextBox.Text = "";
-                GroupSearchTextBox.Foreground = Brushes.White;
             }
         }
 
@@ -1333,6 +1332,7 @@ namespace GenioStudentsApp
         }
         private void EventDateButton_Click(object sender, RoutedEventArgs e)
         {
+            DatePickerPopup.PlacementTarget = EventDateButton;
             DatePickerPopup.IsOpen = true;
             DatePickerCalendar.DisplayDate = DateTime.Today;
             if (!string.IsNullOrEmpty(EventDateTextBox.Text))

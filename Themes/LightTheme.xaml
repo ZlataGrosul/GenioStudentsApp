@@ -9,6 +9,11 @@
     <SolidColorBrush x:Key="MenuTextColor" Color="#FF2C2C2C"/>
     <SolidColorBrush x:Key="MenuItemHoverColor" Color="#FFF0F0F5"/>
 
+    <SolidColorBrush x:Key="DarkBackgroundTextColor" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="EventDateTextColor" Color="#FF666666"/>
+    <SolidColorBrush x:Key="InfoLabelColor" Color="#FF888888"/>
+    <SolidColorBrush x:Key="InfoValueColor" Color="#FF2C2C2C"/>
+
     <!-- Основные цвета -->
     <SolidColorBrush x:Key="WindowBackground" Color="#FFF0F0F5"/>
     <SolidColorBrush x:Key="ReportFrameColor" Color="#FFFFFFFF"/>
@@ -69,6 +74,40 @@
     <SolidColorBrush x:Key="StudentCardBrush3" Color="#FF6A5AEE"/>
     <SolidColorBrush x:Key="StudentCardBrush4" Color="#FF9A8AFF"/>
     <SolidColorBrush x:Key="StudentCardBrush5" Color="#FFB0A0FF"/>
+
+    <!-- СТИЛЬ ДЛЯ ДАТЫ В КАРТОЧКЕ МЕРОПРИЯТИЯ (для обеих тем) -->
+    <Style x:Key="EventDateTextBlockStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource EventDateTextColor}"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="0,0,10,0"/>
+    </Style>
+
+    <!-- СТИЛЬ ДЛЯ ТЕКСТА НА ЦВЕТНЫХ КАРТОЧКАХ (для обеих тем) -->
+    <Style x:Key="StudentCardTextStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource DarkBackgroundTextColor}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="10,0,0,0"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+
+    <!-- СТИЛЬ ДЛЯ ПОДПИСЕЙ В ИНФОРМАЦИОННОЙ ПАНЕЛИ -->
+    <Style x:Key="InfoSectionLabelStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource InfoLabelColor}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Margin" Value="0,0,10,0"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
+    </Style>
+
+    <!-- СТИЛЬ ДЛЯ ЗНАЧЕНИЙ В ИНФОРМАЦИОННОЙ ПАНЕЛИ -->
+    <Style x:Key="InfoSectionValueStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource InfoValueColor}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="Margin" Value="5,0,0,0"/>
+    </Style>
 
     <!-- ==================== СТИЛЬ ПУНКТА МЕНЮ ==================== -->
     <Style x:Key="MenuButtonStyle" TargetType="RadioButton">
@@ -632,6 +671,27 @@
     </Style>
 
     <!-- ==================== СТИЛЬ ПОИСКА ==================== -->
+    <Style x:Key="SearchTextBoxAddPageStyle" TargetType="TextBox">
+        <Setter Property="Background" Value="{DynamicResource MenuItemHoverColor}"/>
+        <Setter Property="Foreground" Value="{DynamicResource LightTextColor}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource LightTextColor}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="12">
+                        <ScrollViewer x:Name="PART_ContentHost" 
+                                  Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    
     <Style x:Key="SearchTextBoxStyle" TargetType="TextBox">
         <Setter Property="Background" Value="{DynamicResource ReportFrameColor}"/>
         <Setter Property="Foreground" Value="{DynamicResource LightTextColor}"/>

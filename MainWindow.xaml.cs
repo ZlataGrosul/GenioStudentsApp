@@ -232,22 +232,76 @@ namespace GenioStudentsApp
         private void UpdateButtonsLayout()
         {
             if (ButtonsContainer == null) return;
+
             if (isMenuCollapsed)
             {
                 ButtonsContainer.Orientation = Orientation.Vertical;
                 ButtonsContainer.HorizontalAlignment = HorizontalAlignment.Center;
+
+                // Для вертикального расположения - отступы снизу
                 ThemeToggleBtn.Margin = new Thickness(0, 0, 0, 15);
-                ThemeIcon.Margin = new Thickness(0, 7, 0, 0);
                 HelpBtn.Margin = new Thickness(0, 0, 0, 15);
                 CollapseBtn.Margin = new Thickness(0, 0, 0, 0);
+
+                // Фиксируем размеры кнопок, чтобы иконки не "прыгали"
+                ThemeToggleBtn.Width = 40;
+                ThemeToggleBtn.Height = 40;
+                HelpBtn.Width = 40;
+                HelpBtn.Height = 40;
+                CollapseBtn.Width = 40;
+                CollapseBtn.Height = 40;
+
+                // Выравниваем содержимое кнопок по центру
+                ThemeToggleBtn.HorizontalContentAlignment = HorizontalAlignment.Center;
+                ThemeToggleBtn.VerticalContentAlignment = VerticalAlignment.Center;
+                HelpBtn.HorizontalContentAlignment = HorizontalAlignment.Center;
+                HelpBtn.VerticalContentAlignment = VerticalAlignment.Center;
+                CollapseBtn.HorizontalContentAlignment = HorizontalAlignment.Center;
+                CollapseBtn.VerticalContentAlignment = VerticalAlignment.Center;
+
+                // Фиксируем размеры иконок
+                if (ThemeIcon != null)
+                {
+                    ThemeIcon.Width = 24;
+                    ThemeIcon.Height = 24;
+                    ThemeIcon.Margin = new Thickness(0);
+                    ThemeIcon.VerticalAlignment = VerticalAlignment.Center;
+                }
             }
             else
             {
                 ButtonsContainer.Orientation = Orientation.Horizontal;
                 ButtonsContainer.HorizontalAlignment = HorizontalAlignment.Center;
+
+                // Для горизонтального расположения - отступы справа
                 ThemeToggleBtn.Margin = new Thickness(0, 0, 15, 0);
                 HelpBtn.Margin = new Thickness(0, 0, 15, 0);
                 CollapseBtn.Margin = new Thickness(0, 0, 0, 0);
+
+                // Фиксируем размеры кнопок
+                ThemeToggleBtn.Width = 40;
+                ThemeToggleBtn.Height = 40;
+                HelpBtn.Width = 40;
+                HelpBtn.Height = 40;
+                CollapseBtn.Width = 40;
+                CollapseBtn.Height = 40;
+
+                // Выравниваем содержимое кнопок по центру
+                ThemeToggleBtn.HorizontalContentAlignment = HorizontalAlignment.Center;
+                ThemeToggleBtn.VerticalContentAlignment = VerticalAlignment.Center;
+                HelpBtn.HorizontalContentAlignment = HorizontalAlignment.Center;
+                HelpBtn.VerticalContentAlignment = VerticalAlignment.Center;
+                CollapseBtn.HorizontalContentAlignment = HorizontalAlignment.Center;
+                CollapseBtn.VerticalContentAlignment = VerticalAlignment.Center;
+
+                // Фиксируем размеры иконок
+                if (ThemeIcon != null)
+                {
+                    ThemeIcon.Width = 24;
+                    ThemeIcon.Height = 24;
+                    ThemeIcon.Margin = new Thickness(0);
+                    ThemeIcon.VerticalAlignment = VerticalAlignment.Center;
+                }
             }
         }
 
@@ -352,7 +406,6 @@ namespace GenioStudentsApp
                     {
                         rb.Content = "";
                         rb.ToolTip = GetButtonToolTip(rb.Name);
-                        rb.HorizontalContentAlignment = HorizontalAlignment.Center;
                         rb.Padding = new Thickness(0);
                         rb.Margin = new Thickness(0, 0, 0, 5);
                     }
@@ -360,12 +413,16 @@ namespace GenioStudentsApp
                     {
                         rb.Content = GetButtonContent(rb.Name);
                         rb.ToolTip = null;
-                        rb.HorizontalContentAlignment = HorizontalAlignment.Left;
+                        rb.Padding = new Thickness(12, 8, 12, 8);
                         rb.Margin = new Thickness(0, 0, 0, 5);
                     }
+
+                    rb.HorizontalContentAlignment = HorizontalAlignment.Center;
                 }
             }
+
             UpdateButtonsLayout();
+
             if (CollapseIcon != null)
             {
                 CollapseIcon.RenderTransformOrigin = new Point(0.5, 0.5);

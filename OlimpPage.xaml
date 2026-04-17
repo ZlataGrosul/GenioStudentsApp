@@ -150,7 +150,7 @@
             </StackPanel>
         </Border>
 
-        <!-- РАЗДЕЛ ИНФОРМАЦИИ О МЕРОПРИЯТИИ -->
+        <!-- РАЗДЕЛ ИНФОРМАЦИИ О МЕРОПРИЯТИИ - ИСПРАВЛЕНО -->
         <Border x:Name="EventInfoSection" Grid.Row="3" Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Margin="10,0,20,15" Visibility="Collapsed" Style="{StaticResource HoverFrameStyle}">
             <Grid>
                 <Grid.RowDefinitions>
@@ -176,21 +176,23 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Дата:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Top" Margin="10,20,0,15"/>
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Название:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,0,15"/>
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Уровень:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,0,15"/>
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Вид:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,0,15"/>
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Результат:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,0,15"/>
-                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Номинации:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,0,15"/>
-                        <TextBlock Grid.Row="6" Grid.Column="0" Text="Место проведения:" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Top" Margin="10,0,0,0"/>
+                        <!-- Label (заголовки полей) -->
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Дата:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,20,0,15"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Название:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Уровень:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Вид:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Результат:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Номинации:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="6" Grid.Column="0" Text="Место проведения:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,0,0,0"/>
 
-                        <TextBlock x:Name="EventDateValue" Grid.Row="0" Grid.Column="2" FontSize="14" Foreground="#FFCCCCCC" VerticalAlignment="Top" Margin="0,20,10,15"/>
-                        <TextBlock x:Name="EventNameValue" Grid.Row="1" Grid.Column="2" FontSize="14" Foreground="#FFCCCCCC" VerticalAlignment="Top" Margin="0,0,10,15" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="EventLevelValue" Grid.Row="2" Grid.Column="2" FontSize="14" Foreground="#FFCCCCCC" VerticalAlignment="Top" Margin="0,0,10,15"/>
-                        <TextBlock x:Name="EventTypeValue" Grid.Row="3" Grid.Column="2" FontSize="14" Foreground="#FFCCCCCC" VerticalAlignment="Top" Margin="0,0,10,15"/>
-                        <TextBlock x:Name="EventResultValue" Grid.Row="4" Grid.Column="2" FontSize="14" Foreground="#FFCCCCCC" VerticalAlignment="Top" Margin="0,0,10,15" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="EventNominationsValue" Grid.Row="5" Grid.Column="2" FontSize="14" Foreground="#FFCCCCCC" VerticalAlignment="Top" Margin="0,0,10,15" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="EventLocationValue" Grid.Row="6" Grid.Column="2" FontSize="14" Foreground="#FFCCCCCC" VerticalAlignment="Top" Margin="0,0,10,0" TextWrapping="Wrap"/>
+                        <!-- Value (значения полей) -->
+                        <TextBlock x:Name="EventDateValue" Grid.Row="0" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,20,10,15"/>
+                        <TextBlock x:Name="EventNameValue" Grid.Row="1" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,10,15" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="EventLevelValue" Grid.Row="2" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,10,15"/>
+                        <TextBlock x:Name="EventTypeValue" Grid.Row="3" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,10,15"/>
+                        <TextBlock x:Name="EventResultValue" Grid.Row="4" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,10,15" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="EventNominationsValue" Grid.Row="5" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,10,15" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="EventLocationValue" Grid.Row="6" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,10,0" TextWrapping="Wrap"/>
                     </Grid>
                 </ScrollViewer>
 

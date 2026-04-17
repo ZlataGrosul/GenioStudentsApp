@@ -158,10 +158,15 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="5"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Рейтинговая таблица" Style="{StaticResource FrameTitleStyle}"/>
-                            <Button Grid.Column="1" Style="{StaticResource ExportButtonStyle}" ToolTip="Экспорт в Word" Click="ExportRatingTable_Click">
+                            <Button Grid.Column="1" Style="{StaticResource ExportButtonStyle}" ToolTip="Экспорт в Word" Click="ExportRatingTable_Click" Margin="0,0,5,0">
                                 <Image Source="/Images/wordIcon.png" Width="16" Height="16" Stretch="Uniform"/>
+                            </Button>
+                            <Button x:Name="CopyTableButton" Grid.Column="2" Style="{StaticResource ExportButtonStyle}" ToolTip="Копировать таблицу" Click="CopyTableButton_Click">
+                                <Image Source="/Images/copyIcon.png" Width="16" Height="16" Stretch="Uniform"/>
                             </Button>
                         </Grid>
                     </Border>

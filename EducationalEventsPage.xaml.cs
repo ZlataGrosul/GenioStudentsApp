@@ -259,10 +259,7 @@ namespace GenioStudentsApp
             var dateTextBlock = new TextBlock
             {
                 Text = eventItem.event_date.ToString("dd.MM.yyyy"),
-                Foreground = (SolidColorBrush)FindResource("WindowBackground"),
-                FontSize = 11,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 10, 0)
+                Style = (Style)FindResource("EventDateTextBlockStyle")
             };
 
             var infoButton = new Button
@@ -506,14 +503,28 @@ namespace GenioStudentsApp
             LoadEventInfoToForm(selectedEvent);
         }
 
+        /// <summary>
+        /// Заполнение формы информацией о воспитательной работе
+        /// </summary>
         private void LoadEventInfoToForm(Event eventItem)
         {
+            // Используем динамические ресурсы для цветов
+            var textColor = (SolidColorBrush)FindResource("LightTextColor");
+            var labelColor = (SolidColorBrush)FindResource("IconGrayColor");
+            var accentColor = (SolidColorBrush)FindResource("AccentColor");
+
             EventDateValue.Text = eventItem.event_date.ToString("dd.MM.yyyy");
+            EventDateValue.Foreground = textColor;
+
             EventNameValue.Text = eventItem.event_name;
-            EventLevelValue.Text = eventItem.event_level;
+            EventNameValue.Foreground = textColor;
+
+
             EventTypeValue.Text = eventItem.EventType?.type_name ?? "Не указано";
+            EventTypeValue.Foreground = textColor;
+
             EventNominationsValue.Text = eventItem.nominations;
-            EventLocationValue.Text = eventItem.event_location;
+            EventNominationsValue.Foreground = textColor;
 
             try
             {
@@ -528,16 +539,19 @@ namespace GenioStudentsApp
                     if (results.Any())
                     {
                         EventResultValue.Text = string.Join(", ", results.Where(r => !string.IsNullOrEmpty(r)));
+                        EventResultValue.Foreground = textColor;
                     }
                     else
                     {
                         EventResultValue.Text = "Нет данных о результатах";
+                        EventResultValue.Foreground = labelColor;
                     }
                 }
             }
             catch (Exception ex)
             {
                 EventResultValue.Text = "Ошибка загрузки результатов: " + ex.Message;
+                EventResultValue.Foreground = accentColor;
             }
         }
 
@@ -572,8 +586,8 @@ namespace GenioStudentsApp
             {
                 FiltersPanel.Visibility = Visibility.Visible;
                 FiltersPanel.Margin = new Thickness(10, 0, 20, 15);
-                StudentsSection.Margin = new Thickness(10, 0, 20, 200);
-                StudentsSection.Height = 255;
+                StudentsSection.Margin = new Thickness(10, 0, 20, 225);
+                StudentsSection.Height = 280;
                 StudentsSection.VerticalAlignment = VerticalAlignment.Top;
                 FiltersBtn.Style = (Style)FindResource("FiltersButtonActiveStyle");
                 if (eventInfoVisible)

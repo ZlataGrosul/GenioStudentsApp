@@ -53,7 +53,7 @@ namespace GenioStudentsApp
         private void StudentsPage_Loaded(object sender, RoutedEventArgs e)
         {
             StudentsModeBtn.IsChecked = true;
-            ModeSelector.Margin = new Thickness(2, 0, 0, 0); // Выделение на "Учащиеся"
+            ModeSelector.Margin = new Thickness(2, 0, 0, 0);
 
             LoadSpecializationsFromDatabase();
             LoadAllStudentsFromDatabase();
@@ -67,7 +67,6 @@ namespace GenioStudentsApp
             ApplyAllFilters();
         }
 
-        // Загрузка всех специальностей через хранимую процедуру usp_Specializations_GetAll
         private void LoadSpecializationsFromDatabase()
         {
             try
@@ -89,7 +88,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Загрузка всех студентов через хранимую процедуру usp_Students_GetAllWithDetails
         private void LoadAllStudentsFromDatabase()
         {
             try
@@ -143,7 +141,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Сброс всех фильтров
         private void ResetFiltersButton_Click(object sender, RoutedEventArgs e)
         {
             currentSearchText = "";
@@ -171,7 +168,6 @@ namespace GenioStudentsApp
             ApplyAllFilters();
         }
 
-        // Создание чекбоксов для фильтрации по специальностям
         private void CreateSpecializationCheckBoxes()
         {
             SpecializationFilters.Children.Clear();
@@ -197,7 +193,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Применение всех фильтров к списку студентов
         private void ApplyAllFilters()
         {
             try
@@ -271,7 +266,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Обновление списка студентов в UI
         private void UpdateStudentsList()
         {
             StudentsList.Children.Clear();
@@ -281,7 +275,7 @@ namespace GenioStudentsApp
             }
         }
 
-        // Создание карточки студента для отображения в списке
+        // Исправленный метод CreateStudentItem
         private void CreateStudentItem(Student student)
         {
             var border = new Border();
@@ -299,16 +293,62 @@ namespace GenioStudentsApp
 
             string groupName = student.Group?.group_name ?? "Не указана";
 
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
             var textBlock = new TextBlock
             {
                 Text = student.last_name + " " + student.first_name + " " + student.middle_name + " • " + groupName,
-                Style = (Style)FindResource("StudentListItemTextStyle")
+                Style = (Style)FindResource("StudentListItemTextStyle"),
+                TextTrimming = TextTrimming.CharacterEllipsis
             };
-            border.Child = textBlock;
+
+            var infoButton = new Button
+            {
+                Style = (Style)FindResource("StudentSelectionButtonStyle"),
+                Width = 25,
+                Height = 25,
+                Tag = student.student_id,
+                ToolTip = "Подробная информация",
+                Margin = new Thickness(0, 0, 5, 0)
+            };
+
+            var infoImage = new Image
+            {
+                Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Images/infoIcon.png")),
+                Width = 13,
+                Height = 13,
+                Stretch = Stretch.Uniform
+            };
+
+            infoButton.Content = infoImage;
+            infoButton.Click += StudentInfoButton_Click;
+
+            Grid.SetColumn(textBlock, 0);
+            Grid.SetColumn(infoButton, 1);
+            grid.Children.Add(textBlock);
+            grid.Children.Add(infoButton);
+            border.Child = grid;
             StudentsList.Children.Add(border);
         }
 
-        // Загрузка мероприятий студента
+        private void StudentInfoButton_Click(object sender, RoutedEventArgs e)
+        {
+            var button = sender as Button;
+            if (button != null && button.Tag != null)
+            {
+                int studentId = (int)button.Tag;
+                selectedStudentId = studentId;
+
+                LoadSelectedStudentInfo(studentId);
+                if (selectedStudent != null)
+                {
+                    ShowStudentInfo();
+                }
+            }
+        }
+
         private void LoadEventsForStudent(int studentId)
         {
             try
@@ -336,28 +376,29 @@ namespace GenioStudentsApp
 
                     if (allStudentEvents.Any())
                     {
-                        var olympiadEvents = allStudentEvents.Where(e => e.event_type_id == 1).ToList();
-                        var educationalEvents = allStudentEvents.Where(e => e.event_type_id == 2).ToList();
+                        // Разделяем на Мероприятия (event_type_id != 6) и Воспитательные работы (event_type_id == 6)
+                        var regularEvents = allStudentEvents.Where(e => e.event_type_id != 6).ToList();
+                        var educationalEvents = allStudentEvents.Where(e => e.event_type_id == 6).ToList();
 
-                        if (olympiadEvents.Any())
+                        if (regularEvents.Any())
                         {
-                            var olympiadHeader = new TextBlock
+                            var regularHeader = new TextBlock
                             {
-                                Text = "ОЛИМПИАДЫ",
+                                Text = "МЕРОПРИЯТИЯ",
                                 Foreground = (SolidColorBrush)FindResource("AccentColor"),
                                 FontSize = 14,
                                 FontWeight = FontWeights.Bold,
                                 Margin = new Thickness(0, 0, 0, 10)
                             };
-                            EventsList.Children.Add(olympiadHeader);
+                            EventsList.Children.Add(regularHeader);
 
-                            foreach (var result in olympiadEvents)
+                            foreach (var result in regularEvents)
                             {
                                 CreateEventCardFromData(result);
                             }
                         }
 
-                        if (olympiadEvents.Any() && educationalEvents.Any())
+                        if (regularEvents.Any() && educationalEvents.Any())
                         {
                             var separator = new Border
                             {
@@ -452,7 +493,7 @@ namespace GenioStudentsApp
             {
                 if (border.Tag != null && border.Tag.ToString() == studentId.ToString())
                 {
-                    border.Background = (SolidColorBrush)FindResource("AccentColor");
+                    border.Style = (Style)FindResource("SelectedStudentItemStyle");
                     LoadSelectedStudentInfo(studentId);
                     LoadEventsForStudent(studentId);
                     break;
@@ -465,7 +506,7 @@ namespace GenioStudentsApp
         {
             foreach (Border border in StudentsList.Children)
             {
-                border.Background = (SolidColorBrush)FindResource("CalendarDayHover");
+                border.Style = (Style)FindResource("UnselectedStudentItemStyle");
             }
         }
 
@@ -523,17 +564,41 @@ namespace GenioStudentsApp
             return "Не указана";
         }
 
+        /// <summary>
+        /// Заполнение формы информацией об учащемся
+        /// </summary>
         private void LoadStudentInfoToForm(Student student)
         {
+            // Используем динамические ресурсы для цветов
+            var textColor = (SolidColorBrush)FindResource("LightTextColor");
+            var labelColor = (SolidColorBrush)FindResource("IconGrayColor");
+
             StudentNameValue.Text = student.last_name + " " + student.first_name + " " + student.middle_name;
+            StudentNameValue.Foreground = textColor;
+
             StudentBirthDateValue.Text = student.birth_date.ToString("dd.MM.yyyy");
+            StudentBirthDateValue.Foreground = textColor;
+
             StudentCourseValue.Text = student.course_number.ToString();
+            StudentCourseValue.Foreground = textColor;
+
             StudentGroupValue.Text = student.Group?.group_name ?? "Не указана";
+            StudentGroupValue.Foreground = textColor;
+
             StudentSpecializationValue.Text = GetStudentSpecializationName(student.student_id);
+            StudentSpecializationValue.Foreground = textColor;
+
             StudentAdmissionDateValue.Text = student.admission_date.ToString("dd.MM.yyyy");
+            StudentAdmissionDateValue.Foreground = textColor;
+
             StudentGraduationDateValue.Text = student.graduation_date?.ToString("dd.MM.yyyy") ?? "Не указано";
+            StudentGraduationDateValue.Foreground = textColor;
+
             StudentPhoneValue.Text = student.phone ?? "Не указано";
+            StudentPhoneValue.Foreground = textColor;
+
             StudentHomePhoneValue.Text = student.home_phone ?? "Не указано";
+            StudentHomePhoneValue.Foreground = textColor;
         }
 
         private void StudentItem_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -545,6 +610,7 @@ namespace GenioStudentsApp
                 if (e.ClickCount == 2)
                 {
                     selectedStudentId = studentId;
+                    LoadSelectedStudentInfo(studentId);
                     ShowStudentInfo();
                 }
                 else
@@ -586,6 +652,11 @@ namespace GenioStudentsApp
             StudentInfoSection.Visibility = Visibility.Collapsed;
             EventsSection.Visibility = Visibility.Visible;
             studentInfoVisible = false;
+
+            if (selectedStudentId > 0)
+            {
+                LoadEventsForStudent(selectedStudentId);
+            }
         }
 
         private void AddButton_Click(object sender, RoutedEventArgs e)
@@ -715,7 +786,6 @@ namespace GenioStudentsApp
             var button = sender as RadioButton;
             if (button != null)
             {
-                // Обновляем положение выделения
                 if (button.Name == "StudentsModeBtn")
                 {
                     ModeSelector.Margin = new Thickness(2, 0, 0, 0);

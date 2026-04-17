@@ -193,7 +193,7 @@
 
                                     <!-- Выбор специальности -->
                                     <TextBlock Grid.Row="1" Text="Специальность:" FontSize="12" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,5"/>
-                                    <ComboBox x:Name="GroupSpecialtyComboBox" Grid.Row="2" Style="{StaticResource CustomComboBoxStyle}" Height="35" Margin="0,0,0,15" SelectionChanged="GroupSpecialtyComboBox_SelectionChanged"/>
+                                    <ComboBox x:Name="GroupSpecialtyComboBox" Grid.Row="2" Style="{StaticResource CustomComboBoxStyle}" ItemContainerStyle="{DynamicResource CustomComboBoxItemStyle}" Height="35" Margin="0,0,0,15" SelectionChanged="GroupSpecialtyComboBox_SelectionChanged"/>
 
                                     <!-- Номер группы и куратор в одной строке -->
                                     <Grid Grid.Row="3" Margin="0,0,0,15">
@@ -227,7 +227,7 @@
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="0" Text="Куратор:" FontSize="12" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                            <ComboBox x:Name="GroupCuratorComboBox" Grid.Column="1" Style="{StaticResource SearchableComboBoxStyle}" Height="35"/>
+                                            <ComboBox x:Name="GroupCuratorComboBox" Grid.Column="1" Style="{StaticResource SearchableComboBoxStyle}" ItemContainerStyle="{DynamicResource CustomComboBoxItemStyle}" Height="35"/>
                                         </Grid>
                                     </Grid>
 

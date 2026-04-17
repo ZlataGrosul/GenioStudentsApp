@@ -431,7 +431,6 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    // Используем хранимую процедуру для получения всех сотрудников
                     var employeesResult = context.usp_Employees_GetAll().ToList();
                     allEmployees = employeesResult.Select(e => new Employee
                     {
@@ -1229,7 +1228,6 @@ namespace GenioStudentsApp
             if (StudentSearchTextBox.Text == "Поиск...")
             {
                 StudentSearchTextBox.Text = "";
-                StudentSearchTextBox.Foreground = Brushes.White;
             }
         }
 

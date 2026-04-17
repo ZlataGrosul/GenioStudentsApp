@@ -16,6 +16,7 @@ namespace GenioStudentsApp
     {
         private bool filtersVisible = false;
         private bool groupInfoVisible = false;
+        private bool eventInfoVisible = false;
         private int selectedEventId = 0;
         private int selectedGroupId = 0;
         private Event selectedEvent = null;
@@ -23,14 +24,16 @@ namespace GenioStudentsApp
         private List<Event> allGroupEvents = new List<Event>();
         private List<Event> filteredEvents = new List<Event>();
         private List<Group> allGroups = new List<Group>();
-        private List<Group> filteredGroups = new List<Group>();
         private List<GroupEvent> eventParticipants = new List<GroupEvent>();
-        private List<Specialization> allSpecializations = new List<Specialization>();
         private string currentSearchText = "";
-        private List<int> selectedSpecializationIds = new List<int>();
-        private List<int> selectedCourses = new List<int>() { 1, 2, 3, 4 };
         private Dictionary<int, string> specializationsDict = new Dictionary<int, string>();
         private Dictionary<int, string> curatorsDict = new Dictionary<int, string>();
+        private TextBox currentDateTextBox = null;
+        private DateTime filterStartDate = DateTime.Now.AddYears(-3);
+        private DateTime filterEndDate = DateTime.Now.AddYears(1);
+        private int currentCuratorFilter = 0;
+        private List<Employee> allCurators = new List<Employee>();
+        private Dictionary<int, List<int>> eventCurators = new Dictionary<int, List<int>>();
 
         public GroupEventsPage()
         {
@@ -51,6 +54,10 @@ namespace GenioStudentsApp
                 {
                     LoadGroupsForEvent(selectedEventId);
                 }
+                if (selectedEvent != null && eventInfoVisible)
+                {
+                    LoadEventInfoToForm(selectedEvent);
+                }
                 if (selectedGroup != null && groupInfoVisible)
                 {
                     LoadGroupInfoToForm(selectedGroup);
@@ -65,12 +72,9 @@ namespace GenioStudentsApp
             LoadSpecializationsFromDatabase();
             LoadAllGroupsFromDatabase();
             LoadAllGroupEventsFromDatabase();
-            CreateSpecializationCheckBoxes();
-            selectedCourses = new List<int> { 1, 2, 3, 4 };
-            Course1.IsChecked = true;
-            Course2.IsChecked = true;
-            Course3.IsChecked = true;
-            Course4.IsChecked = true;
+            LoadCuratorsToComboBox();
+            LoadEventCurators();
+            UpdateFilterDateTexts();
             SearchTextBox.TextChanged += SearchTextBox_TextChanged;
             ApplyAllFilters();
         }
@@ -82,12 +86,7 @@ namespace GenioStudentsApp
                 using (var context = new GenioStudentsEntities())
                 {
                     var result = context.usp_Specializations_GetAll();
-                    allSpecializations = result.Select(r => new Specialization
-                    {
-                        specialization_id = r.specialization_id,
-                        spec_name = r.spec_name
-                    }).OrderBy(s => s.spec_name).ToList();
-                    specializationsDict = allSpecializations.ToDictionary(s => s.specialization_id, s => s.spec_name);
+                    specializationsDict = result.ToDictionary(r => r.specialization_id, r => r.spec_name);
                 }
             }
             catch (Exception ex)
@@ -131,6 +130,7 @@ namespace GenioStudentsApp
                 using (var context = new GenioStudentsEntities())
                 {
                     allGroupEvents = context.Events
+                        .Include("EventType")
                         .Where(e => e.is_group_event == true)
                         .OrderByDescending(e => e.event_date)
                         .ToList();
@@ -143,28 +143,99 @@ namespace GenioStudentsApp
             }
         }
 
-        private void CreateSpecializationCheckBoxes()
+        private void LoadCuratorsToComboBox()
         {
-            SpecializationFilters.Children.Clear();
-            selectedSpecializationIds.Clear();
-
-            foreach (var spec in allSpecializations)
+            try
             {
-                var checkBox = new CheckBox
+                using (var context = new GenioStudentsEntities())
                 {
-                    Content = spec.spec_name,
-                    Tag = spec.specialization_id,
-                    Margin = new Thickness(0, 0, 0, 8),
-                    Style = (Style)FindResource("ReportCheckBoxStyle"),
-                    FontSize = 12,
-                    IsChecked = true
-                };
+                    var employeesResult = context.usp_Employees_GetAll().ToList();
+                    allCurators = employeesResult.Select(e => new Employee
+                    {
+                        employee_id = e.employee_id,
+                        last_name = e.last_name,
+                        first_name = e.first_name,
+                        middle_name = e.middle_name,
+                        phone = e.phone
+                    }).ToList();
 
-                checkBox.Checked += SpecializationCheckBox_Changed;
-                checkBox.Unchecked += SpecializationCheckBox_Changed;
+                    CuratorComboBox.Items.Clear();
+                    CuratorComboBox.Items.Add(new ComboBoxItem { Content = "Все кураторы", Tag = 0 });
 
-                selectedSpecializationIds.Add(spec.specialization_id);
-                SpecializationFilters.Children.Add(checkBox);
+                    foreach (var curator in allCurators)
+                    {
+                        string fullName = curator.last_name + " " + curator.first_name;
+                        if (!string.IsNullOrEmpty(curator.middle_name))
+                            fullName += " " + curator.middle_name;
+
+                        CuratorComboBox.Items.Add(new ComboBoxItem
+                        {
+                            Content = fullName,
+                            Tag = curator.employee_id
+                        });
+                    }
+                    CuratorComboBox.SelectedIndex = 0;
+                    CuratorComboBox.SelectionChanged += CuratorComboBox_SelectionChanged;
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка загрузки кураторов: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadEventCurators()
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var groupEvents = context.GroupEvents
+                        .Include("Group")
+                        .Where(ge => ge.Group != null && ge.Group.curator_id.HasValue)
+                        .ToList();
+
+                    eventCurators.Clear();
+
+                    foreach (var ge in groupEvents)
+                    {
+                        if (ge.Group.curator_id.HasValue)
+                        {
+                            if (!eventCurators.ContainsKey(ge.event_id))
+                                eventCurators[ge.event_id] = new List<int>();
+
+                            if (!eventCurators[ge.event_id].Contains(ge.Group.curator_id.Value))
+                                eventCurators[ge.event_id].Add(ge.Group.curator_id.Value);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Ошибка загрузки кураторов мероприятий: " + ex.Message);
+            }
+        }
+
+        private void UpdateFilterDateTexts()
+        {
+            FilterDateFromText.Text = filterStartDate.ToString("dd.MM.yyyy");
+            FilterDateToText.Text = filterEndDate.ToString("dd.MM.yyyy");
+        }
+
+        private bool DoesEventHaveMatchingGroup(int eventId, HashSet<int> matchingGroupIds)
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    return context.GroupEvents
+                        .Any(ge => ge.event_id == eventId && matchingGroupIds.Contains(ge.group_id));
+                }
+            }
+            catch
+            {
+                return false;
             }
         }
 
@@ -174,15 +245,39 @@ namespace GenioStudentsApp
             {
                 filteredEvents = new List<Event>(allGroupEvents);
 
+                // Поиск по названию мероприятия, месту, номинациям и группам-участникам
                 if (!string.IsNullOrWhiteSpace(currentSearchText) && currentSearchText != "Поиск...")
                 {
                     string searchLower = currentSearchText.ToLower();
+
+                    // Получаем ID групп, которые соответствуют поиску
+                    var matchingGroupIds = allGroups
+                        .Where(g => g.group_name.ToLower().Contains(searchLower) ||
+                                    (specializationsDict.ContainsKey(g.specialization_id) &&
+                                     specializationsDict[g.specialization_id].ToLower().Contains(searchLower)))
+                        .Select(g => g.group_id)
+                        .ToHashSet();
+
                     filteredEvents = filteredEvents
                         .Where(e => e.event_name.ToLower().Contains(searchLower) ||
-                                    e.event_location.ToLower().Contains(searchLower) ||
-                                    (e.nominations != null && e.nominations.ToLower().Contains(searchLower)))
+                                    (e.event_location != null && e.event_location.ToLower().Contains(searchLower)) ||
+                                    (e.nominations != null && e.nominations.ToLower().Contains(searchLower)) ||
+                                    DoesEventHaveMatchingGroup(e.event_id, matchingGroupIds))
                         .ToList();
                 }
+
+                // Фильтр по куратору
+                if (currentCuratorFilter > 0)
+                {
+                    filteredEvents = filteredEvents
+                        .Where(e => eventCurators.ContainsKey(e.event_id) && eventCurators[e.event_id].Contains(currentCuratorFilter))
+                        .ToList();
+                }
+
+                // Фильтр по диапазону дат
+                filteredEvents = filteredEvents
+                    .Where(e => e.event_date.Date >= filterStartDate.Date && e.event_date.Date <= filterEndDate.Date)
+                    .ToList();
 
                 filteredEvents = filteredEvents.OrderByDescending(e => e.event_date).ToList();
                 UpdateEventsList();
@@ -204,46 +299,18 @@ namespace GenioStudentsApp
                     selectedEvent = null;
                     selectedEventId = 0;
 
-                    if (allGroupEvents.Count > 0)
+                    EventsList.Children.Clear();
+                    var messageText = new TextBlock
                     {
-                        var messageText = new TextBlock
-                        {
-                            Text = "Нет мероприятий, соответствующих поиску",
-                            Foreground = (SolidColorBrush)FindResource("LightTextColor"),
-                            FontSize = 14,
-                            HorizontalAlignment = HorizontalAlignment.Center,
-                            VerticalAlignment = VerticalAlignment.Center,
-                            TextAlignment = TextAlignment.Center,
-                            Margin = new Thickness(0, 20, 0, 0)
-                        };
-                        GroupsList.Children.Add(messageText);
-                    }
-                }
-
-                filteredGroups = new List<Group>(allGroups);
-
-                if (!string.IsNullOrWhiteSpace(currentSearchText) && currentSearchText != "Поиск...")
-                {
-                    string searchLower = currentSearchText.ToLower();
-                    filteredGroups = filteredGroups
-                        .Where(g => g.group_name.ToLower().Contains(searchLower) ||
-                                    (specializationsDict.ContainsKey(g.specialization_id) &&
-                                     specializationsDict[g.specialization_id].ToLower().Contains(searchLower)))
-                        .ToList();
-                }
-
-                if (selectedSpecializationIds.Count > 0 && selectedSpecializationIds.Count < allSpecializations.Count)
-                {
-                    filteredGroups = filteredGroups
-                        .Where(g => selectedSpecializationIds.Contains(g.specialization_id))
-                        .ToList();
-                }
-
-                if (selectedCourses.Count > 0 && selectedCourses.Count < 4)
-                {
-                    filteredGroups = filteredGroups
-                        .Where(g => GetCourseFromGroupName(g.group_name).Any(c => selectedCourses.Contains(c)))
-                        .ToList();
+                        Text = "Нет мероприятий, соответствующих выбранным фильтрам",
+                        Foreground = (SolidColorBrush)FindResource("LightTextColor"),
+                        FontSize = 14,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        TextAlignment = TextAlignment.Center,
+                        Margin = new Thickness(0, 20, 0, 0)
+                    };
+                    EventsList.Children.Add(messageText);
                 }
             }
             catch (Exception ex)
@@ -251,17 +318,6 @@ namespace GenioStudentsApp
                 CustomMessageBox.Show("Ошибка применения фильтров: " + ex.Message, "Ошибка",
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
-        }
-
-        private List<int> GetCourseFromGroupName(string groupName)
-        {
-            var courses = new List<int>();
-            if (string.IsNullOrEmpty(groupName)) return courses;
-            if (groupName.Contains("1") || groupName.Contains("11")) courses.Add(1);
-            if (groupName.Contains("2") || groupName.Contains("22")) courses.Add(2);
-            if (groupName.Contains("3") || groupName.Contains("33")) courses.Add(3);
-            if (groupName.Contains("4") || groupName.Contains("44")) courses.Add(4);
-            return courses;
         }
 
         private void UpdateEventsList()
@@ -302,10 +358,7 @@ namespace GenioStudentsApp
             var dateTextBlock = new TextBlock
             {
                 Text = eventItem.event_date.ToString("dd.MM.yyyy"),
-                Foreground = (SolidColorBrush)FindResource("WindowBackground"),
-                FontSize = 11,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 10, 0)
+                Style = (Style)FindResource("EventDateTextBlockStyle")
             };
 
             var infoButton = new Button
@@ -471,6 +524,10 @@ namespace GenioStudentsApp
                 }
             }
             selectedEventId = eventId;
+            if (eventInfoVisible && selectedEvent != null)
+            {
+                LoadEventInfoToForm(selectedEvent);
+            }
         }
 
         private void ResetEventSelection()
@@ -507,7 +564,80 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
                 return;
             }
-            // Можно реализовать показ информации о мероприятии
+
+            if (filtersVisible)
+            {
+                FiltersPanel.Visibility = Visibility.Collapsed;
+                filtersVisible = false;
+                GroupsSection.Margin = new Thickness(10, 0, 20, 15);
+                GroupsSection.Height = Double.NaN;
+                GroupsSection.VerticalAlignment = VerticalAlignment.Stretch;
+                FiltersBtn.Style = (Style)FindResource("FiltersButtonStyle");
+            }
+
+            if (groupInfoVisible)
+            {
+                GroupInfoSection.Visibility = Visibility.Collapsed;
+                groupInfoVisible = false;
+            }
+
+            RightSectionTitle.Text = "О мероприятии";
+            GroupsSection.Visibility = Visibility.Collapsed;
+            EventInfoSection.Visibility = Visibility.Visible;
+            eventInfoVisible = true;
+            LoadEventInfoToForm(selectedEvent);
+        }
+
+        private void LoadEventInfoToForm(Event eventItem)
+        {
+            var textColor = (SolidColorBrush)FindResource("LightTextColor");
+            var labelColor = (SolidColorBrush)FindResource("IconGrayColor");
+
+            EventDateValue.Text = eventItem.event_date.ToString("dd.MM.yyyy");
+            EventDateValue.Foreground = textColor;
+
+            EventNameValue.Text = eventItem.event_name;
+            EventNameValue.Foreground = textColor;
+
+            EventLevelValue.Text = eventItem.event_level ?? "Не указан";
+            EventLevelValue.Foreground = textColor;
+
+            EventTypeValue.Text = eventItem.EventType?.type_name ?? "Не указан";
+            EventTypeValue.Foreground = textColor;
+
+            EventNominationsValue.Text = eventItem.nominations ?? "Не указаны";
+            EventNominationsValue.Foreground = textColor;
+
+            EventLocationValue.Text = eventItem.event_location ?? "Не указано";
+            EventLocationValue.Foreground = textColor;
+
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var results = context.GroupEvents
+                        .Where(ge => ge.event_id == eventItem.event_id)
+                        .Select(ge => ge.result)
+                        .Distinct()
+                        .ToList();
+
+                    if (results.Any() && results.Any(r => !string.IsNullOrEmpty(r)))
+                    {
+                        EventResultValue.Text = string.Join(", ", results.Where(r => !string.IsNullOrEmpty(r)));
+                        EventResultValue.Foreground = textColor;
+                    }
+                    else
+                    {
+                        EventResultValue.Text = "Нет данных о результатах";
+                        EventResultValue.Foreground = labelColor;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                EventResultValue.Text = "Ошибка загрузки результатов: " + ex.Message;
+                EventResultValue.Foreground = (SolidColorBrush)FindResource("AccentColor");
+            }
         }
 
         private void LoadSelectedGroupInfo(int groupId)
@@ -538,13 +668,20 @@ namespace GenioStudentsApp
 
         private void LoadGroupInfoToForm(Group group)
         {
+            var textColor = (SolidColorBrush)FindResource("LightTextColor");
+
             GroupNameValue.Text = group.group_name;
+            GroupNameValue.Foreground = textColor;
+
             GroupSpecializationValue.Text = specializationsDict.ContainsKey(group.specialization_id)
                 ? specializationsDict[group.specialization_id]
                 : "Не указана";
+            GroupSpecializationValue.Foreground = textColor;
+
             GroupCuratorValue.Text = group.curator_id.HasValue && curatorsDict.ContainsKey(group.curator_id.Value)
                 ? curatorsDict[group.curator_id.Value]
                 : "Не назначен";
+            GroupCuratorValue.Foreground = textColor;
         }
 
         private void ShowGroupInfo()
@@ -564,6 +701,12 @@ namespace GenioStudentsApp
                 GroupsSection.Height = Double.NaN;
                 GroupsSection.VerticalAlignment = VerticalAlignment.Stretch;
                 FiltersBtn.Style = (Style)FindResource("FiltersButtonStyle");
+            }
+
+            if (eventInfoVisible)
+            {
+                EventInfoSection.Visibility = Visibility.Collapsed;
+                eventInfoVisible = false;
             }
 
             RightSectionTitle.Text = "О группе";
@@ -615,9 +758,11 @@ namespace GenioStudentsApp
         private void BackButton_Click(object sender, RoutedEventArgs e)
         {
             RightSectionTitle.Text = "Группы-участники";
+            EventInfoSection.Visibility = Visibility.Collapsed;
             GroupInfoSection.Visibility = Visibility.Collapsed;
             GroupsSection.Visibility = Visibility.Visible;
             groupInfoVisible = false;
+            eventInfoVisible = false;
         }
 
         private void SearchTextBox_GotFocus(object sender, RoutedEventArgs e)
@@ -647,14 +792,27 @@ namespace GenioStudentsApp
         private void FiltersBtn_Click(object sender, RoutedEventArgs e)
         {
             filtersVisible = !filtersVisible;
-
             if (filtersVisible)
             {
                 FiltersPanel.Visibility = Visibility.Visible;
-                GroupsSection.Margin = new Thickness(10, 0, 20, 260);
-                GroupsSection.Height = 250;
+                FiltersPanel.Margin = new Thickness(10, 0, 20, 15);
+                GroupsSection.Margin = new Thickness(10, 0, 20, 225);
+                GroupsSection.Height = 280;
                 GroupsSection.VerticalAlignment = VerticalAlignment.Top;
                 FiltersBtn.Style = (Style)FindResource("FiltersButtonActiveStyle");
+                if (eventInfoVisible)
+                {
+                    eventInfoVisible = false;
+                    EventInfoSection.Visibility = Visibility.Collapsed;
+                    GroupsSection.Visibility = Visibility.Visible;
+                }
+                if (groupInfoVisible)
+                {
+                    groupInfoVisible = false;
+                    GroupInfoSection.Visibility = Visibility.Collapsed;
+                    GroupsSection.Visibility = Visibility.Visible;
+                }
+                RightSectionTitle.Text = "Группы-участники";
             }
             else
             {
@@ -735,44 +893,59 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
             }
         }
-        private void SpecializationCheckBox_Changed(object sender, RoutedEventArgs e)
+
+        private void CuratorComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            var checkBox = sender as CheckBox;
-            if (checkBox != null && checkBox.Tag is int specId)
+            var selectedItem = CuratorComboBox.SelectedItem as ComboBoxItem;
+            if (selectedItem != null && selectedItem.Tag != null)
             {
-                if (checkBox.IsChecked == true)
-                {
-                    if (!selectedSpecializationIds.Contains(specId))
-                        selectedSpecializationIds.Add(specId);
-                }
-                else
-                {
-                    selectedSpecializationIds.Remove(specId);
-                }
+                currentCuratorFilter = (int)selectedItem.Tag;
                 ApplyAllFilters();
             }
         }
 
-        private void CourseCheckBox_Changed(object sender, RoutedEventArgs e)
+        private void FilterDateFromButton_Click(object sender, RoutedEventArgs e)
         {
-            var checkBox = sender as CheckBox;
-            if (checkBox != null)
-            {
-                int courseNumber = 0;
-                if (checkBox.Name == "Course1") courseNumber = 1;
-                else if (checkBox.Name == "Course2") courseNumber = 2;
-                else if (checkBox.Name == "Course3") courseNumber = 3;
-                else if (checkBox.Name == "Course4") courseNumber = 4;
+            currentDateTextBox = FilterDateFromText;
+            ShowDatePicker(filterStartDate);
+        }
 
-                if (checkBox.IsChecked == true)
+        private void FilterDateToButton_Click(object sender, RoutedEventArgs e)
+        {
+            currentDateTextBox = FilterDateToText;
+            ShowDatePicker(filterEndDate);
+        }
+
+        private void ShowDatePicker(DateTime initialDate)
+        {
+            DatePickerCalendar.SelectedDate = initialDate;
+            DatePickerCalendar.DisplayDate = initialDate;
+            if (currentDateTextBox == FilterDateFromText)
+            {
+                DatePickerPopup.PlacementTarget = FilterDateFromButton;
+            }
+            else
+            {
+                DatePickerPopup.PlacementTarget = FilterDateToButton;
+            }
+            DatePickerPopup.IsOpen = true;
+        }
+
+        private void DatePickerCalendar_SelectedDatesChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (DatePickerCalendar.SelectedDate.HasValue && currentDateTextBox != null)
+            {
+                var selectedDate = DatePickerCalendar.SelectedDate.Value;
+                if (currentDateTextBox.Name == "FilterDateFromText")
                 {
-                    if (!selectedCourses.Contains(courseNumber))
-                        selectedCourses.Add(courseNumber);
+                    filterStartDate = selectedDate;
                 }
-                else
+                else if (currentDateTextBox.Name == "FilterDateToText")
                 {
-                    selectedCourses.Remove(courseNumber);
+                    filterEndDate = selectedDate;
                 }
+                currentDateTextBox.Text = selectedDate.ToString("dd.MM.yyyy");
+                DatePickerPopup.IsOpen = false;
                 ApplyAllFilters();
             }
         }
@@ -780,27 +953,15 @@ namespace GenioStudentsApp
         private void ResetFiltersButton_Click(object sender, RoutedEventArgs e)
         {
             currentSearchText = "";
+            currentCuratorFilter = 0;
+            filterStartDate = DateTime.Now.AddYears(-3);
+            filterEndDate = DateTime.Now.AddYears(1);
+
             SearchTextBox.Text = "Поиск...";
             SearchTextBox.Foreground = new SolidColorBrush(Color.FromArgb(255, 140, 140, 140));
 
-            foreach (var child in SpecializationFilters.Children)
-            {
-                if (child is CheckBox cb)
-                {
-                    cb.IsChecked = true;
-                    if (cb.Tag is int specId && !selectedSpecializationIds.Contains(specId))
-                        selectedSpecializationIds.Add(specId);
-                }
-            }
-
-            Course1.IsChecked = true;
-            Course2.IsChecked = true;
-            Course3.IsChecked = true;
-            Course4.IsChecked = true;
-
-            selectedCourses.Clear();
-            selectedCourses.AddRange(new[] { 1, 2, 3, 4 });
-
+            CuratorComboBox.SelectedIndex = 0;
+            UpdateFilterDateTexts();
             ApplyAllFilters();
         }
     }

@@ -1064,6 +1064,54 @@ namespace GenioStudentsApp
             }
         }
 
+        /// Копирование таблицы в буфер обмена в формате, подходящем для Word/PowerPoint
+        private void CopyTableButton_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (currentRatingList == null || !currentRatingList.Any())
+                {
+                    CustomMessageBox.Show("Нет данных для копирования", "Внимание",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                    return;
+                }
+
+                var clipboardText = new System.Text.StringBuilder();
+
+                // Заголовки
+                clipboardText.AppendLine("№\tФИО\tМероприятий\tПобед\tКурс\tГруппа");
+
+                // Данные
+                foreach (var item in currentRatingList)
+                {
+                    clipboardText.AppendLine($"{item.Position}\t{item.FullName}\t{item.EventCount}\t{item.WinsCount}\t{item.Course}\t{item.Group}");
+                }
+
+                // Копируем в буфер обмена
+                Clipboard.SetText(clipboardText.ToString());
+
+                CustomMessageBox.Show("Таблица скопирована в буфер обмена!\n",
+                    "Копирование выполнено",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка копирования: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        /// Экранирование HTML символов
+        private string EscapeHtml(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            return text.Replace("&", "&amp;")
+                       .Replace("<", "&lt;")
+                       .Replace(">", "&gt;")
+                       .Replace("\"", "&quot;")
+                       .Replace("'", "&#39;");
+        }
+
         private class MonthData
         {
             public string MonthName { get; set; }

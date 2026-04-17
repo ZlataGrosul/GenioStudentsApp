@@ -466,6 +466,7 @@
     <Resource Include="images\deletePicture.png" />
     <Resource Include="images\addPicture.png" />
     <Resource Include="images\placeholder.jpg" />
+    <Resource Include="images\copyIcon.png" />
     <Content Include="Templates\ReportEventsTemplate.docx">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

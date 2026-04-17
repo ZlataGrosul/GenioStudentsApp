@@ -30,9 +30,9 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <Border Grid.Column="0" Background="{StaticResource MenuItemHoverColor}" CornerRadius="12" Height="35" Margin="0,0,10,0">
+                        <Border Grid.Column="0" Background="{DynamicResource MenuItemHoverColor}" CornerRadius="12" Height="35" Margin="0,0,10,0">
                             <Grid>
-                                <TextBox x:Name="StudentSearchTextBox" Background="Transparent" Foreground="{StaticResource LightTextColor}" BorderThickness="0" FontSize="14" VerticalContentAlignment="Center" CaretBrush="White" Padding="38,0,10,0" VerticalAlignment="Center" Text="Поиск..." MaxLength="200"/>
+                                <TextBox x:Name="StudentSearchTextBox" Style="{DynamicResource SearchTextBoxAddPageStyle}" BorderThickness="0" FontSize="14" VerticalContentAlignment="Center" Padding="38,0,10,0" VerticalAlignment="Center" Text="Поиск..." MaxLength="200"/>
                                 <Image Source="/Images/searchIcon.png" Width="20" Height="20" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0" Stretch="Uniform"/>
                             </Grid>
                         </Border>

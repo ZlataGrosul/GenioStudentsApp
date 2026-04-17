@@ -76,84 +76,132 @@
         <Border Grid.Row="1" Grid.ColumnSpan="2" Height="15" Background="Transparent"/>
 
         <!-- ЗАГОЛОВКИ РАЗДЕЛОВ -->
-        <TextBlock Grid.Row="2" Grid.Column="0" Text="Воспитательные работы групп" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="30,0,20,10" HorizontalAlignment="Left"/>
+        <TextBlock Grid.Row="2" Grid.Column="0" Text="Групповые мероприятия" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="30,0,20,10" HorizontalAlignment="Left"/>
         <TextBlock x:Name="RightSectionTitle" Grid.Row="2" Grid.Column="1" Text="Группы-участники" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="20,0,20,10" HorizontalAlignment="Left"/>
 
-        <!-- ЛЕВЫЙ ФРЕЙМ - СПИСОК ГРУППОВЫХ МЕРОПРИЯТИЙ -->
+        <!-- ЛЕВЫЙ ФРЕЙМ - СПИСОК ГРУППОВЫХ МЕРОПРИЯТИЙ (как в OlimpPage - Margin="20,0,10,15") -->
         <Border Grid.Row="3" Grid.Column="0" Background="{DynamicResource ReportFrameColor}" CornerRadius="8" Margin="20,0,10,15" x:Name="EventsSection" Style="{DynamicResource HoverFrameStyle}">
             <ScrollViewer Style="{DynamicResource CustomScrollViewerStyle}" Padding="15">
                 <StackPanel x:Name="EventsList"/>
             </ScrollViewer>
         </Border>
 
-        <!-- ПРАВЫЙ ФРЕЙМ - СПИСОК ГРУПП-УЧАСТНИКОВ -->
+        <!-- ПРАВЫЙ ФРЕЙМ - СПИСОК ГРУПП-УЧАСТНИКОВ (как в OlimpPage - Margin="10,0,20,15") -->
         <Border x:Name="GroupsSection" Grid.Row="3" Grid.Column="1" Background="{DynamicResource ReportFrameColor}" CornerRadius="8" Margin="10,0,20,15" Style="{DynamicResource HoverFrameStyle}">
             <ScrollViewer Style="{DynamicResource CustomScrollViewerStyle}" Padding="15">
                 <StackPanel x:Name="GroupsList"/>
             </ScrollViewer>
         </Border>
 
-        <!-- ПАНЕЛЬ ФИЛЬТРОВ -->
-        <Border x:Name="FiltersPanel" Grid.Row="3" Grid.Column="1" Background="{DynamicResource ReportFrameColor}" CornerRadius="10" Margin="10,0,20,15" Height="250" VerticalAlignment="Bottom" Visibility="Collapsed" Style="{DynamicResource HoverFrameStyle}">
-            <ScrollViewer Style="{DynamicResource CustomScrollViewerStyle}" Padding="15">
-                <StackPanel>
-                    <Grid Margin="0,0,0,15">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Orientation="Horizontal">
-                            <Image Source="/Images/filterIcon.png" Width="20" Height="20" Stretch="Uniform" Margin="0,0,10,0"/>
-                            <TextBlock Text="Фильтры" Foreground="{DynamicResource LightTextColor}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        </StackPanel>
-                        <Button x:Name="ResetFiltersButton" Grid.Column="2" Style="{DynamicResource ClearFilterButtonStyle}" Width="38" Height="38" HorizontalAlignment="Right" Click="ResetFiltersButton_Click" ToolTip="Сбросить фильтры">
-                            <Image Source="/Images/cleanicon.png" Width="20" Height="20" Stretch="Uniform"/>
-                        </Button>
-                    </Grid>
+        <!-- ПАНЕЛЬ ФИЛЬТРОВ (как в OlimpPage - Margin="10,0,20,15", Height="205") -->
+        <Border x:Name="FiltersPanel" Grid.Row="3" Grid.Column="1" Background="{DynamicResource ReportFrameColor}" CornerRadius="10" Margin="10,0,20,15" Height="205" VerticalAlignment="Bottom" Visibility="Collapsed" Style="{DynamicResource HoverFrameStyle}">
+            <StackPanel Margin="15">
+                <Grid Margin="0,0,0,15">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal">
+                        <Image Source="/Images/filterIcon.png" Width="20" Height="20" Stretch="Uniform" Margin="0,0,10,0"/>
+                        <TextBlock Text="Фильтры" Foreground="{DynamicResource LightTextColor}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <Button x:Name="ResetFiltersButton" Grid.Column="2" Style="{DynamicResource ClearFilterButtonStyle}" Width="38" Height="38" HorizontalAlignment="Right" Click="ResetFiltersButton_Click" ToolTip="Сбросить фильтры">
+                        <Image Source="/Images/cleanicon.png" Width="20" Height="20" Stretch="Uniform"/>
+                    </Button>
+                </Grid>
 
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
+                <!-- КУРАТОРЫ -->
+                <ComboBox x:Name="CuratorComboBox" Style="{DynamicResource SearchableComboBoxStyle}" ItemContainerStyle="{DynamicResource CustomComboBoxItemStyle}" Height="40" FontSize="13" Margin="0,0,0,15" IsEditable="True" IsTextSearchEnabled="True" TextSearch.TextPath="Content"/>
 
-                        <!-- СПЕЦИАЛЬНОСТИ -->
-                        <Border Grid.Column="0" Background="{DynamicResource ReportFrameColor}" CornerRadius="8" Padding="18" Margin="0,0,8,0" Style="{DynamicResource HoverFrameStyle}">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
-                                </Grid.RowDefinitions>
-                                <TextBlock Text="Специальность" Grid.Row="0" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="0,0,0,10"/>
-                                <ScrollViewer Grid.Row="1" MaxHeight="140" Style="{DynamicResource CustomScrollViewerStyle}" VerticalScrollBarVisibility="Auto">
-                                    <StackPanel x:Name="SpecializationFilters"/>
-                                </ScrollViewer>
-                            </Grid>
-                        </Border>
+                <!-- ПЕРИОД (как в OlimpPage) -->
+                <Grid Margin="0,0,0,15">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-                        <!-- КУРСЫ -->
-                        <Border Grid.Column="1" Background="{DynamicResource ReportFrameColor}" CornerRadius="8" Padding="18" Margin="8,0,0,0" Style="{DynamicResource HoverFrameStyle}">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
-                                </Grid.RowDefinitions>
-                                <TextBlock Text="Курс" Grid.Row="0" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="0,0,0,10"/>
-                                <StackPanel Grid.Row="1">
-                                    <CheckBox x:Name="Course1" Content="1 курс" Margin="0,0,0,10" Style="{DynamicResource ReportCheckBoxStyle}" FontSize="12" Checked="CourseCheckBox_Changed" Unchecked="CourseCheckBox_Changed"/>
-                                    <CheckBox x:Name="Course2" Content="2 курс" Margin="0,0,0,10" Style="{DynamicResource ReportCheckBoxStyle}" FontSize="12" Checked="CourseCheckBox_Changed" Unchecked="CourseCheckBox_Changed"/>
-                                    <CheckBox x:Name="Course3" Content="3 курс" Margin="0,0,0,10" Style="{DynamicResource ReportCheckBoxStyle}" FontSize="12" Checked="CourseCheckBox_Changed" Unchecked="CourseCheckBox_Changed"/>
-                                    <CheckBox x:Name="Course4" Content="4 курс" Style="{DynamicResource ReportCheckBoxStyle}" FontSize="12" Checked="CourseCheckBox_Changed" Unchecked="CourseCheckBox_Changed"/>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                    </Grid>
-                </StackPanel>
-            </ScrollViewer>
+                    <TextBlock Text="Период" Grid.Column="0" FontSize="13" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+
+                    <Border x:Name="FilterDateFromBorder" Grid.Column="1" Background="{DynamicResource WindowBackground}" CornerRadius="8" Height="40" Margin="0,0,15,0">
+                        <Grid>
+                            <TextBox x:Name="FilterDateFromText" Background="Transparent" Foreground="{DynamicResource LightTextColor}" BorderThickness="0" Padding="12,0,35,0" VerticalAlignment="Center" FontSize="13" IsReadOnly="True"/>
+                            <Button x:Name="FilterDateFromButton" Style="{DynamicResource DatePickerButtonStyle}" HorizontalAlignment="Right" Width="35" Height="40" Click="FilterDateFromButton_Click">
+                                <Image Source="{DynamicResource DatePickerIcon}" Width="18" Height="18" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="По" Grid.Column="2" FontSize="13" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Center" Margin="15,0,8,0"/>
+
+                    <Border x:Name="FilterDateToBorder" Grid.Column="3" Background="{DynamicResource WindowBackground}" CornerRadius="8" Height="40">
+                        <Grid>
+                            <TextBox x:Name="FilterDateToText" Background="Transparent" Foreground="{DynamicResource LightTextColor}" BorderThickness="0" Padding="12,0,35,0" VerticalAlignment="Center" FontSize="13" IsReadOnly="True"/>
+                            <Button x:Name="FilterDateToButton" Style="{DynamicResource DatePickerButtonStyle}" HorizontalAlignment="Right" Width="35" Height="40" Click="FilterDateToButton_Click">
+                                <Image Source="{DynamicResource DatePickerIcon}" Width="18" Height="18" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </StackPanel>
         </Border>
 
-        <!-- РАЗДЕЛ ИНФОРМАЦИИ О ГРУППЕ -->
+        <!-- РАЗДЕЛ ИНФОРМАЦИИ О МЕРОПРИЯТИИ (как в OlimpPage - Margin="10,0,20,15") -->
+        <Border x:Name="EventInfoSection" Grid.Row="3" Grid.Column="1" Background="{DynamicResource ReportFrameColor}" CornerRadius="8" Margin="10,0,20,15" Visibility="Collapsed" Style="{DynamicResource HoverFrameStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <ScrollViewer Grid.Row="1" Style="{DynamicResource CustomScrollViewerStyle}" Padding="15,0,15,15">
+                    <Grid x:Name="EventInfoGrid" Grid.IsSharedSizeScope="True">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="150"/>
+                            <ColumnDefinition Width="15"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Дата:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,20,0,15"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Название:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Уровень:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Вид:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Результаты:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Номинации:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="6" Grid.Column="0" Text="Место проведения:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,0,0,0"/>
+
+                        <TextBlock x:Name="EventDateValue" Grid.Row="0" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,20,10,15"/>
+                        <TextBlock x:Name="EventNameValue" Grid.Row="1" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,10,15" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="EventLevelValue" Grid.Row="2" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,10,15"/>
+                        <TextBlock x:Name="EventTypeValue" Grid.Row="3" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,10,15"/>
+                        <TextBlock x:Name="EventResultValue" Grid.Row="4" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,10,15" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="EventNominationsValue" Grid.Row="5" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,10,15" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="EventLocationValue" Grid.Row="6" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,10,0" TextWrapping="Wrap"/>
+                    </Grid>
+                </ScrollViewer>
+
+                <Button Grid.Row="2" Style="{DynamicResource CircleButtonStyle}" Width="40" Height="40" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,15,15" Click="BackButton_Click">
+                    <Image Source="/Images/backIcon.png" Width="24" Height="24" Stretch="Uniform"/>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- РАЗДЕЛ ИНФОРМАЦИИ О ГРУППЕ (как в OlimpPage - Margin="10,0,20,15") -->
         <Border x:Name="GroupInfoSection" Grid.Row="3" Grid.Column="1" Background="{DynamicResource ReportFrameColor}" CornerRadius="8" Margin="10,0,20,15" Visibility="Collapsed" Style="{DynamicResource HoverFrameStyle}">
             <Grid>
                 <Grid.RowDefinitions>
@@ -165,21 +213,23 @@
                 <ScrollViewer Grid.Row="1" Style="{DynamicResource CustomScrollViewerStyle}" Padding="15,0,15,15">
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="150"/>
+                            <ColumnDefinition Width="15"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
 
-                        <StackPanel Grid.Column="0" Margin="10,20,30,0">
-                            <TextBlock Text="Название группы:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Специальность:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Куратор:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="0,0,0,15"/>
-                        </StackPanel>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Название группы:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,20,0,15"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Специальность:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,0,0,15"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Куратор:" Style="{StaticResource InfoSectionLabelStyle}" Margin="10,0,0,15"/>
 
-                        <StackPanel Grid.Column="1" Margin="20">
-                            <TextBlock x:Name="GroupNameValue" FontSize="14" Foreground="#FFCCCCCC" Margin="0,0,0,15" TextWrapping="Wrap"/>
-                            <TextBlock x:Name="GroupSpecializationValue" FontSize="14" Foreground="#FFCCCCCC" Margin="0,0,0,15"/>
-                            <TextBlock x:Name="GroupCuratorValue" FontSize="14" Foreground="#FFCCCCCC" Margin="0,0,0,15"/>
-                        </StackPanel>
+                        <TextBlock x:Name="GroupNameValue" Grid.Row="0" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,20,10,15" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="GroupSpecializationValue" Grid.Row="1" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,10,15"/>
+                        <TextBlock x:Name="GroupCuratorValue" Grid.Row="2" Grid.Column="2" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,10,15"/>
                     </Grid>
                 </ScrollViewer>
 
@@ -189,16 +239,23 @@
             </Grid>
         </Border>
 
-        <!-- ПОДВАЛ С КНОПКАМИ - ИСПРАВЛЕНО: добавлен правильный обработчик -->
+        <!-- ПОДВАЛ С КНОПКАМИ -->
         <Border Grid.Row="4" Grid.Column="0" Background="Transparent" Margin="20,0,20,20" Height="60">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                <Button Style="{DynamicResource PurpleCircleButtonStyle}" Width="35" Height="35" Margin="0,0,10,0" Click="AddGroupEventButton_Click" ToolTip="Добавить участие группы">
+                <Button Style="{DynamicResource PurpleCircleButtonStyle}" Width="35" Height="35" Margin="0,0,10,0" Click="AddGroupEventButton_Click" ToolTip="Добавить групповое мероприятие">
                     <Image Source="/Images/addIcon.png" Width="24" Height="24" Stretch="Uniform"/>
                 </Button>
-                <Button Style="{DynamicResource PurpleCircleButtonStyle}" Width="35" Height="35" Margin="0,0,10,0" Click="EditGroupEventButton_Click" ToolTip="Редактировать участие группы">
+                <Button Style="{DynamicResource PurpleCircleButtonStyle}" Width="35" Height="35" Margin="0,0,10,0" Click="EditGroupEventButton_Click" ToolTip="Редактировать мероприятие">
                     <Image Source="/Images/editIcon.png" Width="17" Height="17" Stretch="Uniform"/>
                 </Button>
             </StackPanel>
         </Border>
+
+        <!-- КАЛЕНДАРЬ -->
+        <Popup x:Name="DatePickerPopup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Slide" VerticalOffset="5">
+            <Border Background="{DynamicResource CalendarBackground}" BorderBrush="{DynamicResource AccentColor}" BorderThickness="2" CornerRadius="8" Padding="8">
+                <Calendar x:Name="DatePickerCalendar" Style="{DynamicResource CustomCalendarStyle}" SelectionMode="SingleDate" SelectedDatesChanged="DatePickerCalendar_SelectedDatesChanged"/>
+            </Border>
+        </Popup>
     </Grid>
 </Page>

@@ -411,7 +411,6 @@ namespace GenioStudentsApp
             if (SearchTextBox.Text == "Поиск...")
             {
                 SearchTextBox.Text = "";
-                SearchTextBox.Foreground = Brushes.White;
             }
         }
 

@@ -78,7 +78,7 @@
             </ScrollViewer>
         </Border>
 
-        <!-- РАЗДЕЛ ИНФОРМАЦИИ ОБ УЧАЩЕМСЯ -->
+        <!-- РАЗДЕЛ ИНФОРМАЦИИ ОБ УЧАЩЕМСЯ - ИСПРАВЛЕНО -->
         <Border x:Name="StudentInfoSection" Grid.Row="3" Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Margin="10,0,20,15" Visibility="Collapsed" Style="{StaticResource HoverFrameStyle}">
             <Grid>
                 <Grid.RowDefinitions>
@@ -94,28 +94,30 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
+                        <!-- Label (заголовки полей) -->
                         <StackPanel Grid.Column="0" Margin="10,20,30,0">
-                            <TextBlock Text="ФИО:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Дата рождения:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Курс:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Группа:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Специальность:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Дата поступления:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Дата окончания:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Телефон:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Домашний телефон:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,0"/>
+                            <TextBlock Text="ФИО:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
+                            <TextBlock Text="Дата рождения:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
+                            <TextBlock Text="Курс:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
+                            <TextBlock Text="Группа:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
+                            <TextBlock Text="Специальность:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
+                            <TextBlock Text="Дата поступления:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
+                            <TextBlock Text="Дата окончания:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
+                            <TextBlock Text="Телефон:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
+                            <TextBlock Text="Домашний телефон:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,0"/>
                         </StackPanel>
 
+                        <!-- Value (значения полей) -->
                         <StackPanel Grid.Column="1" Margin="20">
-                            <TextBlock x:Name="StudentNameValue" FontSize="14" Foreground="#FFCCCCCC" Margin="0,0,0,15" TextWrapping="Wrap"/>
-                            <TextBlock x:Name="StudentBirthDateValue" FontSize="14" Foreground="#FFCCCCCC" Margin="0,0,0,15"/>
-                            <TextBlock x:Name="StudentCourseValue" FontSize="14" Foreground="#FFCCCCCC" Margin="0,0,0,15"/>
-                            <TextBlock x:Name="StudentGroupValue" FontSize="14" Foreground="#FFCCCCCC" Margin="0,0,0,15"/>
-                            <TextBlock x:Name="StudentSpecializationValue" FontSize="14" Foreground="#FFCCCCCC" Margin="0,0,0,15"/>
-                            <TextBlock x:Name="StudentAdmissionDateValue" FontSize="14" Foreground="#FFCCCCCC" Margin="0,0,0,15"/>
-                            <TextBlock x:Name="StudentGraduationDateValue" FontSize="14" Foreground="#FFCCCCCC" Margin="0,0,0,15"/>
-                            <TextBlock x:Name="StudentPhoneValue" FontSize="14" Foreground="#FFCCCCCC" Margin="0,0,0,15"/>
-                            <TextBlock x:Name="StudentHomePhoneValue" FontSize="14" Foreground="#FFCCCCCC" Margin="0,0,0,0"/>
+                            <TextBlock x:Name="StudentNameValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="StudentBirthDateValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15"/>
+                            <TextBlock x:Name="StudentCourseValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15"/>
+                            <TextBlock x:Name="StudentGroupValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15"/>
+                            <TextBlock x:Name="StudentSpecializationValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15"/>
+                            <TextBlock x:Name="StudentAdmissionDateValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15"/>
+                            <TextBlock x:Name="StudentGraduationDateValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15"/>
+                            <TextBlock x:Name="StudentPhoneValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15"/>
+                            <TextBlock x:Name="StudentHomePhoneValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,0"/>
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>
