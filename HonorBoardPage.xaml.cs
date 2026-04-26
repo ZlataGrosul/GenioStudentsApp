@@ -90,8 +90,6 @@ namespace GenioStudentsApp
             LoadDefaultFilters();
             LoadHonorBoardData();
         }
-
-        // Загрузка словаря групп через хранимую процедуру usp_Groups_GetAll
         private void LoadGroupsDictionary()
         {
             try
@@ -108,7 +106,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         // Загрузка всех данных о студентах через хранимую процедуру usp_Students_GetAllWithDetails
         private void LoadAllStudentsData()
         {

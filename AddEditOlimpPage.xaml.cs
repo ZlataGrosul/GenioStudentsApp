@@ -891,37 +891,42 @@ namespace GenioStudentsApp
             }
         }
 
-        /// <summary>
-        /// Загрузка данных мероприятия для редактирования
-        /// </summary>
         private void LoadEventData(int eventId)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    // Прямой запрос к таблицам вместо хранимой процедуры
-                    var eventData = context.Events
-                        .Include("EventType")
-                        .FirstOrDefault(e => e.event_id == eventId);
+                    var result = context.usp_Events_GetByIdForEdit(eventId).FirstOrDefault();
 
-                    if (eventData != null)
+                    if (result != null)
                     {
-                        currentEvent = eventData;
+                        currentEvent = new Event
+                        {
+                            event_id = result.event_id,
+                            event_name = result.event_name,
+                            event_date = result.event_date,
+                            event_type_id = result.event_type_id,
+                            event_level = result.event_level,
+                            event_location = result.event_location,
+                            nominations = result.nominations,
+                            is_group_event = result.is_group_event,
+                            EventType = new EventType { type_name = result.type_name }
+                        };
 
-                        EventDateTextBox.Text = eventData.event_date.ToString("dd.MM.yyyy");
-                        EventNameTextBox.Text = eventData.event_name;
+                        EventDateTextBox.Text = currentEvent.event_date.ToString("dd.MM.yyyy");
+                        EventNameTextBox.Text = currentEvent.event_name;
 
-                        var levelIndex = GetLevelIndex(eventData.event_level);
+                        var levelIndex = GetLevelIndex(currentEvent.event_level);
                         if (levelIndex >= 0)
                             EventLevelComboBox.SelectedIndex = levelIndex;
 
-                        var typeIndex = GetEventTypeIndex(eventData.event_type_id);
+                        var typeIndex = GetEventTypeIndex(currentEvent.event_type_id);
                         if (typeIndex >= 0)
                             EventTypeComboBox.SelectedIndex = typeIndex;
 
-                        EventNominationsTextBox.Text = eventData.nominations;
-                        EventLocationTextBox.Text = eventData.event_location;
+                        EventNominationsTextBox.Text = currentEvent.nominations;
+                        EventLocationTextBox.Text = currentEvent.event_location;
                     }
                 }
             }
@@ -931,44 +936,18 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
-        /// <summary>
-        /// Загрузка участников мероприятия для редактирования
-        /// </summary>
         private void LoadSelectedStudentsForEvent(int eventId)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    // Прямой запрос к таблицам вместо хранимой процедуры
-                    var query = from se in context.StudentEvents
-                                join s in context.Students on se.student_id equals s.student_id
-                                where se.event_id == eventId
-                                select new
-                                {
-                                    se.participation_id,
-                                    se.student_id,
-                                    se.event_id,
-                                    se.result,
-                                    s.last_name,
-                                    s.first_name,
-                                    s.middle_name,
-                                    s.group_id,
-                                    s.birth_date,
-                                    s.phone,
-                                    s.home_phone,
-                                    s.admission_date,
-                                    s.graduation_date,
-                                    s.course_number
-                                };
-
-                    var participantsData = query.ToList();
+                    var result = context.usp_StudentEvents_GetByEventForEdit(eventId);
 
                     studentParticipations.Clear();
                     ParticipantResultsPanel.Children.Clear();
 
-                    foreach (var part in participantsData)
+                    foreach (var part in result)
                     {
                         var student = allStudents.FirstOrDefault(s => s.student_id == part.student_id);
                         if (student == null)
@@ -1009,34 +988,16 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
-        /// <summary>
-        /// Загрузка сопровождающих мероприятия для редактирования
-        /// </summary>
         private void LoadSelectedEmployeesForEvent(int eventId)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    // Прямой запрос к таблицам вместо хранимой процедуры
-                    var query = from ee in context.EmployeeEvents
-                                join e in context.Employees on ee.employee_id equals e.employee_id
-                                where ee.event_id == eventId
-                                select new
-                                {
-                                    ee.assignment_id,
-                                    e.employee_id,
-                                    e.last_name,
-                                    e.first_name,
-                                    e.middle_name,
-                                    e.phone
-                                };
-
-                    var employeesData = query.ToList();
+                    var result = context.usp_EmployeeEvents_GetByEventWithDetails(eventId);
 
                     selectedEmployees.Clear();
-                    foreach (var emp in employeesData)
+                    foreach (var emp in result)
                     {
                         var employee = allEmployees.FirstOrDefault(e => e.employee_id == emp.employee_id);
                         if (employee == null)
@@ -1062,7 +1023,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void RefreshSelectedEmployeesList()
         {
             SelectedEmployeesPanel.Children.Clear();

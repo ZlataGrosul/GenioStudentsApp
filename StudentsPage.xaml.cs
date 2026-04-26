@@ -347,30 +347,27 @@ namespace GenioStudentsApp
                 }
             }
         }
-
         private void LoadEventsForStudent(int studentId)
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var query = from se in context.StudentEvents
-                                join e in context.Events on se.event_id equals e.event_id
-                                where se.student_id == studentId
-                                select new
-                                {
-                                    se.participation_id,
-                                    se.student_id,
-                                    se.event_id,
-                                    se.result,
-                                    e.event_name,
-                                    e.event_date,
-                                    e.event_type_id,
-                                    e.event_level,
-                                    e.event_location
-                                };
+                    var result = context.usp_StudentEvents_GetByStudentWithEvents(studentId);
 
-                    var allStudentEvents = query.OrderByDescending(e => e.event_date).ToList();
+                    var allStudentEvents = result.Select(r => new
+                    {
+                        r.participation_id,
+                        r.student_id,
+                        r.event_id,
+                        r.result,
+                        r.event_name,
+                        r.event_date,
+                        r.event_type_id,
+                        r.event_level,
+                        r.event_location
+                    }).OrderByDescending(e => e.event_date).ToList();
+
                     EventsList.Children.Clear();
 
                     if (allStudentEvents.Any())
@@ -391,9 +388,9 @@ namespace GenioStudentsApp
                             };
                             EventsList.Children.Add(regularHeader);
 
-                            foreach (var result in regularEvents)
+                            foreach (var resultItem in regularEvents)
                             {
-                                CreateEventCardFromData(result);
+                                CreateEventCardFromData(resultItem);
                             }
                         }
 
@@ -421,9 +418,9 @@ namespace GenioStudentsApp
                             };
                             EventsList.Children.Add(educationalHeader);
 
-                            foreach (var result in educationalEvents)
+                            foreach (var resultItem in educationalEvents)
                             {
-                                CreateEventCardFromData(result);
+                                CreateEventCardFromData(resultItem);
                             }
                         }
                     }
@@ -449,7 +446,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void CreateEventCardFromData(dynamic result)
         {
             var border = new Border();

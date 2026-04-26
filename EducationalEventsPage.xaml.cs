@@ -66,14 +66,19 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var educationalType = context.EventTypes
-                        .FirstOrDefault(et => et.type_name.Contains("Воспитательная"));
-                    int educationalTypeId = educationalType?.event_type_id ?? 2;
-
-                    allEvents = context.Events
-                        .Where(e => e.event_type_id == educationalTypeId && e.is_group_event == false)
-                        .OrderByDescending(o => o.event_date)
-                        .ToList();
+                    var result = context.usp_Events_GetEducationalEvents();
+                    allEvents = result.Select(r => new Event
+                    {
+                        event_id = r.event_id,
+                        event_name = r.event_name,
+                        event_date = r.event_date,
+                        event_type_id = r.event_type_id,
+                        event_level = r.event_level,
+                        event_location = r.event_location,
+                        nominations = r.nominations,
+                        is_group_event = r.is_group_event,
+                        EventType = new EventType { type_name = r.type_name }
+                    }).OrderByDescending(o => o.event_date).ToList();
                 }
             }
             catch (Exception ex)
@@ -314,27 +319,10 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var query = from se in context.StudentEvents
-                                join s in context.Students on se.student_id equals s.student_id
-                                join g in context.Groups on s.group_id equals g.group_id into gj
-                                from g in gj.DefaultIfEmpty()
-                                where se.event_id == eventId
-                                select new
-                                {
-                                    se.participation_id,
-                                    se.student_id,
-                                    se.event_id,
-                                    se.result,
-                                    s.last_name,
-                                    s.first_name,
-                                    s.middle_name,
-                                    s.group_id,
-                                    group_name = g != null ? g.group_name : "Не указана"
-                                };
+                    // ИСПРАВЛЕНО: используем процедуру usp_StudentEvents_GetParticipantsForEvent
+                    var result = context.usp_StudentEvents_GetParticipantsForEvent(eventId);
 
-                    var participantsData = query.ToList();
-
-                    eventParticipants = participantsData.Select(p => new StudentEvent
+                    eventParticipants = result.Select(p => new StudentEvent
                     {
                         participation_id = p.participation_id,
                         student_id = p.student_id,
@@ -379,7 +367,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void CreateParticipantCard(StudentEvent participant)
         {
             var border = new Border();
@@ -455,7 +442,6 @@ namespace GenioStudentsApp
                 border.Style = (Style)FindResource("EventCardStyle");
             }
         }
-
         private void LoadSelectedEventInfo(int eventId)
         {
             try
@@ -486,7 +472,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void ShowEventInfo()
         {
             if (selectedEvent == null)

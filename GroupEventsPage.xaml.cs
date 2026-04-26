@@ -125,18 +125,25 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void LoadAllGroupEventsFromDatabase()
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    allGroupEvents = context.Events
-                        .Include("EventType")
-                        .Where(e => e.is_group_event == true)
-                        .OrderByDescending(e => e.event_date)
-                        .ToList();
+                    var result = context.usp_Events_GetAllGroupEvents();
+                    allGroupEvents = result.Select(r => new Event
+                    {
+                        event_id = r.event_id,
+                        event_name = r.event_name,
+                        event_date = r.event_date,
+                        event_type_id = r.event_type_id,
+                        event_level = r.event_level,
+                        event_location = r.event_location,
+                        nominations = r.nominations,
+                        is_group_event = r.is_group_event,
+                        EventType = new EventType { type_name = r.type_name }
+                    }).OrderByDescending(e => e.event_date).ToList();
                 }
             }
             catch (Exception ex)
@@ -145,7 +152,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void LoadCuratorsToComboBox()
         {
             try
@@ -194,22 +200,18 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var groupEvents = context.GroupEvents
-                        .Include("Group")
-                        .Where(ge => ge.Group != null && ge.Group.curator_id.HasValue)
-                        .ToList();
+                    var result = context.usp_GroupEvents_GetEventCurators();
 
                     eventCurators.Clear();
-
-                    foreach (var ge in groupEvents)
+                    foreach (var item in result)
                     {
-                        if (ge.Group.curator_id.HasValue)
+                        if (item.curator_id.HasValue)
                         {
-                            if (!eventCurators.ContainsKey(ge.event_id))
-                                eventCurators[ge.event_id] = new List<int>();
+                            if (!eventCurators.ContainsKey(item.event_id))
+                                eventCurators[item.event_id] = new List<int>();
 
-                            if (!eventCurators[ge.event_id].Contains(ge.Group.curator_id.Value))
-                                eventCurators[ge.event_id].Add(ge.Group.curator_id.Value);
+                            if (!eventCurators[item.event_id].Contains(item.curator_id.Value))
+                                eventCurators[item.event_id].Add(item.curator_id.Value);
                         }
                     }
                 }
@@ -219,7 +221,6 @@ namespace GenioStudentsApp
                 System.Diagnostics.Debug.WriteLine("Ошибка загрузки кураторов мероприятий: " + ex.Message);
             }
         }
-
         private void UpdateFilterDateTexts()
         {
             FilterDateFromText.Text = filterStartDate.ToString("dd.MM.yyyy");
@@ -416,23 +417,9 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var query = from ge in context.GroupEvents
-                                join g in context.Groups on ge.group_id equals g.group_id
-                                where ge.event_id == eventId
-                                select new
-                                {
-                                    ge.participation_id,
-                                    ge.group_id,
-                                    ge.event_id,
-                                    ge.result,
-                                    g.group_name,
-                                    g.specialization_id,
-                                    g.curator_id
-                                };
+                    var result = context.usp_GroupEvents_GetByEventWithGroupDetails(eventId);
 
-                    var participantsData = query.ToList();
-
-                    eventParticipants = participantsData.Select(p => new GroupEvent
+                    eventParticipants = result.Select(p => new GroupEvent
                     {
                         participation_id = p.participation_id,
                         group_id = p.group_id,
@@ -475,7 +462,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void CreateGroupParticipantCard(GroupEvent participant)
         {
             var border = new Border();
@@ -547,9 +533,22 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    selectedEvent = context.Events
-                        .Include("EventType")
-                        .FirstOrDefault(e => e.event_id == eventId);
+                    var result = context.usp_Events_GetByIdWithType(eventId).FirstOrDefault();
+                    if (result != null)
+                    {
+                        selectedEvent = new Event
+                        {
+                            event_id = result.event_id,
+                            event_name = result.event_name,
+                            event_date = result.event_date,
+                            event_type_id = result.event_type_id,
+                            event_level = result.event_level,
+                            event_location = result.event_location,
+                            nominations = result.nominations,
+                            is_group_event = result.is_group_event,
+                            EventType = new EventType { type_name = result.type_name }
+                        };
+                    }
                 }
             }
             catch (Exception ex)
@@ -558,7 +557,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void ShowEventInfo()
         {
             if (selectedEvent == null)

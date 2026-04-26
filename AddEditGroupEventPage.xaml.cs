@@ -226,23 +226,22 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var currentEvent = context.Events
-                        .Include("EventType")
-                        .FirstOrDefault(e => e.event_id == eventId);
+                    // ИСПРАВЛЕНО: используем процедуру usp_Events_GetByIdWithType
+                    var result = context.usp_Events_GetByIdWithType(eventId).FirstOrDefault();
 
-                    if (currentEvent != null)
+                    if (result != null)
                     {
-                        EventDateTextBox.Text = currentEvent.event_date.ToString("dd.MM.yyyy");
-                        EventNameTextBox.Text = currentEvent.event_name;
-                        EventLocationTextBox.Text = currentEvent.event_location;
-                        EventNominationsTextBox.Text = currentEvent.nominations;
+                        EventDateTextBox.Text = result.event_date.ToString("dd.MM.yyyy");
+                        EventNameTextBox.Text = result.event_name;
+                        EventLocationTextBox.Text = result.event_location;
+                        EventNominationsTextBox.Text = result.nominations;
 
-                        if (!string.IsNullOrEmpty(currentEvent.event_level))
+                        if (!string.IsNullOrEmpty(result.event_level))
                         {
                             for (int i = 0; i < EventLevelComboBox.Items.Count; i++)
                             {
                                 var item = EventLevelComboBox.Items[i] as ComboBoxItem;
-                                if (item != null && item.Content.ToString() == currentEvent.event_level)
+                                if (item != null && item.Content.ToString() == result.event_level)
                                 {
                                     EventLevelComboBox.SelectedIndex = i;
                                     break;
@@ -250,13 +249,12 @@ namespace GenioStudentsApp
                             }
                         }
 
-                        if (currentEvent.event_type_id > 0)
+                        if (result.event_type_id > 0)
                         {
-                            int eventTypeIdValue = currentEvent.event_type_id;
                             for (int i = 0; i < EventTypeComboBox.Items.Count; i++)
                             {
                                 var item = EventTypeComboBox.Items[i] as ComboBoxItem;
-                                if (item != null && item.Tag is int typeId && typeId == eventTypeIdValue)
+                                if (item != null && item.Tag is int typeId && typeId == result.event_type_id)
                                 {
                                     EventTypeComboBox.SelectedIndex = i;
                                     break;
@@ -272,7 +270,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void LoadSpecializationsAndCurators()
         {
             try
@@ -330,18 +327,15 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void LoadExistingParticipations()
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var participations = context.GroupEvents
-                        .Where(ge => ge.event_id == eventId)
-                        .ToList();
+                    var result = context.usp_GroupEvents_GetByEventSimple(eventId);
 
-                    foreach (var participation in participations)
+                    foreach (var participation in result)
                     {
                         var group = allGroups.FirstOrDefault(g => g.group_id == participation.group_id);
                         if (group != null)
@@ -368,7 +362,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void AddCuratorFromGroup(Group group)
         {
             if (group.curator_id.HasValue && group.curator_id.Value > 0 && curatorsDict.ContainsKey(group.curator_id.Value))
