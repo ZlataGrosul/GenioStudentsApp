@@ -256,13 +256,16 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var result = context.usp_Groups_GetAll();
+                    var result = context.usp_Groups_GetAll(false);
                     allGroups = result.Select(r => new Group
                     {
                         group_id = r.group_id,
                         group_name = r.group_name,
                         specialization_id = r.specialization_id,
-                        curator_id = r.curator_id
+                        curator_id = r.curator_id,
+                        is_active = r.is_active,
+                        start_year = r.start_year,
+                        end_year = r.end_year
                     }).ToList();
                     RefreshGroupsList();
                 }
@@ -273,7 +276,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void LoadEmployeesFromDatabase()
         {
             try
@@ -1129,7 +1131,7 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var existingGroups = context.usp_Groups_GetAll();
+                    var existingGroups = context.usp_Groups_GetAll(false);
                     bool exists = existingGroups.Any(g => g.group_id != currentEditingGroup.group_id && g.group_name == newGroupName);
                     if (exists)
                     {
@@ -1138,7 +1140,14 @@ namespace GenioStudentsApp
                         return;
                     }
 
-                    context.usp_Groups_Update(currentEditingGroup.group_id, newGroupName, specializationId, curatorId);
+                    context.usp_Groups_Update(
+                        currentEditingGroup.group_id,
+                        newGroupName,
+                        specializationId,
+                        curatorId,
+                        currentEditingGroup.is_active,
+                        currentEditingGroup.start_year
+                     );
                     context.SaveChanges();
 
                     ResetGroupForm();
@@ -1228,7 +1237,7 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var existingGroups = context.usp_Groups_GetAll();
+                    var existingGroups = context.usp_Groups_GetAll(false);
                     bool exists = existingGroups.Any(g => g.group_name == groupName);
                     if (exists)
                     {
@@ -1238,7 +1247,8 @@ namespace GenioStudentsApp
                     }
 
                     var outputParam = new ObjectParameter("group_id", typeof(int));
-                    context.usp_Groups_Insert(groupName, specializationId, curatorId, outputParam);
+                    int currentYear = DateTime.Now.Year;
+                    context.usp_Groups_Insert(groupName, specializationId, curatorId, currentYear, outputParam);
                     context.SaveChanges();
 
                     LoadGroupsFromDatabase();
@@ -1263,8 +1273,9 @@ namespace GenioStudentsApp
             var button = sender as Button;
             if (button != null && button.Tag is Group group)
             {
-                var result = CustomMessageBox.Show("Вы уверены, что хотите удалить группу \"" + group.group_name + "\"?",
+                var result = CustomMessageBox.Show("Вы уверены, что хотите удалить группу \"" + group.group_name + "\"?\n\nВнимание: Это действие нельзя отменить.",
                     "Подтверждение удаления", CustomMessageBoxButton.YesNo, CustomMessageBoxIcon.Warning);
+
                 if (result == CustomMessageBoxResult.Yes)
                 {
                     try
@@ -1286,13 +1297,33 @@ namespace GenioStudentsApp
                     }
                     catch (Exception ex)
                     {
-                        CustomMessageBox.Show("Ошибка удаления группы: " + ex.Message, "Ошибка",
-                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                        // Проверяем вложенное исключение на наличие ошибки внешнего ключа
+                        string errorMsg = ex.Message;
+                        if (ex.InnerException != null)
+                        {
+                            errorMsg = ex.InnerException.Message;
+                        }
+
+                        // Проверяем наличие ошибок внешних ключей
+                        if (errorMsg.Contains("REFERENCE") ||
+                            errorMsg.Contains("foreign key") ||
+                            errorMsg.Contains("FK_") ||
+                            errorMsg.Contains("The DELETE statement conflicted with the REFERENCE constraint"))
+                        {
+                            CustomMessageBox.Show("Невозможно удалить группу, так как существуют студенты или мероприятия, привязанные к ней.\n\nСначала удалите или переназначьте связанные записи.",
+                                "Ошибка удаления",
+                                CustomMessageBoxButton.OK,
+                                CustomMessageBoxIcon.Warning);
+                        }
+                        else
+                        {
+                            CustomMessageBox.Show("Ошибка удаления группы: " + errorMsg, "Ошибка",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                        }
                     }
                 }
             }
         }
-
         private void ReturnToPreviousPageButton_Click(object sender, RoutedEventArgs e)
         {
             if (isFromAddEditGroupEventPage && App.Current.Properties.Contains("ReturnToPage"))

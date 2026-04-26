@@ -26,6 +26,8 @@ namespace GenioStudentsApp
         public int group_id { get; set; }
         public string group_name { get; set; }
         public Nullable<int> specialization_id { get; set; }
+        public Nullable<bool> group_is_active { get; set; }
+        public Nullable<int> group_start_year { get; set; }
         public string spec_name { get; set; }
     }
 }

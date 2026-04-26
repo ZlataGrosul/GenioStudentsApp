@@ -106,14 +106,14 @@ namespace GenioStudentsApp
             SetDefaultDates();
         }
 
-        // Загрузка групп через хранимую процедуру usp_Groups_GetAll
         private void LoadGroupsFromDatabase()
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var groupsResult = context.usp_Groups_GetAll().ToList();
+                    // ИСПРАВЛЕНО: true = только активные группы для выбора студента
+                    var groupsResult = context.usp_Groups_GetAll(true).ToList();
                     allGroups = groupsResult.Select(g => new GroupInfo
                     {
                         GroupId = g.group_id,

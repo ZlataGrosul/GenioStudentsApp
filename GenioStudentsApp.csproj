@@ -171,10 +171,20 @@
     <Compile Include="EventType.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
+    <Compile Include="GenioStudentModel.Context.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>GenioStudentModel.Context.tt</DependentUpon>
+    </Compile>
     <Compile Include="GenioStudentModel.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="GenioStudentModel.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>GenioStudentModel.edmx</DependentUpon>
     </Compile>
     <Compile Include="Group.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
@@ -247,6 +257,9 @@
     <Compile Include="usp_EmployeeEvents_GetByEventId_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
+    <Compile Include="usp_EmployeeEvents_GetByEventWithDetails_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
     <Compile Include="usp_EmployeeEvents_GetById_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
@@ -256,16 +269,31 @@
     <Compile Include="usp_Employees_GetById_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
+    <Compile Include="usp_Events_GetAllGroupEvents_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
     <Compile Include="usp_Events_GetAll_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
+    <Compile Include="usp_Events_GetByIdForEdit_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="usp_Events_GetByIdWithType_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
     <Compile Include="usp_Events_GetById_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="usp_Events_GetEducationalEvents_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
     <Compile Include="usp_Events_GetGroupEvents_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
     <Compile Include="usp_Events_GetIndividualEvents_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="usp_Events_GetIndividualNonEducational_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
     <Compile Include="usp_EventTypes_GetAll_Result.cs">
@@ -280,10 +308,22 @@
     <Compile Include="usp_GroupEvents_GetByEventId_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
+    <Compile Include="usp_GroupEvents_GetByEventSimple_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="usp_GroupEvents_GetByEventWithGroupDetails_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
     <Compile Include="usp_GroupEvents_GetByGroupId_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
     <Compile Include="usp_GroupEvents_GetById_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="usp_GroupEvents_GetEventCurators_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="usp_Groups_GetActiveForStudent_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
     <Compile Include="usp_Groups_GetAll_Result.cs">
@@ -310,6 +350,9 @@
     <Compile Include="usp_StudentEvents_GetAll_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
+    <Compile Include="usp_StudentEvents_GetByEventForEdit_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
     <Compile Include="usp_StudentEvents_GetByEventId_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
@@ -317,6 +360,12 @@
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
     <Compile Include="usp_StudentEvents_GetByStudentId_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="usp_StudentEvents_GetByStudentWithEvents_Result.cs">
+      <DependentUpon>GenioStudentModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="usp_StudentEvents_GetParticipantsForEvent_Result.cs">
       <DependentUpon>GenioStudentModel.tt</DependentUpon>
     </Compile>
     <Compile Include="usp_Students_Filter_Result.cs">
@@ -389,16 +438,6 @@
       <DependentUpon>App.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="GenioStudentModel.Context.cs">
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
-      <DependentUpon>GenioStudentModel.Context.tt</DependentUpon>
-    </Compile>
-    <Compile Include="GenioStudentModel.Designer.cs">
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
-      <DependentUpon>GenioStudentModel.edmx</DependentUpon>
-    </Compile>
     <Compile Include="MainWindow.xaml.cs">
       <DependentUpon>MainWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
@@ -467,6 +506,16 @@
     <Resource Include="images\addPicture.png" />
     <Resource Include="images\placeholder.jpg" />
     <Resource Include="images\copyIcon.png" />
+    <Content Include="GenioStudentModel.Context.tt">
+      <Generator>TextTemplatingFileGenerator</Generator>
+      <DependentUpon>GenioStudentModel.edmx</DependentUpon>
+      <LastGenOutput>GenioStudentModel.Context.cs</LastGenOutput>
+    </Content>
+    <Content Include="GenioStudentModel.tt">
+      <Generator>TextTemplatingFileGenerator</Generator>
+      <DependentUpon>GenioStudentModel.edmx</DependentUpon>
+      <LastGenOutput>GenioStudentModel.cs</LastGenOutput>
+    </Content>
     <Content Include="Templates\ReportEventsTemplate.docx">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
@@ -481,16 +530,6 @@
     <None Include="App.config" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="GenioStudentModel.Context.tt">
-      <Generator>TextTemplatingFileGenerator</Generator>
-      <LastGenOutput>GenioStudentModel.Context.cs</LastGenOutput>
-      <DependentUpon>GenioStudentModel.edmx</DependentUpon>
-    </Content>
-    <Content Include="GenioStudentModel.tt">
-      <Generator>TextTemplatingFileGenerator</Generator>
-      <DependentUpon>GenioStudentModel.edmx</DependentUpon>
-      <LastGenOutput>GenioStudentModel.cs</LastGenOutput>
-    </Content>
     <Resource Include="images\iconsMenu\help_icon.png" />
     <Resource Include="images\iconsMenu\sun.png" />
     <Resource Include="images\iconsMenu\moon.png" />

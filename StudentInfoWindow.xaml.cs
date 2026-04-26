@@ -45,14 +45,13 @@ namespace GenioStudentsApp
             LoadStudentData();
             LoadStudentPhoto();
         }
-
         private void LoadGroupsAndSpecializations()
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var groups = context.usp_Groups_GetAll().ToList();
+                    var groups = context.usp_Groups_GetAll(false).ToList();
                     groupsDict = groups.ToDictionary(g => g.group_id, g => g.group_name);
 
                     var specs = context.usp_Specializations_GetAll().ToList();
@@ -68,7 +67,6 @@ namespace GenioStudentsApp
                 System.Diagnostics.Debug.WriteLine($"Ошибка загрузки справочников: {ex.Message}");
             }
         }
-
         private void LoadStudentData()
         {
             try

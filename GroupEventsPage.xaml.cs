@@ -102,13 +102,16 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var result = context.usp_Groups_GetAll();
+                    var result = context.usp_Groups_GetAll(false);
                     allGroups = result.Select(r => new Group
                     {
                         group_id = r.group_id,
                         group_name = r.group_name,
                         specialization_id = r.specialization_id,
-                        curator_id = r.curator_id
+                        curator_id = r.curator_id,
+                        is_active = r.is_active,
+                        start_year = r.start_year,
+                        end_year = r.end_year
                     }).OrderBy(g => g.group_name).ToList();
 
                     var employeesResult = context.usp_Employees_GetAll();

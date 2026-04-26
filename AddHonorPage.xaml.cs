@@ -77,14 +77,13 @@ namespace GenioStudentsApp
 
             SetupEventHandlers();
         }
-
         private void LoadDataFromDatabase()
         {
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var groups = context.usp_Groups_GetAll().ToList();
+                    var groups = context.usp_Groups_GetAll(false).ToList();
                     groupsDict = groups.ToDictionary(g => g.group_id, g => g.group_name);
 
                     var students = context.usp_Students_GetAllWithDetails().ToList();
@@ -108,7 +107,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void LoadHonorData()
         {
             if (honorId <= 0) return;

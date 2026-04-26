@@ -275,7 +275,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Исправленный метод CreateStudentItem
         private void CreateStudentItem(Student student)
         {
             var border = new Border();

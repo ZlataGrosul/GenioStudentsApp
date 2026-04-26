@@ -4,7 +4,7 @@
   <edmx:Runtime>
     <!-- SSDL content -->
     <edmx:StorageModels>
-    <Schema Namespace="Хранилище GenioStudentsModel" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+      <Schema Namespace="Хранилище GenioStudentsModel" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
         <EntityType Name="EmployeeEvents">
           <Key>
             <PropertyRef Name="assignment_id" />
@@ -60,6 +60,9 @@
           <Property Name="group_name" Type="nvarchar" MaxLength="6" Nullable="false" />
           <Property Name="specialization_id" Type="int" Nullable="false" />
           <Property Name="curator_id" Type="int" />
+          <Property Name="is_active" Type="bit" Nullable="false" />
+          <Property Name="start_year" Type="int" />
+          <Property Name="end_year" Type="int" />
         </EntityType>
         <EntityType Name="HonorBoard">
           <Key>
@@ -307,6 +310,9 @@
         <Function Name="usp_EmployeeEvents_GetByEventId" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="event_id" Type="int" Mode="In" />
         </Function>
+        <Function Name="usp_EmployeeEvents_GetByEventWithDetails" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="event_id" Type="int" Mode="In" />
+        </Function>
         <Function Name="usp_EmployeeEvents_GetById" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="assignment_id" Type="int" Mode="In" />
         </Function>
@@ -340,9 +346,17 @@
           <Parameter Name="event_id" Type="int" Mode="In" />
         </Function>
         <Function Name="usp_Events_GetAll" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo" />
+        <Function Name="usp_Events_GetAllGroupEvents" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo" />
         <Function Name="usp_Events_GetById" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="event_id" Type="int" Mode="In" />
         </Function>
+        <Function Name="usp_Events_GetByIdForEdit" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="event_id" Type="int" Mode="In" />
+        </Function>
+        <Function Name="usp_Events_GetByIdWithType" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="event_id" Type="int" Mode="In" />
+        </Function>
+        <Function Name="usp_Events_GetEducationalEvents" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo" />
         <Function Name="usp_Events_GetEventsCountByDateRange" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="start_date" Type="date" Mode="In" />
           <Parameter Name="end_date" Type="date" Mode="In" />
@@ -350,6 +364,7 @@
         </Function>
         <Function Name="usp_Events_GetGroupEvents" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo" />
         <Function Name="usp_Events_GetIndividualEvents" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo" />
+        <Function Name="usp_Events_GetIndividualNonEducational" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo" />
         <Function Name="usp_Events_Insert" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="event_name" Type="nvarchar" Mode="In" />
           <Parameter Name="event_date" Type="date" Mode="In" />
@@ -377,6 +392,9 @@
         <Function Name="usp_EventTypes_GetById" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="event_type_id" Type="int" Mode="In" />
         </Function>
+        <Function Name="usp_EventTypes_GetEducationalTypeId" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="educational_type_id" Type="int" Mode="InOut" />
+        </Function>
         <Function Name="usp_EventTypes_Insert" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="type_name" Type="nvarchar" Mode="In" />
           <Parameter Name="event_type_id" Type="int" Mode="InOut" />
@@ -392,12 +410,19 @@
         <Function Name="usp_GroupEvents_GetByEventId" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="event_id" Type="int" Mode="In" />
         </Function>
+        <Function Name="usp_GroupEvents_GetByEventSimple" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="event_id" Type="int" Mode="In" />
+        </Function>
+        <Function Name="usp_GroupEvents_GetByEventWithGroupDetails" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="event_id" Type="int" Mode="In" />
+        </Function>
         <Function Name="usp_GroupEvents_GetByGroupId" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="group_id" Type="int" Mode="In" />
         </Function>
         <Function Name="usp_GroupEvents_GetById" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="participation_id" Type="int" Mode="In" />
         </Function>
+        <Function Name="usp_GroupEvents_GetEventCurators" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo" />
         <Function Name="usp_GroupEvents_Insert" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="group_id" Type="int" Mode="In" />
           <Parameter Name="event_id" Type="int" Mode="In" />
@@ -411,7 +436,12 @@
         <Function Name="usp_Groups_Delete" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="group_id" Type="int" Mode="In" />
         </Function>
-        <Function Name="usp_Groups_GetAll" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo" />
+        <Function Name="usp_Groups_GetActiveForStudent" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="current_year" Type="int" Mode="In" />
+        </Function>
+        <Function Name="usp_Groups_GetAll" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="show_only_active" Type="bit" Mode="In" />
+        </Function>
         <Function Name="usp_Groups_GetById" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="group_id" Type="int" Mode="In" />
         </Function>
@@ -419,6 +449,7 @@
           <Parameter Name="group_name" Type="nvarchar" Mode="In" />
           <Parameter Name="specialization_id" Type="int" Mode="In" />
           <Parameter Name="curator_id" Type="int" Mode="In" />
+          <Parameter Name="start_year" Type="int" Mode="In" />
           <Parameter Name="group_id" Type="int" Mode="InOut" />
         </Function>
         <Function Name="usp_Groups_Update" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
@@ -426,6 +457,8 @@
           <Parameter Name="group_name" Type="nvarchar" Mode="In" />
           <Parameter Name="specialization_id" Type="int" Mode="In" />
           <Parameter Name="curator_id" Type="int" Mode="In" />
+          <Parameter Name="is_active" Type="bit" Mode="In" />
+          <Parameter Name="start_year" Type="int" Mode="In" />
         </Function>
         <Function Name="usp_HonorBoard_Delete" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="honor_id" Type="int" Mode="In" />
@@ -475,6 +508,9 @@
           <Parameter Name="participation_id" Type="int" Mode="In" />
         </Function>
         <Function Name="usp_StudentEvents_GetAll" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo" />
+        <Function Name="usp_StudentEvents_GetByEventForEdit" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="event_id" Type="int" Mode="In" />
+        </Function>
         <Function Name="usp_StudentEvents_GetByEventId" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="event_id" Type="int" Mode="In" />
         </Function>
@@ -483,6 +519,12 @@
         </Function>
         <Function Name="usp_StudentEvents_GetByStudentId" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="student_id" Type="int" Mode="In" />
+        </Function>
+        <Function Name="usp_StudentEvents_GetByStudentWithEvents" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="student_id" Type="int" Mode="In" />
+        </Function>
+        <Function Name="usp_StudentEvents_GetParticipantsForEvent" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
+          <Parameter Name="event_id" Type="int" Mode="In" />
         </Function>
         <Function Name="usp_StudentEvents_Insert" Aggregate="false" BuiltIn="false" NiladicFunction="false" IsComposable="false" ParameterTypeSemantics="AllowImplicitConversion" Schema="dbo">
           <Parameter Name="student_id" Type="int" Mode="In" />
@@ -606,7 +648,8 @@
             <End Role="Students" EntitySet="Students" />
           </AssociationSet>
         </EntityContainer>
-      </Schema></edmx:StorageModels>
+      </Schema>
+    </edmx:StorageModels>
     <!-- CSDL content -->
     <edmx:ConceptualModels>
       <Schema Namespace="GenioStudentsModel" Alias="Self" annotation:UseStrongSpatialTypes="false" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm">
@@ -676,6 +719,9 @@
           <Property Name="group_name" Type="String" MaxLength="6" FixedLength="false" Unicode="true" Nullable="false" />
           <Property Name="specialization_id" Type="Int32" Nullable="false" />
           <Property Name="curator_id" Type="Int32" />
+          <Property Name="is_active" Type="Boolean" Nullable="false" />
+          <Property Name="start_year" Type="Int32" />
+          <Property Name="end_year" Type="Int32" />
           <NavigationProperty Name="Employee" Relationship="Self.FK_Groups_Employees" FromRole="Groups" ToRole="Employees" />
           <NavigationProperty Name="GroupEvents" Relationship="Self.FK_GroupEvents_Groups" FromRole="Groups" ToRole="GroupEvents" />
           <NavigationProperty Name="Specialization" Relationship="Self.FK_Groups_Specializations" FromRole="Groups" ToRole="Specializations" />
@@ -688,8 +734,8 @@
           <Property Name="honor_id" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
           <Property Name="student_id" Type="Int32" Nullable="false" />
           <Property Name="placement_date" Type="DateTime" Nullable="false" Precision="0" />
-          <NavigationProperty Name="Student" Relationship="Self.FK_HonorBoard_Students" FromRole="HonorBoard" ToRole="Students" />
           <Property Name="photo_path" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <NavigationProperty Name="Student" Relationship="Self.FK_HonorBoard_Students" FromRole="HonorBoard" ToRole="Students" />
         </EntityType>
         <EntityType Name="Specialization">
           <Key>
@@ -971,18 +1017,29 @@
             <Parameter Name="new_diagramname" Mode="In" Type="String" />
           </FunctionImport>
           <FunctionImport Name="sp_upgraddiagrams" />
+          <FunctionImport Name="usp_Analytics_GetEventsByMonths" ReturnType="Collection(GenioStudentsModel.usp_Analytics_GetEventsByMonths_Result)">
+            <Parameter Name="months_count" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_Analytics_GetMostActiveGroup" ReturnType="Collection(GenioStudentsModel.usp_Analytics_GetMostActiveGroup_Result)" />
+          <FunctionImport Name="usp_Analytics_GetSpecializationStats" ReturnType="Collection(GenioStudentsModel.usp_Analytics_GetSpecializationStats_Result)" />
+          <FunctionImport Name="usp_Analytics_GetStudentRating" ReturnType="Collection(GenioStudentsModel.usp_Analytics_GetStudentRating_Result)">
+            <Parameter Name="top_count" Mode="In" Type="Int32" />
+          </FunctionImport>
           <FunctionImport Name="usp_EmployeeEvents_Delete">
-          <Parameter Name="assignment_id" Mode="In" Type="Int32" />
+            <Parameter Name="assignment_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_EmployeeEvents_GetAll" ReturnType="Collection(GenioStudentsModel.usp_EmployeeEvents_GetAll_Result)" />
           <FunctionImport Name="usp_EmployeeEvents_GetByEmployeeId" ReturnType="Collection(GenioStudentsModel.usp_EmployeeEvents_GetByEmployeeId_Result)">
-          <Parameter Name="employee_id" Mode="In" Type="Int32" />
+            <Parameter Name="employee_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_EmployeeEvents_GetByEventId" ReturnType="Collection(GenioStudentsModel.usp_EmployeeEvents_GetByEventId_Result)">
-          <Parameter Name="event_id" Mode="In" Type="Int32" />
+            <Parameter Name="event_id" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_EmployeeEvents_GetByEventWithDetails" ReturnType="Collection(GenioStudentsModel.usp_EmployeeEvents_GetByEventWithDetails_Result)">
+            <Parameter Name="event_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_EmployeeEvents_GetById" ReturnType="Collection(GenioStudentsModel.usp_EmployeeEvents_GetById_Result)">
-          <Parameter Name="assignment_id" Mode="In" Type="Int32" />
+            <Parameter Name="assignment_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_EmployeeEvents_Insert">
             <Parameter Name="employee_id" Mode="In" Type="Int32" />
@@ -990,11 +1047,11 @@
             <Parameter Name="assignment_id" Mode="InOut" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_Employees_Delete">
-          <Parameter Name="employee_id" Mode="In" Type="Int32" />
+            <Parameter Name="employee_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_Employees_GetAll" ReturnType="Collection(GenioStudentsModel.usp_Employees_GetAll_Result)" />
           <FunctionImport Name="usp_Employees_GetById" ReturnType="Collection(GenioStudentsModel.usp_Employees_GetById_Result)">
-          <Parameter Name="employee_id" Mode="In" Type="Int32" />
+            <Parameter Name="employee_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_Employees_Insert">
             <Parameter Name="last_name" Mode="In" Type="String" />
@@ -1011,14 +1068,28 @@
             <Parameter Name="phone" Mode="In" Type="String" />
           </FunctionImport>
           <FunctionImport Name="usp_Events_Delete">
-          <Parameter Name="event_id" Mode="In" Type="Int32" />
+            <Parameter Name="event_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_Events_GetAll" ReturnType="Collection(GenioStudentsModel.usp_Events_GetAll_Result)" />
+          <FunctionImport Name="usp_Events_GetAllGroupEvents" ReturnType="Collection(GenioStudentsModel.usp_Events_GetAllGroupEvents_Result)" />
           <FunctionImport Name="usp_Events_GetById" ReturnType="Collection(GenioStudentsModel.usp_Events_GetById_Result)">
-          <Parameter Name="event_id" Mode="In" Type="Int32" />
+            <Parameter Name="event_id" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_Events_GetByIdForEdit" ReturnType="Collection(GenioStudentsModel.usp_Events_GetByIdForEdit_Result)">
+            <Parameter Name="event_id" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_Events_GetByIdWithType" ReturnType="Collection(GenioStudentsModel.usp_Events_GetByIdWithType_Result)">
+            <Parameter Name="event_id" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_Events_GetEducationalEvents" ReturnType="Collection(GenioStudentsModel.usp_Events_GetEducationalEvents_Result)" />
+          <FunctionImport Name="usp_Events_GetEventsCountByDateRange">
+            <Parameter Name="start_date" Mode="In" Type="DateTime" />
+            <Parameter Name="end_date" Mode="In" Type="DateTime" />
+            <Parameter Name="events_count" Mode="InOut" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_Events_GetGroupEvents" ReturnType="Collection(GenioStudentsModel.usp_Events_GetGroupEvents_Result)" />
           <FunctionImport Name="usp_Events_GetIndividualEvents" ReturnType="Collection(GenioStudentsModel.usp_Events_GetIndividualEvents_Result)" />
+          <FunctionImport Name="usp_Events_GetIndividualNonEducational" ReturnType="Collection(GenioStudentsModel.usp_Events_GetIndividualNonEducational_Result)" />
           <FunctionImport Name="usp_Events_Insert">
             <Parameter Name="event_name" Mode="In" Type="String" />
             <Parameter Name="event_date" Mode="In" Type="DateTime" />
@@ -1040,11 +1111,14 @@
             <Parameter Name="is_group_event" Mode="In" Type="Boolean" />
           </FunctionImport>
           <FunctionImport Name="usp_EventTypes_Delete">
-          <Parameter Name="event_type_id" Mode="In" Type="Int32" />
+            <Parameter Name="event_type_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_EventTypes_GetAll" ReturnType="Collection(GenioStudentsModel.usp_EventTypes_GetAll_Result)" />
           <FunctionImport Name="usp_EventTypes_GetById" ReturnType="Collection(GenioStudentsModel.usp_EventTypes_GetById_Result)">
-          <Parameter Name="event_type_id" Mode="In" Type="Int32" />
+            <Parameter Name="event_type_id" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_EventTypes_GetEducationalTypeId">
+            <Parameter Name="educational_type_id" Mode="InOut" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_EventTypes_Insert">
             <Parameter Name="type_name" Mode="In" Type="String" />
@@ -1055,18 +1129,25 @@
             <Parameter Name="type_name" Mode="In" Type="String" />
           </FunctionImport>
           <FunctionImport Name="usp_GroupEvents_Delete">
-          <Parameter Name="participation_id" Mode="In" Type="Int32" />
+            <Parameter Name="participation_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_GroupEvents_GetAll" ReturnType="Collection(GenioStudentsModel.usp_GroupEvents_GetAll_Result)" />
           <FunctionImport Name="usp_GroupEvents_GetByEventId" ReturnType="Collection(GenioStudentsModel.usp_GroupEvents_GetByEventId_Result)">
-          <Parameter Name="event_id" Mode="In" Type="Int32" />
+            <Parameter Name="event_id" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_GroupEvents_GetByEventSimple" ReturnType="Collection(GenioStudentsModel.usp_GroupEvents_GetByEventSimple_Result)">
+            <Parameter Name="event_id" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_GroupEvents_GetByEventWithGroupDetails" ReturnType="Collection(GenioStudentsModel.usp_GroupEvents_GetByEventWithGroupDetails_Result)">
+            <Parameter Name="event_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_GroupEvents_GetByGroupId" ReturnType="Collection(GenioStudentsModel.usp_GroupEvents_GetByGroupId_Result)">
-          <Parameter Name="group_id" Mode="In" Type="Int32" />
+            <Parameter Name="group_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_GroupEvents_GetById" ReturnType="Collection(GenioStudentsModel.usp_GroupEvents_GetById_Result)">
-          <Parameter Name="participation_id" Mode="In" Type="Int32" />
+            <Parameter Name="participation_id" Mode="In" Type="Int32" />
           </FunctionImport>
+          <FunctionImport Name="usp_GroupEvents_GetEventCurators" ReturnType="Collection(GenioStudentsModel.usp_GroupEvents_GetEventCurators_Result)" />
           <FunctionImport Name="usp_GroupEvents_Insert">
             <Parameter Name="group_id" Mode="In" Type="Int32" />
             <Parameter Name="event_id" Mode="In" Type="Int32" />
@@ -1078,16 +1159,22 @@
             <Parameter Name="result" Mode="In" Type="String" />
           </FunctionImport>
           <FunctionImport Name="usp_Groups_Delete">
-          <Parameter Name="group_id" Mode="In" Type="Int32" />
+            <Parameter Name="group_id" Mode="In" Type="Int32" />
           </FunctionImport>
-          <FunctionImport Name="usp_Groups_GetAll" ReturnType="Collection(GenioStudentsModel.usp_Groups_GetAll_Result)" />
+          <FunctionImport Name="usp_Groups_GetActiveForStudent" ReturnType="Collection(GenioStudentsModel.usp_Groups_GetActiveForStudent_Result)">
+            <Parameter Name="current_year" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_Groups_GetAll" ReturnType="Collection(GenioStudentsModel.usp_Groups_GetAll_Result)">
+            <Parameter Name="show_only_active" Mode="In" Type="Boolean" />
+          </FunctionImport>
           <FunctionImport Name="usp_Groups_GetById" ReturnType="Collection(GenioStudentsModel.usp_Groups_GetById_Result)">
-          <Parameter Name="group_id" Mode="In" Type="Int32" />
+            <Parameter Name="group_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_Groups_Insert">
             <Parameter Name="group_name" Mode="In" Type="String" />
             <Parameter Name="specialization_id" Mode="In" Type="Int32" />
             <Parameter Name="curator_id" Mode="In" Type="Int32" />
+            <Parameter Name="start_year" Mode="In" Type="Int32" />
             <Parameter Name="group_id" Mode="InOut" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_Groups_Update">
@@ -1095,19 +1182,21 @@
             <Parameter Name="group_name" Mode="In" Type="String" />
             <Parameter Name="specialization_id" Mode="In" Type="Int32" />
             <Parameter Name="curator_id" Mode="In" Type="Int32" />
+            <Parameter Name="is_active" Mode="In" Type="Boolean" />
+            <Parameter Name="start_year" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_HonorBoard_Delete">
-          <Parameter Name="honor_id" Mode="In" Type="Int32" />
+            <Parameter Name="honor_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_HonorBoard_DeleteByDate">
-          <Parameter Name="placement_date" Mode="In" Type="DateTime" />
+            <Parameter Name="placement_date" Mode="In" Type="DateTime" />
           </FunctionImport>
           <FunctionImport Name="usp_HonorBoard_GetAll" ReturnType="Collection(GenioStudentsModel.usp_HonorBoard_GetAll_Result)" />
           <FunctionImport Name="usp_HonorBoard_GetByDate" ReturnType="Collection(GenioStudentsModel.usp_HonorBoard_GetByDate_Result)">
-          <Parameter Name="placement_date" Mode="In" Type="DateTime" />
+            <Parameter Name="placement_date" Mode="In" Type="DateTime" />
           </FunctionImport>
           <FunctionImport Name="usp_HonorBoard_GetById" ReturnType="Collection(GenioStudentsModel.usp_HonorBoard_GetById_Result)">
-          <Parameter Name="honor_id" Mode="In" Type="Int32" />
+            <Parameter Name="honor_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_HonorBoard_Insert">
             <Parameter Name="student_id" Mode="In" Type="Int32" />
@@ -1121,12 +1210,16 @@
             <Parameter Name="placement_date" Mode="In" Type="DateTime" />
             <Parameter Name="photo_path" Mode="In" Type="String" />
           </FunctionImport>
+          <FunctionImport Name="usp_HonorBoard_UpdatePhoto">
+            <Parameter Name="honor_id" Mode="In" Type="Int32" />
+            <Parameter Name="photo_path" Mode="In" Type="String" />
+          </FunctionImport>
           <FunctionImport Name="usp_Specializations_Delete">
-          <Parameter Name="specialization_id" Mode="In" Type="Int32" />
+            <Parameter Name="specialization_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_Specializations_GetAll" ReturnType="Collection(GenioStudentsModel.usp_Specializations_GetAll_Result)" />
           <FunctionImport Name="usp_Specializations_GetById" ReturnType="Collection(GenioStudentsModel.usp_Specializations_GetById_Result)">
-          <Parameter Name="specialization_id" Mode="In" Type="Int32" />
+            <Parameter Name="specialization_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_Specializations_Insert">
             <Parameter Name="spec_name" Mode="In" Type="String" />
@@ -1137,17 +1230,26 @@
             <Parameter Name="spec_name" Mode="In" Type="String" />
           </FunctionImport>
           <FunctionImport Name="usp_StudentEvents_Delete">
-          <Parameter Name="participation_id" Mode="In" Type="Int32" />
+            <Parameter Name="participation_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_StudentEvents_GetAll" ReturnType="Collection(GenioStudentsModel.usp_StudentEvents_GetAll_Result)" />
+          <FunctionImport Name="usp_StudentEvents_GetByEventForEdit" ReturnType="Collection(GenioStudentsModel.usp_StudentEvents_GetByEventForEdit_Result)">
+            <Parameter Name="event_id" Mode="In" Type="Int32" />
+          </FunctionImport>
           <FunctionImport Name="usp_StudentEvents_GetByEventId" ReturnType="Collection(GenioStudentsModel.usp_StudentEvents_GetByEventId_Result)">
-          <Parameter Name="event_id" Mode="In" Type="Int32" />
+            <Parameter Name="event_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_StudentEvents_GetById" ReturnType="Collection(GenioStudentsModel.usp_StudentEvents_GetById_Result)">
-          <Parameter Name="participation_id" Mode="In" Type="Int32" />
+            <Parameter Name="participation_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_StudentEvents_GetByStudentId" ReturnType="Collection(GenioStudentsModel.usp_StudentEvents_GetByStudentId_Result)">
-          <Parameter Name="student_id" Mode="In" Type="Int32" />
+            <Parameter Name="student_id" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_StudentEvents_GetByStudentWithEvents" ReturnType="Collection(GenioStudentsModel.usp_StudentEvents_GetByStudentWithEvents_Result)">
+            <Parameter Name="student_id" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_StudentEvents_GetParticipantsForEvent" ReturnType="Collection(GenioStudentsModel.usp_StudentEvents_GetParticipantsForEvent_Result)">
+            <Parameter Name="event_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_StudentEvents_Insert">
             <Parameter Name="student_id" Mode="In" Type="Int32" />
@@ -1170,14 +1272,23 @@
             <Parameter Name="StudentsToAdvance" Mode="InOut" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_Students_Delete">
-          <Parameter Name="student_id" Mode="In" Type="Int32" />
+            <Parameter Name="student_id" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_Students_Filter" ReturnType="Collection(GenioStudentsModel.usp_Students_Filter_Result)">
+            <Parameter Name="SpecializationIds" Mode="In" Type="String" />
+            <Parameter Name="CourseNumbers" Mode="In" Type="String" />
+            <Parameter Name="SearchText" Mode="In" Type="String" />
           </FunctionImport>
           <FunctionImport Name="usp_Students_GetAll" ReturnType="Collection(GenioStudentsModel.usp_Students_GetAll_Result)" />
+          <FunctionImport Name="usp_Students_GetAllWithDetails" ReturnType="Collection(GenioStudentsModel.usp_Students_GetAllWithDetails_Result)" />
           <FunctionImport Name="usp_Students_GetByCourse" ReturnType="Collection(GenioStudentsModel.usp_Students_GetByCourse_Result)">
-          <Parameter Name="course_number" Mode="In" Type="Int32" />
+            <Parameter Name="course_number" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_Students_GetById" ReturnType="Collection(GenioStudentsModel.usp_Students_GetById_Result)">
-          <Parameter Name="student_id" Mode="In" Type="Int32" />
+            <Parameter Name="student_id" Mode="In" Type="Int32" />
+          </FunctionImport>
+          <FunctionImport Name="usp_Students_GetByIdWithDetails" ReturnType="Collection(GenioStudentsModel.usp_Students_GetByIdWithDetails_Result)">
+            <Parameter Name="student_id" Mode="In" Type="Int32" />
           </FunctionImport>
           <FunctionImport Name="usp_Students_Insert">
             <Parameter Name="last_name" Mode="In" Type="String" />
@@ -1205,32 +1316,6 @@
             <Parameter Name="course_number" Mode="In" Type="Int32" />
             <Parameter Name="group_id" Mode="In" Type="Int32" />
           </FunctionImport>
-          <FunctionImport Name="usp_Students_Filter" ReturnType="Collection(GenioStudentsModel.usp_Students_Filter_Result)">
-            <Parameter Name="SpecializationIds" Mode="In" Type="String" />
-            <Parameter Name="CourseNumbers" Mode="In" Type="String" />
-            <Parameter Name="SearchText" Mode="In" Type="String" />
-          </FunctionImport>
-          <FunctionImport Name="usp_Students_GetAllWithDetails" ReturnType="Collection(GenioStudentsModel.usp_Students_GetAllWithDetails_Result)" />
-          <FunctionImport Name="usp_Students_GetByIdWithDetails" ReturnType="Collection(GenioStudentsModel.usp_Students_GetByIdWithDetails_Result)">
-          <Parameter Name="student_id" Mode="In" Type="Int32" />
-          </FunctionImport>
-          <FunctionImport Name="usp_Analytics_GetEventsByMonths" ReturnType="Collection(GenioStudentsModel.usp_Analytics_GetEventsByMonths_Result)">
-          <Parameter Name="months_count" Mode="In" Type="Int32" />
-          </FunctionImport>
-          <FunctionImport Name="usp_Analytics_GetMostActiveGroup" ReturnType="Collection(GenioStudentsModel.usp_Analytics_GetMostActiveGroup_Result)" />
-          <FunctionImport Name="usp_Analytics_GetSpecializationStats" ReturnType="Collection(GenioStudentsModel.usp_Analytics_GetSpecializationStats_Result)" />
-          <FunctionImport Name="usp_Analytics_GetStudentRating" ReturnType="Collection(GenioStudentsModel.usp_Analytics_GetStudentRating_Result)">
-          <Parameter Name="top_count" Mode="In" Type="Int32" />
-          </FunctionImport>
-          <FunctionImport Name="usp_Events_GetEventsCountByDateRange">
-            <Parameter Name="start_date" Mode="In" Type="DateTime" />
-            <Parameter Name="end_date" Mode="In" Type="DateTime" />
-            <Parameter Name="events_count" Mode="InOut" Type="Int32" />
-          </FunctionImport>
-          <FunctionImport Name="usp_HonorBoard_UpdatePhoto">
-            <Parameter Name="honor_id" Mode="In" Type="Int32" />
-            <Parameter Name="photo_path" Mode="In" Type="String" />
-          </FunctionImport>
         </EntityContainer>
         <ComplexType Name="sp_helpdiagramdefinition_Result">
           <Property Type="Int32" Name="version" Nullable="true" />
@@ -1242,6 +1327,29 @@
           <Property Type="Int32" Name="ID" Nullable="false" />
           <Property Type="String" Name="Owner" Nullable="true" MaxLength="128" />
           <Property Type="Int32" Name="OwnerID" Nullable="false" />
+        </ComplexType>
+        <ComplexType Name="usp_Analytics_GetEventsByMonths_Result">
+          <Property Type="String" Name="MonthName" Nullable="true" MaxLength="4000" />
+          <Property Type="Int32" Name="MonthNumber" Nullable="true" />
+          <Property Type="Int32" Name="Year" Nullable="true" />
+          <Property Type="Int32" Name="EventsCount" Nullable="false" />
+        </ComplexType>
+        <ComplexType Name="usp_Analytics_GetMostActiveGroup_Result">
+          <Property Type="String" Name="GroupName" Nullable="false" MaxLength="6" />
+          <Property Type="Int32" Name="StudentsCount" Nullable="true" />
+        </ComplexType>
+        <ComplexType Name="usp_Analytics_GetSpecializationStats_Result">
+          <Property Type="String" Name="SpecializationName" Nullable="false" MaxLength="150" />
+          <Property Type="Int32" Name="StudentsCount" Nullable="true" />
+          <Property Type="Int32" Name="EventsCount" Nullable="true" />
+        </ComplexType>
+        <ComplexType Name="usp_Analytics_GetStudentRating_Result">
+          <Property Type="Int32" Name="student_id" Nullable="false" />
+          <Property Type="String" Name="FullName" Nullable="false" MaxLength="152" />
+          <Property Type="Int32" Name="EventsCount" Nullable="true" />
+          <Property Type="Int32" Name="WinsCount" Nullable="true" />
+          <Property Type="Int32" Name="CourseNumber" Nullable="false" />
+          <Property Type="String" Name="GroupName" Nullable="true" MaxLength="6" />
         </ComplexType>
         <ComplexType Name="usp_EmployeeEvents_GetAll_Result">
           <Property Type="Int32" Name="assignment_id" Nullable="false" />
@@ -1266,6 +1374,15 @@
           <Property Type="String" Name="event_location" Nullable="true" MaxLength="200" />
         </ComplexType>
         <ComplexType Name="usp_EmployeeEvents_GetByEventId_Result">
+          <Property Type="Int32" Name="assignment_id" Nullable="false" />
+          <Property Type="Int32" Name="employee_id" Nullable="false" />
+          <Property Type="Int32" Name="event_id" Nullable="false" />
+          <Property Type="String" Name="last_name" Nullable="false" MaxLength="50" />
+          <Property Type="String" Name="first_name" Nullable="false" MaxLength="50" />
+          <Property Type="String" Name="middle_name" Nullable="true" MaxLength="50" />
+          <Property Type="String" Name="phone" Nullable="true" MaxLength="20" />
+        </ComplexType>
+        <ComplexType Name="usp_EmployeeEvents_GetByEventWithDetails_Result">
           <Property Type="Int32" Name="assignment_id" Nullable="false" />
           <Property Type="Int32" Name="employee_id" Nullable="false" />
           <Property Type="Int32" Name="event_id" Nullable="false" />
@@ -1311,6 +1428,17 @@
           <Property Type="Boolean" Name="is_group_event" Nullable="false" />
           <Property Type="String" Name="type_name" Nullable="true" MaxLength="100" />
         </ComplexType>
+        <ComplexType Name="usp_Events_GetAllGroupEvents_Result">
+          <Property Type="Int32" Name="event_id" Nullable="false" />
+          <Property Type="String" Name="event_name" Nullable="false" MaxLength="200" />
+          <Property Type="DateTime" Name="event_date" Nullable="false" />
+          <Property Type="Int32" Name="event_type_id" Nullable="false" />
+          <Property Type="String" Name="event_level" Nullable="true" MaxLength="100" />
+          <Property Type="String" Name="event_location" Nullable="true" MaxLength="200" />
+          <Property Type="String" Name="nominations" Nullable="true" MaxLength="500" />
+          <Property Type="Boolean" Name="is_group_event" Nullable="false" />
+          <Property Type="String" Name="type_name" Nullable="true" MaxLength="100" />
+        </ComplexType>
         <ComplexType Name="usp_Events_GetById_Result">
           <Property Type="Int32" Name="event_id" Nullable="false" />
           <Property Type="String" Name="event_name" Nullable="false" MaxLength="200" />
@@ -1321,6 +1449,39 @@
           <Property Type="String" Name="nominations" Nullable="true" MaxLength="500" />
           <Property Type="Boolean" Name="is_group_event" Nullable="false" />
           <Property Type="String" Name="type_name" Nullable="true" MaxLength="100" />
+        </ComplexType>
+        <ComplexType Name="usp_Events_GetByIdForEdit_Result">
+          <Property Type="Int32" Name="event_id" Nullable="false" />
+          <Property Type="String" Name="event_name" Nullable="false" MaxLength="200" />
+          <Property Type="DateTime" Name="event_date" Nullable="false" />
+          <Property Type="Int32" Name="event_type_id" Nullable="false" />
+          <Property Type="String" Name="event_level" Nullable="true" MaxLength="100" />
+          <Property Type="String" Name="event_location" Nullable="true" MaxLength="200" />
+          <Property Type="String" Name="nominations" Nullable="true" MaxLength="500" />
+          <Property Type="Boolean" Name="is_group_event" Nullable="false" />
+          <Property Type="String" Name="type_name" Nullable="true" MaxLength="100" />
+        </ComplexType>
+        <ComplexType Name="usp_Events_GetByIdWithType_Result">
+          <Property Type="Int32" Name="event_id" Nullable="false" />
+          <Property Type="String" Name="event_name" Nullable="false" MaxLength="200" />
+          <Property Type="DateTime" Name="event_date" Nullable="false" />
+          <Property Type="Int32" Name="event_type_id" Nullable="false" />
+          <Property Type="String" Name="event_level" Nullable="true" MaxLength="100" />
+          <Property Type="String" Name="event_location" Nullable="true" MaxLength="200" />
+          <Property Type="String" Name="nominations" Nullable="true" MaxLength="500" />
+          <Property Type="Boolean" Name="is_group_event" Nullable="false" />
+          <Property Type="String" Name="type_name" Nullable="true" MaxLength="100" />
+        </ComplexType>
+        <ComplexType Name="usp_Events_GetEducationalEvents_Result">
+          <Property Type="Int32" Name="event_id" Nullable="false" />
+          <Property Type="String" Name="event_name" Nullable="false" MaxLength="200" />
+          <Property Type="DateTime" Name="event_date" Nullable="false" />
+          <Property Type="Int32" Name="event_type_id" Nullable="false" />
+          <Property Type="String" Name="event_level" Nullable="true" MaxLength="100" />
+          <Property Type="String" Name="event_location" Nullable="true" MaxLength="200" />
+          <Property Type="String" Name="nominations" Nullable="true" MaxLength="500" />
+          <Property Type="Boolean" Name="is_group_event" Nullable="false" />
+          <Property Type="String" Name="type_name" Nullable="false" MaxLength="100" />
         </ComplexType>
         <ComplexType Name="usp_Events_GetGroupEvents_Result">
           <Property Type="Int32" Name="event_id" Nullable="false" />
@@ -1341,6 +1502,17 @@
           <Property Type="String" Name="event_location" Nullable="true" MaxLength="200" />
           <Property Type="String" Name="nominations" Nullable="true" MaxLength="500" />
           <Property Type="String" Name="type_name" Nullable="true" MaxLength="100" />
+        </ComplexType>
+        <ComplexType Name="usp_Events_GetIndividualNonEducational_Result">
+          <Property Type="Int32" Name="event_id" Nullable="false" />
+          <Property Type="String" Name="event_name" Nullable="false" MaxLength="200" />
+          <Property Type="DateTime" Name="event_date" Nullable="false" />
+          <Property Type="Int32" Name="event_type_id" Nullable="false" />
+          <Property Type="String" Name="event_level" Nullable="true" MaxLength="100" />
+          <Property Type="String" Name="event_location" Nullable="true" MaxLength="200" />
+          <Property Type="String" Name="nominations" Nullable="true" MaxLength="500" />
+          <Property Type="Boolean" Name="is_group_event" Nullable="false" />
+          <Property Type="String" Name="type_name" Nullable="false" MaxLength="100" />
         </ComplexType>
         <ComplexType Name="usp_EventTypes_GetAll_Result">
           <Property Type="Int32" Name="event_type_id" Nullable="false" />
@@ -1372,6 +1544,21 @@
           <Property Type="Int32" Name="specialization_id" Nullable="false" />
           <Property Type="String" Name="spec_name" Nullable="true" MaxLength="150" />
         </ComplexType>
+        <ComplexType Name="usp_GroupEvents_GetByEventSimple_Result">
+          <Property Type="Int32" Name="participation_id" Nullable="false" />
+          <Property Type="Int32" Name="group_id" Nullable="false" />
+          <Property Type="Int32" Name="event_id" Nullable="false" />
+          <Property Type="String" Name="result" Nullable="false" MaxLength="500" />
+        </ComplexType>
+        <ComplexType Name="usp_GroupEvents_GetByEventWithGroupDetails_Result">
+          <Property Type="Int32" Name="participation_id" Nullable="false" />
+          <Property Type="Int32" Name="group_id" Nullable="false" />
+          <Property Type="Int32" Name="event_id" Nullable="false" />
+          <Property Type="String" Name="result" Nullable="false" MaxLength="500" />
+          <Property Type="String" Name="group_name" Nullable="false" MaxLength="6" />
+          <Property Type="Int32" Name="specialization_id" Nullable="false" />
+          <Property Type="Int32" Name="curator_id" Nullable="true" />
+        </ComplexType>
         <ComplexType Name="usp_GroupEvents_GetByGroupId_Result">
           <Property Type="Int32" Name="participation_id" Nullable="false" />
           <Property Type="Int32" Name="group_id" Nullable="false" />
@@ -1379,9 +1566,13 @@
           <Property Type="String" Name="result" Nullable="false" MaxLength="500" />
           <Property Type="String" Name="event_name" Nullable="false" MaxLength="200" />
           <Property Type="DateTime" Name="event_date" Nullable="false" />
+          <Property Type="Int32" Name="event_type_id" Nullable="false" />
           <Property Type="String" Name="event_level" Nullable="true" MaxLength="100" />
           <Property Type="String" Name="event_location" Nullable="true" MaxLength="200" />
-          <Property Type="String" Name="type_name" Nullable="true" MaxLength="100" />
+          <Property Type="String" Name="nominations" Nullable="true" MaxLength="500" />
+          <Property Type="Boolean" Name="is_group_event" Nullable="false" />
+          <Property Type="String" Name="event_type_name" Nullable="false" MaxLength="100" />
+          <Property Type="String" Name="group_name" Nullable="false" MaxLength="6" />
         </ComplexType>
         <ComplexType Name="usp_GroupEvents_GetById_Result">
           <Property Type="Int32" Name="participation_id" Nullable="false" />
@@ -1396,11 +1587,27 @@
           <Property Type="Int32" Name="event_type_id" Nullable="false" />
           <Property Type="String" Name="type_name" Nullable="true" MaxLength="100" />
         </ComplexType>
+        <ComplexType Name="usp_GroupEvents_GetEventCurators_Result">
+          <Property Type="Int32" Name="event_id" Nullable="false" />
+          <Property Type="Int32" Name="curator_id" Nullable="true" />
+        </ComplexType>
+        <ComplexType Name="usp_Groups_GetActiveForStudent_Result">
+          <Property Type="Int32" Name="group_id" Nullable="false" />
+          <Property Type="String" Name="group_name" Nullable="false" MaxLength="6" />
+          <Property Type="Int32" Name="specialization_id" Nullable="false" />
+          <Property Type="Int32" Name="curator_id" Nullable="true" />
+          <Property Type="Boolean" Name="is_active" Nullable="false" />
+          <Property Type="Int32" Name="start_year" Nullable="true" />
+          <Property Type="String" Name="spec_name" Nullable="false" MaxLength="150" />
+        </ComplexType>
         <ComplexType Name="usp_Groups_GetAll_Result">
           <Property Type="Int32" Name="group_id" Nullable="false" />
           <Property Type="String" Name="group_name" Nullable="false" MaxLength="6" />
           <Property Type="Int32" Name="specialization_id" Nullable="false" />
           <Property Type="Int32" Name="curator_id" Nullable="true" />
+          <Property Type="Boolean" Name="is_active" Nullable="false" />
+          <Property Type="Int32" Name="start_year" Nullable="true" />
+          <Property Type="Int32" Name="end_year" Nullable="true" />
           <Property Type="String" Name="spec_name" Nullable="true" MaxLength="150" />
           <Property Type="String" Name="curator_name" Nullable="true" MaxLength="152" />
           <Property Type="String" Name="curator_phone" Nullable="true" MaxLength="20" />
@@ -1418,6 +1625,7 @@
           <Property Type="Int32" Name="honor_id" Nullable="false" />
           <Property Type="Int32" Name="student_id" Nullable="false" />
           <Property Type="DateTime" Name="placement_date" Nullable="false" />
+          <Property Type="String" Name="photo_path" Nullable="true" MaxLength="500" />
           <Property Type="String" Name="last_name" Nullable="false" MaxLength="50" />
           <Property Type="String" Name="first_name" Nullable="false" MaxLength="50" />
           <Property Type="String" Name="middle_name" Nullable="true" MaxLength="50" />
@@ -1429,6 +1637,7 @@
           <Property Type="Int32" Name="honor_id" Nullable="false" />
           <Property Type="Int32" Name="student_id" Nullable="false" />
           <Property Type="DateTime" Name="placement_date" Nullable="false" />
+          <Property Type="String" Name="photo_path" Nullable="true" MaxLength="500" />
           <Property Type="String" Name="last_name" Nullable="false" MaxLength="50" />
           <Property Type="String" Name="first_name" Nullable="false" MaxLength="50" />
           <Property Type="String" Name="middle_name" Nullable="true" MaxLength="50" />
@@ -1440,6 +1649,7 @@
           <Property Type="Int32" Name="honor_id" Nullable="false" />
           <Property Type="Int32" Name="student_id" Nullable="false" />
           <Property Type="DateTime" Name="placement_date" Nullable="false" />
+          <Property Type="String" Name="photo_path" Nullable="true" MaxLength="500" />
           <Property Type="String" Name="last_name" Nullable="false" MaxLength="50" />
           <Property Type="String" Name="first_name" Nullable="false" MaxLength="50" />
           <Property Type="String" Name="middle_name" Nullable="true" MaxLength="50" />
@@ -1470,6 +1680,22 @@
           <Property Type="Int32" Name="event_type_id" Nullable="false" />
           <Property Type="String" Name="type_name" Nullable="true" MaxLength="100" />
         </ComplexType>
+        <ComplexType Name="usp_StudentEvents_GetByEventForEdit_Result">
+          <Property Type="Int32" Name="participation_id" Nullable="false" />
+          <Property Type="Int32" Name="student_id" Nullable="false" />
+          <Property Type="Int32" Name="event_id" Nullable="false" />
+          <Property Type="String" Name="result" Nullable="false" MaxLength="500" />
+          <Property Type="String" Name="last_name" Nullable="false" MaxLength="50" />
+          <Property Type="String" Name="first_name" Nullable="false" MaxLength="50" />
+          <Property Type="String" Name="middle_name" Nullable="true" MaxLength="50" />
+          <Property Type="Int32" Name="group_id" Nullable="false" />
+          <Property Type="DateTime" Name="birth_date" Nullable="false" />
+          <Property Type="String" Name="phone" Nullable="true" MaxLength="20" />
+          <Property Type="String" Name="home_phone" Nullable="true" MaxLength="20" />
+          <Property Type="DateTime" Name="admission_date" Nullable="false" />
+          <Property Type="DateTime" Name="graduation_date" Nullable="true" />
+          <Property Type="Int32" Name="course_number" Nullable="false" />
+        </ComplexType>
         <ComplexType Name="usp_StudentEvents_GetByEventId_Result">
           <Property Type="Int32" Name="participation_id" Nullable="false" />
           <Property Type="Int32" Name="student_id" Nullable="false" />
@@ -1480,7 +1706,12 @@
           <Property Type="String" Name="middle_name" Nullable="true" MaxLength="50" />
           <Property Type="Int32" Name="group_id" Nullable="false" />
           <Property Type="String" Name="group_name" Nullable="true" MaxLength="6" />
-          <Property Type="String" Name="spec_name" Nullable="true" MaxLength="150" />
+          <Property Type="String" Name="event_name" Nullable="false" MaxLength="200" />
+          <Property Type="DateTime" Name="event_date" Nullable="false" />
+          <Property Type="Int32" Name="event_type_id" Nullable="false" />
+          <Property Type="String" Name="event_level" Nullable="true" MaxLength="100" />
+          <Property Type="String" Name="event_location" Nullable="true" MaxLength="200" />
+          <Property Type="String" Name="event_type_name" Nullable="false" MaxLength="100" />
         </ComplexType>
         <ComplexType Name="usp_StudentEvents_GetById_Result">
           <Property Type="Int32" Name="participation_id" Nullable="false" />
@@ -1504,9 +1735,62 @@
           <Property Type="String" Name="result" Nullable="false" MaxLength="500" />
           <Property Type="String" Name="event_name" Nullable="false" MaxLength="200" />
           <Property Type="DateTime" Name="event_date" Nullable="false" />
+          <Property Type="Int32" Name="event_type_id" Nullable="false" />
           <Property Type="String" Name="event_level" Nullable="true" MaxLength="100" />
           <Property Type="String" Name="event_location" Nullable="true" MaxLength="200" />
-          <Property Type="String" Name="type_name" Nullable="true" MaxLength="100" />
+          <Property Type="String" Name="nominations" Nullable="true" MaxLength="500" />
+          <Property Type="Boolean" Name="is_group_event" Nullable="false" />
+          <Property Type="String" Name="event_type_name" Nullable="false" MaxLength="100" />
+          <Property Type="String" Name="last_name" Nullable="false" MaxLength="50" />
+          <Property Type="String" Name="first_name" Nullable="false" MaxLength="50" />
+          <Property Type="String" Name="middle_name" Nullable="true" MaxLength="50" />
+          <Property Type="Int32" Name="group_id" Nullable="false" />
+          <Property Type="String" Name="group_name" Nullable="true" MaxLength="6" />
+        </ComplexType>
+        <ComplexType Name="usp_StudentEvents_GetByStudentWithEvents_Result">
+          <Property Type="Int32" Name="participation_id" Nullable="false" />
+          <Property Type="Int32" Name="student_id" Nullable="false" />
+          <Property Type="Int32" Name="event_id" Nullable="false" />
+          <Property Type="String" Name="result" Nullable="false" MaxLength="500" />
+          <Property Type="String" Name="event_name" Nullable="false" MaxLength="200" />
+          <Property Type="DateTime" Name="event_date" Nullable="false" />
+          <Property Type="Int32" Name="event_type_id" Nullable="false" />
+          <Property Type="String" Name="event_level" Nullable="true" MaxLength="100" />
+          <Property Type="String" Name="event_location" Nullable="true" MaxLength="200" />
+          <Property Type="String" Name="event_type_name" Nullable="true" MaxLength="100" />
+        </ComplexType>
+        <ComplexType Name="usp_StudentEvents_GetParticipantsForEvent_Result">
+          <Property Type="Int32" Name="participation_id" Nullable="false" />
+          <Property Type="Int32" Name="student_id" Nullable="false" />
+          <Property Type="Int32" Name="event_id" Nullable="false" />
+          <Property Type="String" Name="result" Nullable="false" MaxLength="500" />
+          <Property Type="String" Name="last_name" Nullable="false" MaxLength="50" />
+          <Property Type="String" Name="first_name" Nullable="false" MaxLength="50" />
+          <Property Type="String" Name="middle_name" Nullable="true" MaxLength="50" />
+          <Property Type="Int32" Name="group_id" Nullable="false" />
+          <Property Type="DateTime" Name="birth_date" Nullable="false" />
+          <Property Type="String" Name="phone" Nullable="true" MaxLength="20" />
+          <Property Type="String" Name="home_phone" Nullable="true" MaxLength="20" />
+          <Property Type="DateTime" Name="admission_date" Nullable="false" />
+          <Property Type="DateTime" Name="graduation_date" Nullable="true" />
+          <Property Type="Int32" Name="course_number" Nullable="false" />
+          <Property Type="String" Name="group_name" Nullable="true" MaxLength="6" />
+        </ComplexType>
+        <ComplexType Name="usp_Students_Filter_Result">
+          <Property Type="Int32" Name="student_id" Nullable="false" />
+          <Property Type="String" Name="last_name" Nullable="false" MaxLength="50" />
+          <Property Type="String" Name="first_name" Nullable="false" MaxLength="50" />
+          <Property Type="String" Name="middle_name" Nullable="true" MaxLength="50" />
+          <Property Type="DateTime" Name="birth_date" Nullable="false" />
+          <Property Type="String" Name="phone" Nullable="true" MaxLength="20" />
+          <Property Type="String" Name="home_phone" Nullable="true" MaxLength="20" />
+          <Property Type="DateTime" Name="admission_date" Nullable="false" />
+          <Property Type="DateTime" Name="graduation_date" Nullable="true" />
+          <Property Type="Int32" Name="course_number" Nullable="false" />
+          <Property Type="Int32" Name="group_id" Nullable="false" />
+          <Property Type="String" Name="group_name" Nullable="true" MaxLength="6" />
+          <Property Type="Int32" Name="specialization_id" Nullable="true" />
+          <Property Type="String" Name="spec_name" Nullable="true" MaxLength="150" />
         </ComplexType>
         <ComplexType Name="usp_Students_GetAll_Result">
           <Property Type="Int32" Name="student_id" Nullable="false" />
@@ -1521,6 +1805,24 @@
           <Property Type="Int32" Name="course_number" Nullable="false" />
           <Property Type="Int32" Name="group_id" Nullable="false" />
           <Property Type="String" Name="group_name" Nullable="true" MaxLength="6" />
+          <Property Type="String" Name="spec_name" Nullable="true" MaxLength="150" />
+        </ComplexType>
+        <ComplexType Name="usp_Students_GetAllWithDetails_Result">
+          <Property Type="Int32" Name="student_id" Nullable="false" />
+          <Property Type="String" Name="last_name" Nullable="false" MaxLength="50" />
+          <Property Type="String" Name="first_name" Nullable="false" MaxLength="50" />
+          <Property Type="String" Name="middle_name" Nullable="true" MaxLength="50" />
+          <Property Type="DateTime" Name="birth_date" Nullable="false" />
+          <Property Type="String" Name="phone" Nullable="true" MaxLength="20" />
+          <Property Type="String" Name="home_phone" Nullable="true" MaxLength="20" />
+          <Property Type="DateTime" Name="admission_date" Nullable="false" />
+          <Property Type="DateTime" Name="graduation_date" Nullable="true" />
+          <Property Type="Int32" Name="course_number" Nullable="false" />
+          <Property Type="Int32" Name="group_id" Nullable="false" />
+          <Property Type="String" Name="group_name" Nullable="true" MaxLength="6" />
+          <Property Type="Int32" Name="specialization_id" Nullable="true" />
+          <Property Type="Boolean" Name="group_is_active" Nullable="true" />
+          <Property Type="Int32" Name="group_start_year" Nullable="true" />
           <Property Type="String" Name="spec_name" Nullable="true" MaxLength="150" />
         </ComplexType>
         <ComplexType Name="usp_Students_GetByCourse_Result">
@@ -1550,38 +1852,6 @@
           <Property Type="String" Name="group_name" Nullable="true" MaxLength="6" />
           <Property Type="String" Name="spec_name" Nullable="true" MaxLength="150" />
         </ComplexType>
-        <ComplexType Name="usp_Students_Filter_Result">
-          <Property Type="Int32" Name="student_id" Nullable="false" />
-          <Property Type="String" Name="last_name" Nullable="false" MaxLength="50" />
-          <Property Type="String" Name="first_name" Nullable="false" MaxLength="50" />
-          <Property Type="String" Name="middle_name" Nullable="true" MaxLength="50" />
-          <Property Type="DateTime" Name="birth_date" Nullable="false" />
-          <Property Type="String" Name="phone" Nullable="true" MaxLength="20" />
-          <Property Type="String" Name="home_phone" Nullable="true" MaxLength="20" />
-          <Property Type="DateTime" Name="admission_date" Nullable="false" />
-          <Property Type="DateTime" Name="graduation_date" Nullable="true" />
-          <Property Type="Int32" Name="course_number" Nullable="false" />
-          <Property Type="Int32" Name="group_id" Nullable="false" />
-          <Property Type="String" Name="group_name" Nullable="true" MaxLength="6" />
-          <Property Type="Int32" Name="specialization_id" Nullable="true" />
-          <Property Type="String" Name="spec_name" Nullable="true" MaxLength="150" />
-        </ComplexType>
-        <ComplexType Name="usp_Students_GetAllWithDetails_Result">
-          <Property Type="Int32" Name="student_id" Nullable="false" />
-          <Property Type="String" Name="last_name" Nullable="false" MaxLength="50" />
-          <Property Type="String" Name="first_name" Nullable="false" MaxLength="50" />
-          <Property Type="String" Name="middle_name" Nullable="true" MaxLength="50" />
-          <Property Type="DateTime" Name="birth_date" Nullable="false" />
-          <Property Type="String" Name="phone" Nullable="true" MaxLength="20" />
-          <Property Type="String" Name="home_phone" Nullable="true" MaxLength="20" />
-          <Property Type="DateTime" Name="admission_date" Nullable="false" />
-          <Property Type="DateTime" Name="graduation_date" Nullable="true" />
-          <Property Type="Int32" Name="course_number" Nullable="false" />
-          <Property Type="Int32" Name="group_id" Nullable="false" />
-          <Property Type="String" Name="group_name" Nullable="true" MaxLength="6" />
-          <Property Type="Int32" Name="specialization_id" Nullable="true" />
-          <Property Type="String" Name="spec_name" Nullable="true" MaxLength="150" />
-        </ComplexType>
         <ComplexType Name="usp_Students_GetByIdWithDetails_Result">
           <Property Type="Int32" Name="student_id" Nullable="false" />
           <Property Type="String" Name="last_name" Nullable="false" MaxLength="50" />
@@ -1596,30 +1866,9 @@
           <Property Type="Int32" Name="group_id" Nullable="false" />
           <Property Type="String" Name="group_name" Nullable="true" MaxLength="6" />
           <Property Type="Int32" Name="specialization_id" Nullable="true" />
+          <Property Type="Boolean" Name="group_is_active" Nullable="true" />
+          <Property Type="Int32" Name="group_start_year" Nullable="true" />
           <Property Type="String" Name="spec_name" Nullable="true" MaxLength="150" />
-        </ComplexType>
-        <ComplexType Name="usp_Analytics_GetEventsByMonths_Result">
-          <Property Type="String" Name="MonthName" Nullable="true" MaxLength="4000" />
-          <Property Type="Int32" Name="MonthNumber" Nullable="true" />
-          <Property Type="Int32" Name="Year" Nullable="true" />
-          <Property Type="Int32" Name="EventsCount" Nullable="false" />
-        </ComplexType>
-        <ComplexType Name="usp_Analytics_GetMostActiveGroup_Result">
-          <Property Type="String" Name="GroupName" Nullable="false" MaxLength="6" />
-          <Property Type="Int32" Name="StudentsCount" Nullable="true" />
-        </ComplexType>
-        <ComplexType Name="usp_Analytics_GetSpecializationStats_Result">
-          <Property Type="String" Name="SpecializationName" Nullable="false" MaxLength="150" />
-          <Property Type="Int32" Name="StudentsCount" Nullable="true" />
-          <Property Type="Int32" Name="EventsCount" Nullable="true" />
-        </ComplexType>
-        <ComplexType Name="usp_Analytics_GetStudentRating_Result">
-          <Property Type="Int32" Name="student_id" Nullable="false" />
-          <Property Type="String" Name="FullName" Nullable="false" MaxLength="152" />
-          <Property Type="Int32" Name="EventsCount" Nullable="true" />
-          <Property Type="Int32" Name="WinsCount" Nullable="true" />
-          <Property Type="Int32" Name="CourseNumber" Nullable="false" />
-          <Property Type="String" Name="GroupName" Nullable="true" MaxLength="6" />
         </ComplexType>
       </Schema>
     </edmx:ConceptualModels>
@@ -1686,16 +1935,19 @@
                 <ScalarProperty Name="group_name" ColumnName="group_name" />
                 <ScalarProperty Name="specialization_id" ColumnName="specialization_id" />
                 <ScalarProperty Name="curator_id" ColumnName="curator_id" />
+                <ScalarProperty Name="is_active" ColumnName="is_active" />
+                <ScalarProperty Name="start_year" ColumnName="start_year" />
+                <ScalarProperty Name="end_year" ColumnName="end_year" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>
           <EntitySetMapping Name="HonorBoards">
             <EntityTypeMapping TypeName="GenioStudentsModel.HonorBoard">
               <MappingFragment StoreEntitySet="HonorBoard">
-                <ScalarProperty Name="photo_path" ColumnName="photo_path" />
                 <ScalarProperty Name="honor_id" ColumnName="honor_id" />
                 <ScalarProperty Name="student_id" ColumnName="student_id" />
                 <ScalarProperty Name="placement_date" ColumnName="placement_date" />
+                <ScalarProperty Name="photo_path" ColumnName="photo_path" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>
@@ -1769,6 +2021,45 @@
           </FunctionImportMapping>
           <FunctionImportMapping FunctionImportName="sp_renamediagram" FunctionName="Хранилище GenioStudentsModel.sp_renamediagram" />
           <FunctionImportMapping FunctionImportName="sp_upgraddiagrams" FunctionName="Хранилище GenioStudentsModel.sp_upgraddiagrams" />
+          <FunctionImportMapping FunctionImportName="usp_Analytics_GetEventsByMonths" FunctionName="Хранилище GenioStudentsModel.usp_Analytics_GetEventsByMonths">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Analytics_GetEventsByMonths_Result">
+                <ScalarProperty Name="MonthName" ColumnName="MonthName" />
+                <ScalarProperty Name="MonthNumber" ColumnName="MonthNumber" />
+                <ScalarProperty Name="Year" ColumnName="Year" />
+                <ScalarProperty Name="EventsCount" ColumnName="EventsCount" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_Analytics_GetMostActiveGroup" FunctionName="Хранилище GenioStudentsModel.usp_Analytics_GetMostActiveGroup">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Analytics_GetMostActiveGroup_Result">
+                <ScalarProperty Name="GroupName" ColumnName="GroupName" />
+                <ScalarProperty Name="StudentsCount" ColumnName="StudentsCount" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_Analytics_GetSpecializationStats" FunctionName="Хранилище GenioStudentsModel.usp_Analytics_GetSpecializationStats">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Analytics_GetSpecializationStats_Result">
+                <ScalarProperty Name="SpecializationName" ColumnName="SpecializationName" />
+                <ScalarProperty Name="StudentsCount" ColumnName="StudentsCount" />
+                <ScalarProperty Name="EventsCount" ColumnName="EventsCount" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_Analytics_GetStudentRating" FunctionName="Хранилище GenioStudentsModel.usp_Analytics_GetStudentRating">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Analytics_GetStudentRating_Result">
+                <ScalarProperty Name="student_id" ColumnName="student_id" />
+                <ScalarProperty Name="FullName" ColumnName="FullName" />
+                <ScalarProperty Name="EventsCount" ColumnName="EventsCount" />
+                <ScalarProperty Name="WinsCount" ColumnName="WinsCount" />
+                <ScalarProperty Name="CourseNumber" ColumnName="CourseNumber" />
+                <ScalarProperty Name="GroupName" ColumnName="GroupName" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
           <FunctionImportMapping FunctionImportName="usp_EmployeeEvents_Delete" FunctionName="Хранилище GenioStudentsModel.usp_EmployeeEvents_Delete" />
           <FunctionImportMapping FunctionImportName="usp_EmployeeEvents_GetAll" FunctionName="Хранилище GenioStudentsModel.usp_EmployeeEvents_GetAll">
             <ResultMapping>
@@ -1803,6 +2094,19 @@
           <FunctionImportMapping FunctionImportName="usp_EmployeeEvents_GetByEventId" FunctionName="Хранилище GenioStudentsModel.usp_EmployeeEvents_GetByEventId">
             <ResultMapping>
               <ComplexTypeMapping TypeName="GenioStudentsModel.usp_EmployeeEvents_GetByEventId_Result">
+                <ScalarProperty Name="assignment_id" ColumnName="assignment_id" />
+                <ScalarProperty Name="employee_id" ColumnName="employee_id" />
+                <ScalarProperty Name="event_id" ColumnName="event_id" />
+                <ScalarProperty Name="last_name" ColumnName="last_name" />
+                <ScalarProperty Name="first_name" ColumnName="first_name" />
+                <ScalarProperty Name="middle_name" ColumnName="middle_name" />
+                <ScalarProperty Name="phone" ColumnName="phone" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_EmployeeEvents_GetByEventWithDetails" FunctionName="Хранилище GenioStudentsModel.usp_EmployeeEvents_GetByEventWithDetails">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_EmployeeEvents_GetByEventWithDetails_Result">
                 <ScalarProperty Name="assignment_id" ColumnName="assignment_id" />
                 <ScalarProperty Name="employee_id" ColumnName="employee_id" />
                 <ScalarProperty Name="event_id" ColumnName="event_id" />
@@ -1871,6 +2175,21 @@
               </ComplexTypeMapping>
             </ResultMapping>
           </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_Events_GetAllGroupEvents" FunctionName="Хранилище GenioStudentsModel.usp_Events_GetAllGroupEvents">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Events_GetAllGroupEvents_Result">
+                <ScalarProperty Name="event_id" ColumnName="event_id" />
+                <ScalarProperty Name="event_name" ColumnName="event_name" />
+                <ScalarProperty Name="event_date" ColumnName="event_date" />
+                <ScalarProperty Name="event_type_id" ColumnName="event_type_id" />
+                <ScalarProperty Name="event_level" ColumnName="event_level" />
+                <ScalarProperty Name="event_location" ColumnName="event_location" />
+                <ScalarProperty Name="nominations" ColumnName="nominations" />
+                <ScalarProperty Name="is_group_event" ColumnName="is_group_event" />
+                <ScalarProperty Name="type_name" ColumnName="type_name" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
           <FunctionImportMapping FunctionImportName="usp_Events_GetById" FunctionName="Хранилище GenioStudentsModel.usp_Events_GetById">
             <ResultMapping>
               <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Events_GetById_Result">
@@ -1886,6 +2205,52 @@
               </ComplexTypeMapping>
             </ResultMapping>
           </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_Events_GetByIdForEdit" FunctionName="Хранилище GenioStudentsModel.usp_Events_GetByIdForEdit">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Events_GetByIdForEdit_Result">
+                <ScalarProperty Name="event_id" ColumnName="event_id" />
+                <ScalarProperty Name="event_name" ColumnName="event_name" />
+                <ScalarProperty Name="event_date" ColumnName="event_date" />
+                <ScalarProperty Name="event_type_id" ColumnName="event_type_id" />
+                <ScalarProperty Name="event_level" ColumnName="event_level" />
+                <ScalarProperty Name="event_location" ColumnName="event_location" />
+                <ScalarProperty Name="nominations" ColumnName="nominations" />
+                <ScalarProperty Name="is_group_event" ColumnName="is_group_event" />
+                <ScalarProperty Name="type_name" ColumnName="type_name" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_Events_GetByIdWithType" FunctionName="Хранилище GenioStudentsModel.usp_Events_GetByIdWithType">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Events_GetByIdWithType_Result">
+                <ScalarProperty Name="event_id" ColumnName="event_id" />
+                <ScalarProperty Name="event_name" ColumnName="event_name" />
+                <ScalarProperty Name="event_date" ColumnName="event_date" />
+                <ScalarProperty Name="event_type_id" ColumnName="event_type_id" />
+                <ScalarProperty Name="event_level" ColumnName="event_level" />
+                <ScalarProperty Name="event_location" ColumnName="event_location" />
+                <ScalarProperty Name="nominations" ColumnName="nominations" />
+                <ScalarProperty Name="is_group_event" ColumnName="is_group_event" />
+                <ScalarProperty Name="type_name" ColumnName="type_name" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_Events_GetEducationalEvents" FunctionName="Хранилище GenioStudentsModel.usp_Events_GetEducationalEvents">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Events_GetEducationalEvents_Result">
+                <ScalarProperty Name="event_id" ColumnName="event_id" />
+                <ScalarProperty Name="event_name" ColumnName="event_name" />
+                <ScalarProperty Name="event_date" ColumnName="event_date" />
+                <ScalarProperty Name="event_type_id" ColumnName="event_type_id" />
+                <ScalarProperty Name="event_level" ColumnName="event_level" />
+                <ScalarProperty Name="event_location" ColumnName="event_location" />
+                <ScalarProperty Name="nominations" ColumnName="nominations" />
+                <ScalarProperty Name="is_group_event" ColumnName="is_group_event" />
+                <ScalarProperty Name="type_name" ColumnName="type_name" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_Events_GetEventsCountByDateRange" FunctionName="Хранилище GenioStudentsModel.usp_Events_GetEventsCountByDateRange" />
           <FunctionImportMapping FunctionImportName="usp_Events_GetGroupEvents" FunctionName="Хранилище GenioStudentsModel.usp_Events_GetGroupEvents">
             <ResultMapping>
               <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Events_GetGroupEvents_Result">
@@ -1914,6 +2279,21 @@
               </ComplexTypeMapping>
             </ResultMapping>
           </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_Events_GetIndividualNonEducational" FunctionName="Хранилище GenioStudentsModel.usp_Events_GetIndividualNonEducational">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Events_GetIndividualNonEducational_Result">
+                <ScalarProperty Name="event_id" ColumnName="event_id" />
+                <ScalarProperty Name="event_name" ColumnName="event_name" />
+                <ScalarProperty Name="event_date" ColumnName="event_date" />
+                <ScalarProperty Name="event_type_id" ColumnName="event_type_id" />
+                <ScalarProperty Name="event_level" ColumnName="event_level" />
+                <ScalarProperty Name="event_location" ColumnName="event_location" />
+                <ScalarProperty Name="nominations" ColumnName="nominations" />
+                <ScalarProperty Name="is_group_event" ColumnName="is_group_event" />
+                <ScalarProperty Name="type_name" ColumnName="type_name" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
           <FunctionImportMapping FunctionImportName="usp_Events_Insert" FunctionName="Хранилище GenioStudentsModel.usp_Events_Insert" />
           <FunctionImportMapping FunctionImportName="usp_Events_Update" FunctionName="Хранилище GenioStudentsModel.usp_Events_Update" />
           <FunctionImportMapping FunctionImportName="usp_EventTypes_Delete" FunctionName="Хранилище GenioStudentsModel.usp_EventTypes_Delete" />
@@ -1933,6 +2313,7 @@
               </ComplexTypeMapping>
             </ResultMapping>
           </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_EventTypes_GetEducationalTypeId" FunctionName="Хранилище GenioStudentsModel.usp_EventTypes_GetEducationalTypeId" />
           <FunctionImportMapping FunctionImportName="usp_EventTypes_Insert" FunctionName="Хранилище GenioStudentsModel.usp_EventTypes_Insert" />
           <FunctionImportMapping FunctionImportName="usp_EventTypes_Update" FunctionName="Хранилище GenioStudentsModel.usp_EventTypes_Update" />
           <FunctionImportMapping FunctionImportName="usp_GroupEvents_Delete" FunctionName="Хранилище GenioStudentsModel.usp_GroupEvents_Delete" />
@@ -1966,6 +2347,29 @@
               </ComplexTypeMapping>
             </ResultMapping>
           </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_GroupEvents_GetByEventSimple" FunctionName="Хранилище GenioStudentsModel.usp_GroupEvents_GetByEventSimple">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_GroupEvents_GetByEventSimple_Result">
+                <ScalarProperty Name="participation_id" ColumnName="participation_id" />
+                <ScalarProperty Name="group_id" ColumnName="group_id" />
+                <ScalarProperty Name="event_id" ColumnName="event_id" />
+                <ScalarProperty Name="result" ColumnName="result" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_GroupEvents_GetByEventWithGroupDetails" FunctionName="Хранилище GenioStudentsModel.usp_GroupEvents_GetByEventWithGroupDetails">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_GroupEvents_GetByEventWithGroupDetails_Result">
+                <ScalarProperty Name="participation_id" ColumnName="participation_id" />
+                <ScalarProperty Name="group_id" ColumnName="group_id" />
+                <ScalarProperty Name="event_id" ColumnName="event_id" />
+                <ScalarProperty Name="result" ColumnName="result" />
+                <ScalarProperty Name="group_name" ColumnName="group_name" />
+                <ScalarProperty Name="specialization_id" ColumnName="specialization_id" />
+                <ScalarProperty Name="curator_id" ColumnName="curator_id" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
           <FunctionImportMapping FunctionImportName="usp_GroupEvents_GetByGroupId" FunctionName="Хранилище GenioStudentsModel.usp_GroupEvents_GetByGroupId">
             <ResultMapping>
               <ComplexTypeMapping TypeName="GenioStudentsModel.usp_GroupEvents_GetByGroupId_Result">
@@ -1975,9 +2379,13 @@
                 <ScalarProperty Name="result" ColumnName="result" />
                 <ScalarProperty Name="event_name" ColumnName="event_name" />
                 <ScalarProperty Name="event_date" ColumnName="event_date" />
+                <ScalarProperty Name="event_type_id" ColumnName="event_type_id" />
                 <ScalarProperty Name="event_level" ColumnName="event_level" />
                 <ScalarProperty Name="event_location" ColumnName="event_location" />
-                <ScalarProperty Name="type_name" ColumnName="type_name" />
+                <ScalarProperty Name="nominations" ColumnName="nominations" />
+                <ScalarProperty Name="is_group_event" ColumnName="is_group_event" />
+                <ScalarProperty Name="event_type_name" ColumnName="event_type_name" />
+                <ScalarProperty Name="group_name" ColumnName="group_name" />
               </ComplexTypeMapping>
             </ResultMapping>
           </FunctionImportMapping>
@@ -1998,9 +2406,30 @@
               </ComplexTypeMapping>
             </ResultMapping>
           </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_GroupEvents_GetEventCurators" FunctionName="Хранилище GenioStudentsModel.usp_GroupEvents_GetEventCurators">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_GroupEvents_GetEventCurators_Result">
+                <ScalarProperty Name="event_id" ColumnName="event_id" />
+                <ScalarProperty Name="curator_id" ColumnName="curator_id" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
           <FunctionImportMapping FunctionImportName="usp_GroupEvents_Insert" FunctionName="Хранилище GenioStudentsModel.usp_GroupEvents_Insert" />
           <FunctionImportMapping FunctionImportName="usp_GroupEvents_Update" FunctionName="Хранилище GenioStudentsModel.usp_GroupEvents_Update" />
           <FunctionImportMapping FunctionImportName="usp_Groups_Delete" FunctionName="Хранилище GenioStudentsModel.usp_Groups_Delete" />
+          <FunctionImportMapping FunctionImportName="usp_Groups_GetActiveForStudent" FunctionName="Хранилище GenioStudentsModel.usp_Groups_GetActiveForStudent">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Groups_GetActiveForStudent_Result">
+                <ScalarProperty Name="group_id" ColumnName="group_id" />
+                <ScalarProperty Name="group_name" ColumnName="group_name" />
+                <ScalarProperty Name="specialization_id" ColumnName="specialization_id" />
+                <ScalarProperty Name="curator_id" ColumnName="curator_id" />
+                <ScalarProperty Name="is_active" ColumnName="is_active" />
+                <ScalarProperty Name="start_year" ColumnName="start_year" />
+                <ScalarProperty Name="spec_name" ColumnName="spec_name" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
           <FunctionImportMapping FunctionImportName="usp_Groups_GetAll" FunctionName="Хранилище GenioStudentsModel.usp_Groups_GetAll">
             <ResultMapping>
               <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Groups_GetAll_Result">
@@ -2008,6 +2437,9 @@
                 <ScalarProperty Name="group_name" ColumnName="group_name" />
                 <ScalarProperty Name="specialization_id" ColumnName="specialization_id" />
                 <ScalarProperty Name="curator_id" ColumnName="curator_id" />
+                <ScalarProperty Name="is_active" ColumnName="is_active" />
+                <ScalarProperty Name="start_year" ColumnName="start_year" />
+                <ScalarProperty Name="end_year" ColumnName="end_year" />
                 <ScalarProperty Name="spec_name" ColumnName="spec_name" />
                 <ScalarProperty Name="curator_name" ColumnName="curator_name" />
                 <ScalarProperty Name="curator_phone" ColumnName="curator_phone" />
@@ -2037,6 +2469,7 @@
                 <ScalarProperty Name="honor_id" ColumnName="honor_id" />
                 <ScalarProperty Name="student_id" ColumnName="student_id" />
                 <ScalarProperty Name="placement_date" ColumnName="placement_date" />
+                <ScalarProperty Name="photo_path" ColumnName="photo_path" />
                 <ScalarProperty Name="last_name" ColumnName="last_name" />
                 <ScalarProperty Name="first_name" ColumnName="first_name" />
                 <ScalarProperty Name="middle_name" ColumnName="middle_name" />
@@ -2052,6 +2485,7 @@
                 <ScalarProperty Name="honor_id" ColumnName="honor_id" />
                 <ScalarProperty Name="student_id" ColumnName="student_id" />
                 <ScalarProperty Name="placement_date" ColumnName="placement_date" />
+                <ScalarProperty Name="photo_path" ColumnName="photo_path" />
                 <ScalarProperty Name="last_name" ColumnName="last_name" />
                 <ScalarProperty Name="first_name" ColumnName="first_name" />
                 <ScalarProperty Name="middle_name" ColumnName="middle_name" />
@@ -2067,6 +2501,7 @@
                 <ScalarProperty Name="honor_id" ColumnName="honor_id" />
                 <ScalarProperty Name="student_id" ColumnName="student_id" />
                 <ScalarProperty Name="placement_date" ColumnName="placement_date" />
+                <ScalarProperty Name="photo_path" ColumnName="photo_path" />
                 <ScalarProperty Name="last_name" ColumnName="last_name" />
                 <ScalarProperty Name="first_name" ColumnName="first_name" />
                 <ScalarProperty Name="middle_name" ColumnName="middle_name" />
@@ -2078,6 +2513,7 @@
           </FunctionImportMapping>
           <FunctionImportMapping FunctionImportName="usp_HonorBoard_Insert" FunctionName="Хранилище GenioStudentsModel.usp_HonorBoard_Insert" />
           <FunctionImportMapping FunctionImportName="usp_HonorBoard_Update" FunctionName="Хранилище GenioStudentsModel.usp_HonorBoard_Update" />
+          <FunctionImportMapping FunctionImportName="usp_HonorBoard_UpdatePhoto" FunctionName="Хранилище GenioStudentsModel.usp_HonorBoard_UpdatePhoto" />
           <FunctionImportMapping FunctionImportName="usp_Specializations_Delete" FunctionName="Хранилище GenioStudentsModel.usp_Specializations_Delete" />
           <FunctionImportMapping FunctionImportName="usp_Specializations_GetAll" FunctionName="Хранилище GenioStudentsModel.usp_Specializations_GetAll">
             <ResultMapping>
@@ -2117,6 +2553,26 @@
               </ComplexTypeMapping>
             </ResultMapping>
           </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_StudentEvents_GetByEventForEdit" FunctionName="Хранилище GenioStudentsModel.usp_StudentEvents_GetByEventForEdit">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_StudentEvents_GetByEventForEdit_Result">
+                <ScalarProperty Name="participation_id" ColumnName="participation_id" />
+                <ScalarProperty Name="student_id" ColumnName="student_id" />
+                <ScalarProperty Name="event_id" ColumnName="event_id" />
+                <ScalarProperty Name="result" ColumnName="result" />
+                <ScalarProperty Name="last_name" ColumnName="last_name" />
+                <ScalarProperty Name="first_name" ColumnName="first_name" />
+                <ScalarProperty Name="middle_name" ColumnName="middle_name" />
+                <ScalarProperty Name="group_id" ColumnName="group_id" />
+                <ScalarProperty Name="birth_date" ColumnName="birth_date" />
+                <ScalarProperty Name="phone" ColumnName="phone" />
+                <ScalarProperty Name="home_phone" ColumnName="home_phone" />
+                <ScalarProperty Name="admission_date" ColumnName="admission_date" />
+                <ScalarProperty Name="graduation_date" ColumnName="graduation_date" />
+                <ScalarProperty Name="course_number" ColumnName="course_number" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
           <FunctionImportMapping FunctionImportName="usp_StudentEvents_GetByEventId" FunctionName="Хранилище GenioStudentsModel.usp_StudentEvents_GetByEventId">
             <ResultMapping>
               <ComplexTypeMapping TypeName="GenioStudentsModel.usp_StudentEvents_GetByEventId_Result">
@@ -2129,7 +2585,12 @@
                 <ScalarProperty Name="middle_name" ColumnName="middle_name" />
                 <ScalarProperty Name="group_id" ColumnName="group_id" />
                 <ScalarProperty Name="group_name" ColumnName="group_name" />
-                <ScalarProperty Name="spec_name" ColumnName="spec_name" />
+                <ScalarProperty Name="event_name" ColumnName="event_name" />
+                <ScalarProperty Name="event_date" ColumnName="event_date" />
+                <ScalarProperty Name="event_type_id" ColumnName="event_type_id" />
+                <ScalarProperty Name="event_level" ColumnName="event_level" />
+                <ScalarProperty Name="event_location" ColumnName="event_location" />
+                <ScalarProperty Name="event_type_name" ColumnName="event_type_name" />
               </ComplexTypeMapping>
             </ResultMapping>
           </FunctionImportMapping>
@@ -2161,9 +2622,54 @@
                 <ScalarProperty Name="result" ColumnName="result" />
                 <ScalarProperty Name="event_name" ColumnName="event_name" />
                 <ScalarProperty Name="event_date" ColumnName="event_date" />
+                <ScalarProperty Name="event_type_id" ColumnName="event_type_id" />
                 <ScalarProperty Name="event_level" ColumnName="event_level" />
                 <ScalarProperty Name="event_location" ColumnName="event_location" />
-                <ScalarProperty Name="type_name" ColumnName="type_name" />
+                <ScalarProperty Name="nominations" ColumnName="nominations" />
+                <ScalarProperty Name="is_group_event" ColumnName="is_group_event" />
+                <ScalarProperty Name="event_type_name" ColumnName="event_type_name" />
+                <ScalarProperty Name="last_name" ColumnName="last_name" />
+                <ScalarProperty Name="first_name" ColumnName="first_name" />
+                <ScalarProperty Name="middle_name" ColumnName="middle_name" />
+                <ScalarProperty Name="group_id" ColumnName="group_id" />
+                <ScalarProperty Name="group_name" ColumnName="group_name" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_StudentEvents_GetByStudentWithEvents" FunctionName="Хранилище GenioStudentsModel.usp_StudentEvents_GetByStudentWithEvents">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_StudentEvents_GetByStudentWithEvents_Result">
+                <ScalarProperty Name="participation_id" ColumnName="participation_id" />
+                <ScalarProperty Name="student_id" ColumnName="student_id" />
+                <ScalarProperty Name="event_id" ColumnName="event_id" />
+                <ScalarProperty Name="result" ColumnName="result" />
+                <ScalarProperty Name="event_name" ColumnName="event_name" />
+                <ScalarProperty Name="event_date" ColumnName="event_date" />
+                <ScalarProperty Name="event_type_id" ColumnName="event_type_id" />
+                <ScalarProperty Name="event_level" ColumnName="event_level" />
+                <ScalarProperty Name="event_location" ColumnName="event_location" />
+                <ScalarProperty Name="event_type_name" ColumnName="event_type_name" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_StudentEvents_GetParticipantsForEvent" FunctionName="Хранилище GenioStudentsModel.usp_StudentEvents_GetParticipantsForEvent">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_StudentEvents_GetParticipantsForEvent_Result">
+                <ScalarProperty Name="participation_id" ColumnName="participation_id" />
+                <ScalarProperty Name="student_id" ColumnName="student_id" />
+                <ScalarProperty Name="event_id" ColumnName="event_id" />
+                <ScalarProperty Name="result" ColumnName="result" />
+                <ScalarProperty Name="last_name" ColumnName="last_name" />
+                <ScalarProperty Name="first_name" ColumnName="first_name" />
+                <ScalarProperty Name="middle_name" ColumnName="middle_name" />
+                <ScalarProperty Name="group_id" ColumnName="group_id" />
+                <ScalarProperty Name="birth_date" ColumnName="birth_date" />
+                <ScalarProperty Name="phone" ColumnName="phone" />
+                <ScalarProperty Name="home_phone" ColumnName="home_phone" />
+                <ScalarProperty Name="admission_date" ColumnName="admission_date" />
+                <ScalarProperty Name="graduation_date" ColumnName="graduation_date" />
+                <ScalarProperty Name="course_number" ColumnName="course_number" />
+                <ScalarProperty Name="group_name" ColumnName="group_name" />
               </ComplexTypeMapping>
             </ResultMapping>
           </FunctionImportMapping>
@@ -2172,6 +2678,26 @@
           <FunctionImportMapping FunctionImportName="usp_Students_AdvanceCourse" FunctionName="Хранилище GenioStudentsModel.usp_Students_AdvanceCourse" />
           <FunctionImportMapping FunctionImportName="usp_Students_CheckAdvanceCourse" FunctionName="Хранилище GenioStudentsModel.usp_Students_CheckAdvanceCourse" />
           <FunctionImportMapping FunctionImportName="usp_Students_Delete" FunctionName="Хранилище GenioStudentsModel.usp_Students_Delete" />
+          <FunctionImportMapping FunctionImportName="usp_Students_Filter" FunctionName="Хранилище GenioStudentsModel.usp_Students_Filter">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Students_Filter_Result">
+                <ScalarProperty Name="student_id" ColumnName="student_id" />
+                <ScalarProperty Name="last_name" ColumnName="last_name" />
+                <ScalarProperty Name="first_name" ColumnName="first_name" />
+                <ScalarProperty Name="middle_name" ColumnName="middle_name" />
+                <ScalarProperty Name="birth_date" ColumnName="birth_date" />
+                <ScalarProperty Name="phone" ColumnName="phone" />
+                <ScalarProperty Name="home_phone" ColumnName="home_phone" />
+                <ScalarProperty Name="admission_date" ColumnName="admission_date" />
+                <ScalarProperty Name="graduation_date" ColumnName="graduation_date" />
+                <ScalarProperty Name="course_number" ColumnName="course_number" />
+                <ScalarProperty Name="group_id" ColumnName="group_id" />
+                <ScalarProperty Name="group_name" ColumnName="group_name" />
+                <ScalarProperty Name="specialization_id" ColumnName="specialization_id" />
+                <ScalarProperty Name="spec_name" ColumnName="spec_name" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
           <FunctionImportMapping FunctionImportName="usp_Students_GetAll" FunctionName="Хранилище GenioStudentsModel.usp_Students_GetAll">
             <ResultMapping>
               <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Students_GetAll_Result">
@@ -2187,6 +2713,28 @@
                 <ScalarProperty Name="course_number" ColumnName="course_number" />
                 <ScalarProperty Name="group_id" ColumnName="group_id" />
                 <ScalarProperty Name="group_name" ColumnName="group_name" />
+                <ScalarProperty Name="spec_name" ColumnName="spec_name" />
+              </ComplexTypeMapping>
+            </ResultMapping>
+          </FunctionImportMapping>
+          <FunctionImportMapping FunctionImportName="usp_Students_GetAllWithDetails" FunctionName="Хранилище GenioStudentsModel.usp_Students_GetAllWithDetails">
+            <ResultMapping>
+              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Students_GetAllWithDetails_Result">
+                <ScalarProperty Name="student_id" ColumnName="student_id" />
+                <ScalarProperty Name="last_name" ColumnName="last_name" />
+                <ScalarProperty Name="first_name" ColumnName="first_name" />
+                <ScalarProperty Name="middle_name" ColumnName="middle_name" />
+                <ScalarProperty Name="birth_date" ColumnName="birth_date" />
+                <ScalarProperty Name="phone" ColumnName="phone" />
+                <ScalarProperty Name="home_phone" ColumnName="home_phone" />
+                <ScalarProperty Name="admission_date" ColumnName="admission_date" />
+                <ScalarProperty Name="graduation_date" ColumnName="graduation_date" />
+                <ScalarProperty Name="course_number" ColumnName="course_number" />
+                <ScalarProperty Name="group_id" ColumnName="group_id" />
+                <ScalarProperty Name="group_name" ColumnName="group_name" />
+                <ScalarProperty Name="specialization_id" ColumnName="specialization_id" />
+                <ScalarProperty Name="group_is_active" ColumnName="group_is_active" />
+                <ScalarProperty Name="group_start_year" ColumnName="group_start_year" />
                 <ScalarProperty Name="spec_name" ColumnName="spec_name" />
               </ComplexTypeMapping>
             </ResultMapping>
@@ -2226,48 +2774,6 @@
               </ComplexTypeMapping>
             </ResultMapping>
           </FunctionImportMapping>
-          <FunctionImportMapping FunctionImportName="usp_Students_Insert" FunctionName="Хранилище GenioStudentsModel.usp_Students_Insert" />
-          <FunctionImportMapping FunctionImportName="usp_Students_Update" FunctionName="Хранилище GenioStudentsModel.usp_Students_Update" />
-          <FunctionImportMapping FunctionImportName="usp_Students_Filter" FunctionName="Хранилище GenioStudentsModel.usp_Students_Filter">
-            <ResultMapping>
-              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Students_Filter_Result">
-                <ScalarProperty Name="student_id" ColumnName="student_id" />
-                <ScalarProperty Name="last_name" ColumnName="last_name" />
-                <ScalarProperty Name="first_name" ColumnName="first_name" />
-                <ScalarProperty Name="middle_name" ColumnName="middle_name" />
-                <ScalarProperty Name="birth_date" ColumnName="birth_date" />
-                <ScalarProperty Name="phone" ColumnName="phone" />
-                <ScalarProperty Name="home_phone" ColumnName="home_phone" />
-                <ScalarProperty Name="admission_date" ColumnName="admission_date" />
-                <ScalarProperty Name="graduation_date" ColumnName="graduation_date" />
-                <ScalarProperty Name="course_number" ColumnName="course_number" />
-                <ScalarProperty Name="group_id" ColumnName="group_id" />
-                <ScalarProperty Name="group_name" ColumnName="group_name" />
-                <ScalarProperty Name="specialization_id" ColumnName="specialization_id" />
-                <ScalarProperty Name="spec_name" ColumnName="spec_name" />
-              </ComplexTypeMapping>
-            </ResultMapping>
-          </FunctionImportMapping>
-          <FunctionImportMapping FunctionImportName="usp_Students_GetAllWithDetails" FunctionName="Хранилище GenioStudentsModel.usp_Students_GetAllWithDetails">
-            <ResultMapping>
-              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Students_GetAllWithDetails_Result">
-                <ScalarProperty Name="student_id" ColumnName="student_id" />
-                <ScalarProperty Name="last_name" ColumnName="last_name" />
-                <ScalarProperty Name="first_name" ColumnName="first_name" />
-                <ScalarProperty Name="middle_name" ColumnName="middle_name" />
-                <ScalarProperty Name="birth_date" ColumnName="birth_date" />
-                <ScalarProperty Name="phone" ColumnName="phone" />
-                <ScalarProperty Name="home_phone" ColumnName="home_phone" />
-                <ScalarProperty Name="admission_date" ColumnName="admission_date" />
-                <ScalarProperty Name="graduation_date" ColumnName="graduation_date" />
-                <ScalarProperty Name="course_number" ColumnName="course_number" />
-                <ScalarProperty Name="group_id" ColumnName="group_id" />
-                <ScalarProperty Name="group_name" ColumnName="group_name" />
-                <ScalarProperty Name="specialization_id" ColumnName="specialization_id" />
-                <ScalarProperty Name="spec_name" ColumnName="spec_name" />
-              </ComplexTypeMapping>
-            </ResultMapping>
-          </FunctionImportMapping>
           <FunctionImportMapping FunctionImportName="usp_Students_GetByIdWithDetails" FunctionName="Хранилище GenioStudentsModel.usp_Students_GetByIdWithDetails">
             <ResultMapping>
               <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Students_GetByIdWithDetails_Result">
@@ -2284,51 +2790,14 @@
                 <ScalarProperty Name="group_id" ColumnName="group_id" />
                 <ScalarProperty Name="group_name" ColumnName="group_name" />
                 <ScalarProperty Name="specialization_id" ColumnName="specialization_id" />
+                <ScalarProperty Name="group_is_active" ColumnName="group_is_active" />
+                <ScalarProperty Name="group_start_year" ColumnName="group_start_year" />
                 <ScalarProperty Name="spec_name" ColumnName="spec_name" />
               </ComplexTypeMapping>
             </ResultMapping>
           </FunctionImportMapping>
-          <FunctionImportMapping FunctionImportName="usp_Analytics_GetEventsByMonths" FunctionName="Хранилище GenioStudentsModel.usp_Analytics_GetEventsByMonths">
-            <ResultMapping>
-              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Analytics_GetEventsByMonths_Result">
-                <ScalarProperty Name="MonthName" ColumnName="MonthName" />
-                <ScalarProperty Name="MonthNumber" ColumnName="MonthNumber" />
-                <ScalarProperty Name="Year" ColumnName="Year" />
-                <ScalarProperty Name="EventsCount" ColumnName="EventsCount" />
-              </ComplexTypeMapping>
-            </ResultMapping>
-          </FunctionImportMapping>
-          <FunctionImportMapping FunctionImportName="usp_Analytics_GetMostActiveGroup" FunctionName="Хранилище GenioStudentsModel.usp_Analytics_GetMostActiveGroup">
-            <ResultMapping>
-              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Analytics_GetMostActiveGroup_Result">
-                <ScalarProperty Name="GroupName" ColumnName="GroupName" />
-                <ScalarProperty Name="StudentsCount" ColumnName="StudentsCount" />
-              </ComplexTypeMapping>
-            </ResultMapping>
-          </FunctionImportMapping>
-          <FunctionImportMapping FunctionImportName="usp_Analytics_GetSpecializationStats" FunctionName="Хранилище GenioStudentsModel.usp_Analytics_GetSpecializationStats">
-            <ResultMapping>
-              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Analytics_GetSpecializationStats_Result">
-                <ScalarProperty Name="SpecializationName" ColumnName="SpecializationName" />
-                <ScalarProperty Name="StudentsCount" ColumnName="StudentsCount" />
-                <ScalarProperty Name="EventsCount" ColumnName="EventsCount" />
-              </ComplexTypeMapping>
-            </ResultMapping>
-          </FunctionImportMapping>
-          <FunctionImportMapping FunctionImportName="usp_Analytics_GetStudentRating" FunctionName="Хранилище GenioStudentsModel.usp_Analytics_GetStudentRating">
-            <ResultMapping>
-              <ComplexTypeMapping TypeName="GenioStudentsModel.usp_Analytics_GetStudentRating_Result">
-                <ScalarProperty Name="student_id" ColumnName="student_id" />
-                <ScalarProperty Name="FullName" ColumnName="FullName" />
-                <ScalarProperty Name="EventsCount" ColumnName="EventsCount" />
-                <ScalarProperty Name="WinsCount" ColumnName="WinsCount" />
-                <ScalarProperty Name="CourseNumber" ColumnName="CourseNumber" />
-                <ScalarProperty Name="GroupName" ColumnName="GroupName" />
-              </ComplexTypeMapping>
-            </ResultMapping>
-          </FunctionImportMapping>
-          <FunctionImportMapping FunctionImportName="usp_Events_GetEventsCountByDateRange" FunctionName="Хранилище GenioStudentsModel.usp_Events_GetEventsCountByDateRange" />
-          <FunctionImportMapping FunctionImportName="usp_HonorBoard_UpdatePhoto" FunctionName="Хранилище GenioStudentsModel.usp_HonorBoard_UpdatePhoto" />
+          <FunctionImportMapping FunctionImportName="usp_Students_Insert" FunctionName="Хранилище GenioStudentsModel.usp_Students_Insert" />
+          <FunctionImportMapping FunctionImportName="usp_Students_Update" FunctionName="Хранилище GenioStudentsModel.usp_Students_Update" />
         </EntityContainerMapping>
       </Mapping>
     </edmx:Mappings>

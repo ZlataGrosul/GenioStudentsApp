@@ -25,6 +25,9 @@ namespace GenioStudentsApp
         public string group_name { get; set; }
         public int specialization_id { get; set; }
         public Nullable<int> curator_id { get; set; }
+        public bool is_active { get; set; }
+        public Nullable<int> start_year { get; set; }
+        public Nullable<int> end_year { get; set; }
     
         public virtual Employee Employee { get; set; }
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]

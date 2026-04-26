@@ -98,7 +98,7 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var result = context.usp_Groups_GetAll();
+                    var result = context.usp_Groups_GetAll(false);
                     groupsDict = result.ToDictionary(g => g.group_id, g => g.group_name);
                 }
             }

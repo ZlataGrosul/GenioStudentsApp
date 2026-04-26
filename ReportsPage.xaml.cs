@@ -220,20 +220,22 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void LoadGroupsFromDatabase()
         {
             try
             {
                 using (var db = new GenioStudentsEntities())
                 {
-                    var result = db.usp_Groups_GetAll();
+                    var result = db.usp_Groups_GetAll(false);
                     allGroups = result.Select(r => new Group
                     {
                         group_id = r.group_id,
                         group_name = r.group_name,
                         specialization_id = r.specialization_id,
-                        curator_id = r.curator_id
+                        curator_id = r.curator_id,
+                        is_active = r.is_active,
+                        start_year = r.start_year,
+                        end_year = r.end_year
                     }).OrderBy(g => g.group_name).ToList();
 
                     GroupComboBox.Items.Clear();
@@ -254,7 +256,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void LoadEventTypesFromDatabase()
         {
             try
