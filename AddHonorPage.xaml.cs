@@ -41,6 +41,31 @@ namespace GenioStudentsApp
         {
             InitializeComponent();
             Loaded += AddHonorPage_Loaded;
+
+            this.Loaded += (s, e) =>
+            {
+                // Ctrl+S - Сохранить
+                var saveBinding = new KeyBinding(ApplicationCommands.Save, Key.S, ModifierKeys.Control);
+                var deleteBinding = new KeyBinding(ApplicationCommands.Delete, Key.Delete, ModifierKeys.None);
+
+                this.InputBindings.Add(saveBinding);
+                this.InputBindings.Add(deleteBinding);
+
+                this.CommandBindings.Add(new CommandBinding(ApplicationCommands.Save, (s2, e2) =>
+                {
+                    if (Keyboard.FocusedElement is TextBox && ((TextBox)Keyboard.FocusedElement).AcceptsReturn)
+                        return;
+                    SaveButton_Click(null, null);
+                }));
+
+                this.CommandBindings.Add(new CommandBinding(ApplicationCommands.Delete, (s2, e2) =>
+                {
+                    if (Keyboard.FocusedElement is TextBox && ((TextBox)Keyboard.FocusedElement).IsFocused)
+                        return;
+                    if (DeleteButton.Visibility == Visibility.Visible && DeleteButton.IsEnabled)
+                        DeleteButton_Click(null, null);
+                }));
+            };
         }
 
         public AddHonorPage(int honorIdOrYear) : this()

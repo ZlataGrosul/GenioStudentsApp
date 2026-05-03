@@ -40,6 +40,31 @@ namespace GenioStudentsApp
             InitializeComponent();
             Loaded += AddEditStudPage_Loaded;
             ThemeManager.Instance.ThemeChanged += OnThemeChanged;
+
+            this.Loaded += (s, e) =>
+            {
+                // Ctrl+S - Сохранить
+                var saveBinding = new KeyBinding(ApplicationCommands.Save, Key.S, ModifierKeys.Control);
+                var deleteBinding = new KeyBinding(ApplicationCommands.Delete, Key.Delete, ModifierKeys.None);
+
+                this.InputBindings.Add(saveBinding);
+                this.InputBindings.Add(deleteBinding);
+
+                this.CommandBindings.Add(new CommandBinding(ApplicationCommands.Save, (s2, e2) =>
+                {
+                    if (Keyboard.FocusedElement is TextBox && ((TextBox)Keyboard.FocusedElement).AcceptsReturn)
+                        return;
+                    SaveButton_Click(null, null);
+                }));
+
+                this.CommandBindings.Add(new CommandBinding(ApplicationCommands.Delete, (s2, e2) =>
+                {
+                    if (Keyboard.FocusedElement is TextBox && ((TextBox)Keyboard.FocusedElement).IsFocused)
+                        return;
+                    if (ClearDeleteButton.IsEnabled)
+                        ClearDeleteButton_Click(null, null);
+                }));
+            };
         }
 
         public AddEditStudPage(bool editMode) : this()
@@ -47,23 +72,14 @@ namespace GenioStudentsApp
             this.isEditMode = editMode;
         }
 
-        /// <summary>
-        /// Конструктор для перехода со страницы StudentsPage или AddEditOlimpPage
-        /// </summary>
-        /// <param name="editMode">Режим редактирования</param>
-        /// <param name="cameFromPage">Страница, с которой перешли ("StudentsPage" или "AddEditOlimp" или "AddEditEducationalEvent")</param>
+       
         public AddEditStudPage(bool editMode, string cameFromPage) : this()
         {
             this.isEditMode = editMode;
             SetReturnPage(cameFromPage);
         }
 
-        /// <summary>
-        /// Конструктор для перехода со страницы StudentsPage (редактирование существующего студента)
-        /// </summary>
-        /// <param name="editMode">Режим редактирования</param>
-        /// <param name="cameFromPage">Страница, с которой перешли</param>
-        /// <param name="studentId">ID редактируемого студента</param>
+      
         public AddEditStudPage(bool editMode, string cameFromPage, int studentId) : this()
         {
             this.isEditMode = editMode;

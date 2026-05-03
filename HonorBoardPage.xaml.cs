@@ -66,6 +66,28 @@ namespace GenioStudentsApp
                 // Альтернативный путь - в папке Resources
                 placeholderImagePath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "placeholder.png");
             }
+
+            this.Loaded += (s, e) =>
+            {
+                // Регистрация горячих клавиш
+                var addBinding = new KeyBinding(ApplicationCommands.New, Key.N, ModifierKeys.Control);
+                var editBinding = new KeyBinding(ApplicationCommands.Open, Key.E, ModifierKeys.Control);
+
+                this.InputBindings.Add(addBinding);
+                this.InputBindings.Add(editBinding);
+
+                var addCommand = new RoutedCommand("Add", typeof(HonorBoardPage));
+                var editCommand = new RoutedCommand("Edit", typeof(HonorBoardPage));
+
+                this.CommandBindings.Add(new CommandBinding(addCommand, (s2, e2) => AddButton_Click(null, null)));
+                this.CommandBindings.Add(new CommandBinding(editCommand, (s2, e2) => EditButton_Click(null, null)));
+
+                CommandBinding addBindingCmd = new CommandBinding(ApplicationCommands.New, (s2, e2) => AddButton_Click(null, null));
+                CommandBinding editBindingCmd = new CommandBinding(ApplicationCommands.Open, (s2, e2) => EditButton_Click(null, null));
+
+                this.CommandBindings.Add(addBindingCmd);
+                this.CommandBindings.Add(editBindingCmd);
+            };
         }
 
         private void OnThemeChanged(object sender, bool isDarkTheme)

@@ -1,14 +1,15 @@
-﻿using System;
+﻿using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Data.Entity;
 using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
-using System.Data.Entity;
 using System.Windows.Threading;
-using Newtonsoft.Json;
 
 namespace GenioStudentsApp
 {
@@ -64,6 +65,31 @@ namespace GenioStudentsApp
             Loaded += AddEditGroupEventPage_Loaded;
             ThemeManager.Instance.ThemeChanged += OnThemeChanged;
             GroupResultTextBox.TextChanged += OnGroupResultTextChanged;
+
+            this.Loaded += (s, e) =>
+            {
+                // Ctrl+S - Сохранить
+                var saveBinding = new KeyBinding(ApplicationCommands.Save, Key.S, ModifierKeys.Control);
+                var deleteBinding = new KeyBinding(ApplicationCommands.Delete, Key.Delete, ModifierKeys.None);
+
+                this.InputBindings.Add(saveBinding);
+                this.InputBindings.Add(deleteBinding);
+
+                this.CommandBindings.Add(new CommandBinding(ApplicationCommands.Save, (s2, e2) =>
+                {
+                    if (Keyboard.FocusedElement is TextBox && ((TextBox)Keyboard.FocusedElement).AcceptsReturn)
+                        return;
+                    SaveButton_Click(null, null);
+                }));
+
+                this.CommandBindings.Add(new CommandBinding(ApplicationCommands.Delete, (s2, e2) =>
+                {
+                    if (Keyboard.FocusedElement is TextBox && ((TextBox)Keyboard.FocusedElement).IsFocused)
+                        return;
+                    if (DeleteButton.IsEnabled)
+                        DeleteButton_Click(null, null);
+                }));
+            };
         }
 
         public AddEditGroupEventPage(int eventId)

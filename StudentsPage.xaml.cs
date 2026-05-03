@@ -29,6 +29,21 @@ namespace GenioStudentsApp
             InitializeComponent();
             Loaded += StudentsPage_Loaded;
             ThemeManager.Instance.ThemeChanged += OnThemeChanged;
+            this.Loaded += (s, e) =>
+            {
+                // Регистрация горячих клавиш
+                CommandBinding addBindingCmd = new CommandBinding(ApplicationCommands.New, (s2, e2) => AddButton_Click(null, null));
+                CommandBinding editBindingCmd = new CommandBinding(ApplicationCommands.Open, (s2, e2) => EditButton_Click(null, null));
+
+                this.CommandBindings.Add(addBindingCmd);
+                this.CommandBindings.Add(editBindingCmd);
+
+                KeyBinding addKeyBinding = new KeyBinding(ApplicationCommands.New, Key.N, ModifierKeys.Control);
+                KeyBinding editKeyBinding = new KeyBinding(ApplicationCommands.Open, Key.E, ModifierKeys.Control);
+
+                this.InputBindings.Add(addKeyBinding);
+                this.InputBindings.Add(editKeyBinding);
+            };
         }
 
         private void OnThemeChanged(object sender, bool isDarkTheme)
