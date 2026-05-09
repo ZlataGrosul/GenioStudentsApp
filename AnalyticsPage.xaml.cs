@@ -990,7 +990,7 @@ namespace GenioStudentsApp
                 if (wordApp != null) { try { wordApp.Quit(); System.Runtime.InteropServices.Marshal.ReleaseComObject(wordApp); } catch { } }
             }
         }
-
+        
         private void ExportRatingTableToWord(string filePath)
         {
             Word.Application wordApp = null;
@@ -1101,6 +1101,244 @@ namespace GenioStudentsApp
             }
         }
 
+        private async Task<List<MonthlyStats>> LoadAllMonthsDataAsync()
+        {
+            try
+            {
+                var currentDate = DateTime.Now;
+                var monthsData = new List<MonthlyStats>();
+
+                // Берем данные за последние 24 месяца (2 года) или все доступные
+                for (int i = 23; i >= 0; i--)
+                {
+                    var monthDate = currentDate.AddMonths(-i);
+                    var firstDayOfMonth = new DateTime(monthDate.Year, monthDate.Month, 1);
+                    var lastDayOfMonth = firstDayOfMonth.AddMonths(1).AddDays(-1);
+
+                    var count = await db.Events
+                        .Where(o => o.event_date >= firstDayOfMonth && o.event_date <= lastDayOfMonth)
+                        .CountAsync();
+
+                    // Детальная статистика по мероприятиям за месяц
+                    var eventsList = await db.Events
+                 .Where(o => o.event_date >= firstDayOfMonth && o.event_date <= lastDayOfMonth)
+                 .Select(o => new EventInfo  // Используем EventInfo вместо анонимного типа
+                 {
+                     event_name = o.event_name,
+                     event_level = o.event_level,
+                     event_date = o.event_date
+                 })
+                 .ToListAsync();
+
+                    monthsData.Add(new MonthlyStats
+                    {
+                        Year = monthDate.Year,
+                        MonthNumber = monthDate.Month,
+                        MonthName = monthDate.ToString("MMMM", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")),
+                        MonthNameShort = monthDate.ToString("MMM", System.Globalization.CultureInfo.GetCultureInfo("ru-RU")).ToUpper(),
+                        EventCount = count,
+                        EventsList = eventsList
+                    });
+                }
+
+                // Фильтруем только месяцы с событиями
+                return monthsData.Where(m => m.EventCount > 0 || monthsData.IndexOf(m) >= monthsData.Count - 12).ToList();
+            }
+            catch (Exception ex)
+            {
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    CustomMessageBox.Show("Ошибка загрузки данных для экспорта: " + ex.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                });
+                return new List<MonthlyStats>();
+            }
+        }
+
+        private async void ExportEventsTableToWord()
+        {
+            try
+            {
+                SaveFileDialog dialog = new SaveFileDialog
+                {
+                    Filter = "Word документы (*.docx)|*.docx",
+                    FileName = "Отчет_Мероприятия_по_месяцам_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".docx",
+                    DefaultExt = ".docx"
+                };
+
+                if (dialog.ShowDialog() == true)
+                {
+                    await ExportEventsDataToWord(dialog.FileName);
+                    CustomMessageBox.Show("Отчет по мероприятиям успешно экспортирован в Word!", "Успех",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка экспорта: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
+        private async Task ExportEventsDataToWord(string filePath)
+        {
+            Word.Application wordApp = null;
+            Word.Document wordDoc = null;
+
+            try
+            {
+                var allMonthsData = await LoadAllMonthsDataAsync();
+
+                wordApp = new Word.Application { Visible = false };
+                wordDoc = wordApp.Documents.Add();
+
+                // Настройка страницы
+                wordDoc.PageSetup.LeftMargin = wordApp.CentimetersToPoints(2.5f);
+                wordDoc.PageSetup.RightMargin = wordApp.CentimetersToPoints(2.5f);
+                wordDoc.PageSetup.TopMargin = wordApp.CentimetersToPoints(2f);
+                wordDoc.PageSetup.BottomMargin = wordApp.CentimetersToPoints(2f);
+                wordDoc.PageSetup.Orientation = Word.WdOrientation.wdOrientLandscape;
+
+                // Заголовок
+                Word.Paragraph titlePara = wordDoc.Paragraphs.Add();
+                titlePara.Range.Text = "Частное учреждение образования";
+                titlePara.Range.Font.Size = 14;
+                titlePara.Range.Font.Bold = 0;
+                titlePara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                titlePara.Range.InsertParagraphAfter();
+
+                Word.Paragraph titlePara2 = wordDoc.Paragraphs.Add();
+                titlePara2.Range.Text = "«Колледж бизнеса и права»";
+                titlePara2.Range.Font.Size = 14;
+                titlePara2.Range.Font.Bold = 0;
+                titlePara2.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                titlePara2.Range.InsertParagraphAfter();
+
+                wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
+
+                // Название отчета
+                Word.Paragraph reportTitle = wordDoc.Paragraphs.Add();
+                reportTitle.Range.Text = "Отчет по количеству мероприятий";
+                reportTitle.Range.Font.Size = 14;
+                reportTitle.Range.Font.Bold = 1;
+                reportTitle.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                reportTitle.Range.InsertParagraphAfter();
+
+                Word.Paragraph subtitle = wordDoc.Paragraphs.Add();
+                subtitle.Range.Text = "(помесячная детализация)";
+                subtitle.Range.Font.Size = 12;
+                reportTitle.Range.Font.Bold = 1;
+                subtitle.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                subtitle.Range.InsertParagraphAfter();
+
+                Word.Paragraph datePara = wordDoc.Paragraphs.Add();
+                datePara.Range.Text = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
+                datePara.Range.Font.Size = 14;
+                datePara.Range.Font.Bold = 0;
+                datePara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphRight;
+                datePara.Range.InsertParagraphAfter();
+
+                var totalEvents = allMonthsData.Sum(m => m.EventCount);
+                var monthsWithEvents = allMonthsData.Count(m => m.EventCount > 0);
+                var avgPerMonth = monthsWithEvents > 0 ? (double)totalEvents / monthsWithEvents : 0;
+
+                Word.Paragraph statsTitle = wordDoc.Paragraphs.Add();
+                statsTitle.Range.Text = "Общая статистика:";
+                statsTitle.Range.Font.Size = 14;
+                statsTitle.Range.Font.Bold = 0;
+                statsTitle.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                statsTitle.Range.InsertParagraphAfter();
+
+                Word.Paragraph statsPara = wordDoc.Paragraphs.Add();
+                statsPara.Range.Text = $"• Всего мероприятий за весь период: {totalEvents}\n" +
+                                       $"• Количество месяцев с мероприятиями: {monthsWithEvents}\n" +
+                                       $"• Среднее количество мероприятий в месяц: {avgPerMonth:F1}\n" +
+                                       $"• Период: {allMonthsData.FirstOrDefault()?.MonthName} {allMonthsData.FirstOrDefault()?.Year} - {allMonthsData.LastOrDefault()?.MonthName} {allMonthsData.LastOrDefault()?.Year}";
+                statsPara.Range.Font.Size = 12;
+                statsPara.Range.InsertParagraphAfter();
+                statsPara.Range.InsertParagraphAfter();
+
+                Word.Paragraph tableTitle = wordDoc.Paragraphs.Add();
+                tableTitle.Range.Text = "Сводная таблица по месяцам:";
+                tableTitle.Range.Font.Size = 14;
+                tableTitle.Range.Font.Bold = 1;
+                tableTitle.Range.InsertParagraphAfter();
+                tableTitle.Range.InsertParagraphAfter();
+
+                Word.Table summaryTable = wordDoc.Tables.Add(
+                    wordDoc.Range(wordDoc.Paragraphs.Last.Range.Start, wordDoc.Paragraphs.Last.Range.Start),
+                    allMonthsData.Count + 1, 4);
+
+                summaryTable.Borders.OutsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
+                summaryTable.Borders.InsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
+                summaryTable.Range.Font.Size = 11;
+
+                string[] summaryHeaders = { "№", "Месяц/Год", "Кол-во мероприятий", "% от общего" };
+                for (int i = 0; i < summaryHeaders.Length; i++)
+                {
+                    var cell = summaryTable.Cell(1, i + 1);
+                    cell.Range.Text = summaryHeaders[i];
+                    cell.Range.Font.Bold = 1;
+                    cell.Range.Font.Size = 12;
+                    cell.Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                    cell.Shading.BackgroundPatternColor = Word.WdColor.wdColorGray15;
+                }
+
+                int rowIndex = 2;
+                foreach (var month in allMonthsData)
+                {
+                    double percentage = totalEvents > 0 ? (double)month.EventCount / totalEvents * 100 : 0;
+
+                    summaryTable.Cell(rowIndex, 1).Range.Text = (rowIndex - 1).ToString();
+                    summaryTable.Cell(rowIndex, 1).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+
+                    summaryTable.Cell(rowIndex, 2).Range.Text = $"{month.MonthName} {month.Year}";
+                    summaryTable.Cell(rowIndex, 2).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+
+                    summaryTable.Cell(rowIndex, 3).Range.Text = month.EventCount.ToString();
+                    summaryTable.Cell(rowIndex, 3).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                    if (month.EventCount > 0)
+                        summaryTable.Cell(rowIndex, 3).Range.Font.Bold = 1;
+
+                    summaryTable.Cell(rowIndex, 4).Range.Text = percentage.ToString("F1") + "%";
+                    summaryTable.Cell(rowIndex, 4).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+
+                    rowIndex++;
+                }
+
+                summaryTable.AutoFitBehavior(Word.WdAutoFitBehavior.wdAutoFitWindow);
+
+                Word.Paragraph signature = wordDoc.Paragraphs.Add();
+                signature.Range.Text = "\nМетодист __________________ Е.П. Войтик";
+                signature.Range.Font.Size = 14;
+                signature.Range.Font.Bold = 0;
+                signature.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphRight;
+
+                object fileName = filePath;
+                wordDoc.SaveAs2(ref fileName);
+                wordDoc.Close();
+                wordApp.Quit();
+            }
+            finally
+            {
+                if (wordDoc != null)
+                {
+                    try { wordDoc.Close(false); System.Runtime.InteropServices.Marshal.ReleaseComObject(wordDoc); }
+                    catch { }
+                }
+                if (wordApp != null)
+                {
+                    try { wordApp.Quit(); System.Runtime.InteropServices.Marshal.ReleaseComObject(wordApp); }
+                    catch { }
+                }
+            }
+        }
+
+        private void ExportEventsTableButton_Click(object sender, RoutedEventArgs e)
+        {
+            ExportEventsTableToWord();
+        }
+
         /// Экранирование HTML символов
         private string EscapeHtml(string text)
         {
@@ -1110,6 +1348,23 @@ namespace GenioStudentsApp
                        .Replace(">", "&gt;")
                        .Replace("\"", "&quot;")
                        .Replace("'", "&#39;");
+        }
+
+        private class MonthlyStats
+        {
+            public int Year { get; set; }
+            public int MonthNumber { get; set; }
+            public string MonthName { get; set; }
+            public string MonthNameShort { get; set; }
+            public int EventCount { get; set; }
+            public List<EventInfo> EventsList { get; set; }
+        }
+
+        private class EventInfo
+        {
+            public string event_name { get; set; }
+            public string event_level { get; set; }
+            public DateTime event_date { get; set; }
         }
 
         private class MonthData

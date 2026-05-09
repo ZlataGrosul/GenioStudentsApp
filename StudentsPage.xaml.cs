@@ -1,15 +1,22 @@
-﻿using System;
+﻿using Microsoft.Win32;
+using OfficeOpenXml;
+using System;
 using System.Collections.Generic;
+using System.Data.Entity.Core.Objects;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Data.OleDb;
+using System.Data;
 
 namespace GenioStudentsApp
 {
     public partial class StudentsPage : Page
     {
+        private bool isStudentsSortedAscending = true;
         private bool filtersVisible = false;
         private bool studentInfoVisible = false;
         private int selectedStudentId = 0;
@@ -31,7 +38,6 @@ namespace GenioStudentsApp
             ThemeManager.Instance.ThemeChanged += OnThemeChanged;
             this.Loaded += (s, e) =>
             {
-                // Регистрация горячих клавиш
                 CommandBinding addBindingCmd = new CommandBinding(ApplicationCommands.New, (s2, e2) => AddButton_Click(null, null));
                 CommandBinding editBindingCmd = new CommandBinding(ApplicationCommands.Open, (s2, e2) => EditButton_Click(null, null));
 
@@ -181,6 +187,30 @@ namespace GenioStudentsApp
             selectedCourses.AddRange(new[] { 1, 2, 3, 4 });
 
             ApplyAllFilters();
+        }
+
+        // Сортировка студентов по алфавиту
+        private void SortStudentsButton_Click(object sender, RoutedEventArgs e)
+        {
+            isStudentsSortedAscending = !isStudentsSortedAscending;
+
+            if (isStudentsSortedAscending)
+            {
+                SortStudentsImage.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Images/sortUpIcon.png"));
+                filteredStudents = filteredStudents.OrderBy(s => s.last_name).ThenBy(s => s.first_name).ToList();
+            }
+            else
+            {
+                SortStudentsImage.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Images/sortDownIcon.png"));
+                filteredStudents = filteredStudents.OrderByDescending(s => s.last_name).ThenByDescending(s => s.first_name).ToList();
+            }
+
+            UpdateStudentsList();
+
+            if (filteredStudents.Count > 0)
+            {
+                SelectStudent(filteredStudents[0].student_id);
+            }
         }
 
         private void CreateSpecializationCheckBoxes()
@@ -347,14 +377,31 @@ namespace GenioStudentsApp
             StudentsList.Children.Add(border);
         }
 
+        // Выделение элемента при нажатии на кнопку информации
         private void StudentInfoButton_Click(object sender, RoutedEventArgs e)
         {
             var button = sender as Button;
             if (button != null && button.Tag != null)
             {
                 int studentId = (int)button.Tag;
-                selectedStudentId = studentId;
 
+                // Снимаем выделение со всех элементов
+                foreach (Border border in StudentsList.Children)
+                {
+                    border.Style = (Style)FindResource("UnselectedStudentItemStyle");
+                }
+
+                // Находим и выделяем выбранный элемент
+                foreach (Border border in StudentsList.Children)
+                {
+                    if (border.Tag != null && border.Tag.ToString() == studentId.ToString())
+                    {
+                        border.Style = (Style)FindResource("SelectedStudentItemStyle");
+                        break;
+                    }
+                }
+
+                selectedStudentId = studentId;
                 LoadSelectedStudentInfo(studentId);
                 if (selectedStudent != null)
                 {
@@ -362,6 +409,7 @@ namespace GenioStudentsApp
                 }
             }
         }
+
         private void LoadEventsForStudent(int studentId)
         {
             try
@@ -387,7 +435,6 @@ namespace GenioStudentsApp
 
                     if (allStudentEvents.Any())
                     {
-                        // Разделяем на Мероприятия (event_type_id != 6) и Воспитательные работы (event_type_id == 6)
                         var regularEvents = allStudentEvents.Where(e => e.event_type_id != 6).ToList();
                         var educationalEvents = allStudentEvents.Where(e => e.event_type_id == 6).ToList();
 
@@ -461,6 +508,7 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
+
         private void CreateEventCardFromData(dynamic result)
         {
             var border = new Border();
@@ -574,43 +622,62 @@ namespace GenioStudentsApp
             return "Не указана";
         }
 
-        /// <summary>
-        /// Заполнение формы информацией об учащемся
-        /// </summary>
+        // Заполнение формы информацией об учащемся с правильным выравниванием
         private void LoadStudentInfoToForm(Student student)
         {
-            // Используем динамические ресурсы для цветов
             var textColor = (SolidColorBrush)FindResource("LightTextColor");
-            var labelColor = (SolidColorBrush)FindResource("IconGrayColor");
 
+            // ФИО
             StudentNameValue.Text = student.last_name + " " + student.first_name + " " + student.middle_name;
             StudentNameValue.Foreground = textColor;
+            StudentNameValue.TextWrapping = TextWrapping.Wrap;
+            StudentNameValue.VerticalAlignment = VerticalAlignment.Top;
 
+            // Дата рождения
             StudentBirthDateValue.Text = student.birth_date.ToString("dd.MM.yyyy");
             StudentBirthDateValue.Foreground = textColor;
+            StudentBirthDateValue.VerticalAlignment = VerticalAlignment.Top;
 
+            // Курс
             StudentCourseValue.Text = student.course_number.ToString();
             StudentCourseValue.Foreground = textColor;
+            StudentCourseValue.VerticalAlignment = VerticalAlignment.Top;
 
+            // Группа
             StudentGroupValue.Text = student.Group?.group_name ?? "Не указана";
             StudentGroupValue.Foreground = textColor;
+            StudentGroupValue.TextWrapping = TextWrapping.Wrap;
+            StudentGroupValue.VerticalAlignment = VerticalAlignment.Top;
 
-            StudentSpecializationValue.Text = GetStudentSpecializationName(student.student_id);
+            // Специальность
+            string specName = GetStudentSpecializationName(student.student_id);
+            StudentSpecializationValue.Text = specName;
             StudentSpecializationValue.Foreground = textColor;
+            StudentSpecializationValue.TextWrapping = TextWrapping.Wrap;
+            StudentSpecializationValue.VerticalAlignment = VerticalAlignment.Top;
 
+            // Дата поступления
             StudentAdmissionDateValue.Text = student.admission_date.ToString("dd.MM.yyyy");
             StudentAdmissionDateValue.Foreground = textColor;
+            StudentAdmissionDateValue.VerticalAlignment = VerticalAlignment.Top;
 
+            // Дата окончания
             StudentGraduationDateValue.Text = student.graduation_date?.ToString("dd.MM.yyyy") ?? "Не указано";
             StudentGraduationDateValue.Foreground = textColor;
+            StudentGraduationDateValue.VerticalAlignment = VerticalAlignment.Top;
 
+            // Телефон
             StudentPhoneValue.Text = student.phone ?? "Не указано";
             StudentPhoneValue.Foreground = textColor;
+            StudentPhoneValue.TextWrapping = TextWrapping.Wrap;
+            StudentPhoneValue.VerticalAlignment = VerticalAlignment.Top;
 
+            // Домашний телефон
             StudentHomePhoneValue.Text = student.home_phone ?? "Не указано";
             StudentHomePhoneValue.Foreground = textColor;
+            StudentHomePhoneValue.TextWrapping = TextWrapping.Wrap;
+            StudentHomePhoneValue.VerticalAlignment = VerticalAlignment.Top;
         }
-
         private void StudentItem_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             var border = sender as Border;
@@ -829,6 +896,359 @@ namespace GenioStudentsApp
                 mainWindow.MainFrame.Navigate(new ReportsPage("Student"));
                 mainWindow.UpdateActiveMenuButton("Reports");
             }
+        }
+
+        private async void ImportBtn_Click(object sender, RoutedEventArgs e)
+        {
+            var openFileDialog = new OpenFileDialog
+            {
+                Title = "Выберите файл Excel с данными студентов",
+                Filter = "Excel файлы (*.xlsx;*.xls)|*.xlsx;*.xls|Все файлы (*.*)|*.*",
+                DefaultExt = ".xlsx"
+            };
+
+            if (openFileDialog.ShowDialog() == true)
+            {
+                try
+                {
+                    ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+                    var importedStudents = new List<ExcelStudentData>();
+                    var missingGroups = new List<string>();
+                    var missingSpecializations = new List<string>();
+                    var invalidRows = new List<string>();
+                    var studentsAdded = 0;
+
+                    var existingGroups = new Dictionary<string, GroupInfo>();
+                    var groupSpecializations = new Dictionary<int, string>();
+
+                    using (var context = new GenioStudentsEntities())
+                    {
+                        var groups = context.usp_Groups_GetAll(null).ToList();
+                        foreach (var g in groups)
+                        {
+                            existingGroups[g.group_name] = new GroupInfo
+                            {
+                                group_id = g.group_id,
+                                specialization_id = g.specialization_id,
+                                group_name = g.group_name
+                            };
+
+                            var spec = context.usp_Specializations_GetById(g.specialization_id).FirstOrDefault();
+                            groupSpecializations[g.group_id] = spec?.spec_name ?? "";
+                        }
+                    }
+
+                    List<dynamic> existingStudents = null;
+                    using (var context = new GenioStudentsEntities())
+                    {
+                        existingStudents = context.usp_Students_GetAll().ToList<dynamic>();
+                    }
+
+                    using (var package = new ExcelPackage(new FileInfo(openFileDialog.FileName)))
+                    {
+                        var worksheet = package.Workbook.Worksheets[0];
+
+                        if (worksheet == null)
+                        {
+                            CustomMessageBox.Show("Не найден лист в файле Excel", "Ошибка",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                            return;
+                        }
+
+                        if (worksheet.Dimension == null)
+                        {
+                            CustomMessageBox.Show("Файл не содержит данных (пустой лист)", "Ошибка",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                            return;
+                        }
+
+                        int rowCount = worksheet.Dimension.Rows;
+                        int colCount = worksheet.Dimension.Columns;
+
+                        string debugInfo = $"Найдено строк: {rowCount}, столбцов: {colCount}\n";
+
+                        if (rowCount >= 1)
+                        {
+                            debugInfo += "\nЗаголовки:\n";
+                            for (int c = 1; c <= Math.Min(colCount, 8); c++)
+                            {
+                                var header = worksheet.Cells[1, c].Value?.ToString() ?? "null";
+                                debugInfo += $"Столбец {c}: {header}\n";
+                            }
+                        }
+
+                        if (rowCount >= 2)
+                        {
+                            debugInfo += "\nПример данных из строки 2:\n";
+                            for (int c = 1; c <= Math.Min(colCount, 8); c++)
+                            {
+                                var val = worksheet.Cells[2, c].Value?.ToString() ?? "null";
+                                debugInfo += $"Столбец {c}: {val}\n";
+                            }
+                        }
+
+                        CustomMessageBox.Show(debugInfo, "Информация о файле",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+
+                        if (colCount < 3)
+                        {
+                            CustomMessageBox.Show("Файл должен содержать минимум 3 столбца:\n1. ФИО\n2. Дата рождения\n3. Курс",
+                                "Ошибка формата", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                            return;
+                        }
+
+                        for (int row = 2; row <= rowCount; row++)
+                        {
+                            try
+                            {
+                                var fio = worksheet.Cells[row, 1].Value?.ToString()?.Trim();
+
+                                if (string.IsNullOrEmpty(fio))
+                                    continue;
+
+                                var birthDateObj = worksheet.Cells[row, 2].Value;
+                                var courseObj = worksheet.Cells[row, 3].Value;
+
+                                string groupName = null;
+                                if (colCount >= 4)
+                                    groupName = worksheet.Cells[row, 4].Value?.ToString()?.Trim();
+
+                                string specializationName = null;
+                                if (colCount >= 5)
+                                    specializationName = worksheet.Cells[row, 5].Value?.ToString()?.Trim();
+
+                                DateTime? admissionDateObj = null;
+                                if (colCount >= 6)
+                                    admissionDateObj = worksheet.Cells[row, 6].Value as DateTime?;
+
+                                string phone = null;
+                                if (colCount >= 7)
+                                    phone = worksheet.Cells[row, 7].Value?.ToString()?.Trim();
+
+                                string homePhone = null;
+                                if (colCount >= 8)
+                                    homePhone = worksheet.Cells[row, 8].Value?.ToString()?.Trim();
+
+                                string[] fioParts = fio.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                                if (fioParts.Length < 2)
+                                {
+                                    invalidRows.Add($"Строка {row}: ФИО должно содержать минимум фамилию и имя. Получено: \"{fio}\"");
+                                    continue;
+                                }
+
+                                string lastName = fioParts[0];
+                                string firstName = fioParts[1];
+                                string middleName = fioParts.Length > 2 ? fioParts[2] : null;
+
+                                DateTime birthDate;
+                                if (birthDateObj == null)
+                                {
+                                    invalidRows.Add($"Строка {row}: не указана дата рождения для {fio}");
+                                    continue;
+                                }
+
+                                if (birthDateObj is DateTime dt)
+                                {
+                                    birthDate = dt;
+                                }
+                                else if (double.TryParse(birthDateObj.ToString(), out double excelDate))
+                                {
+                                    birthDate = DateTime.FromOADate(excelDate);
+                                }
+                                else if (!DateTime.TryParse(birthDateObj.ToString(), out birthDate))
+                                {
+                                    invalidRows.Add($"Строка {row}: некорректная дата рождения \"{birthDateObj}\" для {fio}");
+                                    continue;
+                                }
+
+                                int courseNumber;
+                                if (courseObj == null)
+                                {
+                                    invalidRows.Add($"Строка {row}: не указан курс для {fio}");
+                                    continue;
+                                }
+
+                                string courseStr = courseObj.ToString();
+                                if (!int.TryParse(courseStr, out courseNumber) || courseNumber < 1 || courseNumber > 4)
+                                {
+                                    string digitsOnly = new string(courseStr.Where(c => char.IsDigit(c)).ToArray());
+                                    if (!string.IsNullOrEmpty(digitsOnly) && int.TryParse(digitsOnly, out courseNumber) && courseNumber >= 1 && courseNumber <= 4)
+                                    {
+                                    }
+                                    else
+                                    {
+                                        invalidRows.Add($"Строка {row}: курс должен быть от 1 до 4, получено \"{courseStr}\" для {fio}");
+                                        continue;
+                                    }
+                                }
+
+                                if (string.IsNullOrEmpty(groupName))
+                                {
+                                    missingGroups.Add($"Строка {row}: название группы не указано для {fio}");
+                                    continue;
+                                }
+
+                                if (!existingGroups.ContainsKey(groupName))
+                                {
+                                    missingGroups.Add($"Строка {row}: группа \"{groupName}\" не найдена в базе данных для {fio}");
+                                    continue;
+                                }
+
+                                var group = existingGroups[groupName];
+
+                                DateTime admissionDate;
+                                if (admissionDateObj == null)
+                                {
+                                    admissionDate = new DateTime(DateTime.Now.Year, 9, 1);
+                                }
+                                else
+                                {
+                                    admissionDate = admissionDateObj.Value;
+                                }
+
+                                bool isDuplicate = false;
+                                if (existingStudents != null)
+                                {
+                                    var existing = existingStudents.FirstOrDefault(s =>
+                                    {
+                                        try
+                                        {
+                                            string sMiddle = s.middle_name ?? "";
+                                            string middle = middleName ?? "";
+                                            return s.last_name == lastName &&
+                                                   s.first_name == firstName &&
+                                                   sMiddle == middle &&
+                                                   s.birth_date == birthDate;
+                                        }
+                                        catch { return false; }
+                                    });
+
+                                    if (existing != null)
+                                    {
+                                        invalidRows.Add($"Строка {row}: студент {fio} ({birthDate:dd.MM.yyyy}) уже существует");
+                                        isDuplicate = true;
+                                    }
+                                }
+
+                                if (isDuplicate)
+                                    continue;
+
+                                importedStudents.Add(new ExcelStudentData
+                                {
+                                    LastName = lastName,
+                                    FirstName = firstName,
+                                    MiddleName = middleName,
+                                    BirthDate = birthDate,
+                                    CourseNumber = courseNumber,
+                                    GroupId = group.group_id,
+                                    AdmissionDate = admissionDate,
+                                    Phone = phone,
+                                    HomePhone = homePhone
+                                });
+                            }
+                            catch (Exception ex)
+                            {
+                                invalidRows.Add($"Строка {row}: ошибка обработки - {ex.Message}");
+                            }
+                        }
+                    }
+
+                    if (importedStudents.Count > 0)
+                    {
+                        using (var context = new GenioStudentsEntities())
+                        {
+                            foreach (var student in importedStudents)
+                            {
+                                try
+                                {
+                                    var studentIdParam = new ObjectParameter("student_id", typeof(int));
+
+                                    context.usp_Students_Insert(
+                                        student.LastName,
+                                        student.FirstName,
+                                        string.IsNullOrEmpty(student.MiddleName) ? null : student.MiddleName,
+                                        student.BirthDate,
+                                        string.IsNullOrEmpty(student.Phone) ? null : student.Phone,
+                                        string.IsNullOrEmpty(student.HomePhone) ? null : student.HomePhone,
+                                        student.AdmissionDate,
+                                        null,
+                                        student.CourseNumber,
+                                        student.GroupId,
+                                        studentIdParam
+                                    );
+
+                                    studentsAdded++;
+                                }
+                                catch (Exception ex)
+                                {
+                                    invalidRows.Add($"{student.LastName} {student.FirstName}: ошибка БД - {ex.Message}");
+                                }
+                            }
+                        }
+                    }
+
+                    string message = $"Импорт завершен!\n\nДобавлено студентов: {studentsAdded}\n" +
+                                     $"Найдено для импорта: {importedStudents.Count}\n" +
+                                     $"Всего обработано строк: {importedStudents.Count + invalidRows.Count + missingGroups.Count + missingSpecializations.Count + 2}\n";
+
+                    if (missingGroups.Count > 0)
+                    {
+                        message += $"\nГруппа не найдена: {missingGroups.Count}\n";
+                        foreach (var item in missingGroups.Take(5))
+                            message += $"   • {item}\n";
+                    }
+
+                    if (missingSpecializations.Count > 0)
+                    {
+                        message += $"\nСпециальность не соответствует: {missingSpecializations.Count}\n";
+                        foreach (var item in missingSpecializations.Take(5))
+                            message += $"   • {item}\n";
+                    }
+
+                    if (invalidRows.Count > 0)
+                    {
+                        message += $"\nОшибки: {invalidRows.Count}\n";
+                        foreach (var item in invalidRows.Take(5))
+                            message += $"   • {item}\n";
+                    }
+
+                    CustomMessageBox.Show(message, "Результат импорта",
+                        CustomMessageBoxButton.OK,
+                        studentsAdded > 0 ? CustomMessageBoxIcon.Information : CustomMessageBoxIcon.Warning);
+
+                    if (studentsAdded > 0)
+                    {
+                        LoadAllStudentsFromDatabase();
+                        ApplyAllFilters();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    CustomMessageBox.Show($"Ошибка импорта: {ex.Message}\n\n{ex.StackTrace}", "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                }
+            }
+        }
+
+        private class ExcelStudentData
+        {
+            public string LastName { get; set; }
+            public string FirstName { get; set; }
+            public string MiddleName { get; set; }
+            public DateTime BirthDate { get; set; }
+            public int CourseNumber { get; set; }
+            public int GroupId { get; set; }
+            public DateTime AdmissionDate { get; set; }
+            public string Phone { get; set; }
+            public string HomePhone { get; set; }
+        }
+
+        private class GroupInfo
+        {
+            public int group_id { get; set; }
+            public int specialization_id { get; set; }
+            public string group_name { get; set; }
         }
     }
 }

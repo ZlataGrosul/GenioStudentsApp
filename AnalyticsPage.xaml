@@ -107,6 +107,10 @@
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
 
+                        <Button Grid.Row="0" Grid.Column="1" Style="{StaticResource ExportButtonStyle}" ToolTip="Экспорт отчета по месяцам в Word" Click="ExportEventsTableButton_Click" HorizontalAlignment="Right" Margin="0,0,0,0" Width="32" Height="32">
+                            <Image Source="/Images/wordIcon.png" Width="16" Height="16" Stretch="Uniform"/>
+                        </Button>
+                        
                         <TextBlock x:Name="EventCountText" Grid.Row="0" Grid.Column="0" Text="0" FontSize="48" FontWeight="Bold" Foreground="{StaticResource AccentColor}" Margin="0,0,30,5"/>
 
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="МЕРОПРИЯТИЙ" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="0,0,30,3"/>

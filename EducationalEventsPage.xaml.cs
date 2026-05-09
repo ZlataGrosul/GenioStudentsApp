@@ -11,6 +11,7 @@ namespace GenioStudentsApp
 {
     public partial class EducationalEventsPage : Page
     {
+        private bool isEventsSortedAscending = true;
         private bool filtersVisible = false;
         private bool eventInfoVisible = false;
         private TextBox currentDateTextBox = null;
@@ -241,6 +242,30 @@ namespace GenioStudentsApp
             }
         }
 
+
+        // Сортировка воспитательных работ по алфавиту
+        private void SortEventsButton_Click(object sender, RoutedEventArgs e)
+        {
+            isEventsSortedAscending = !isEventsSortedAscending;
+
+            if (isEventsSortedAscending)
+            {
+                SortEventsImage.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Images/sortUpIcon.png"));
+                filteredEvents = filteredEvents.OrderBy(ev => ev.event_name).ToList();
+            }
+            else
+            {
+                SortEventsImage.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Images/sortDownIcon.png"));
+                filteredEvents = filteredEvents.OrderByDescending(ev => ev.event_name).ToList();
+            }
+
+            UpdateEventsList();
+
+            if (filteredEvents.Count > 0)
+            {
+                SelectEvent(filteredEvents[0].event_id);
+            }
+        }
         private void UpdateEventsList()
         {
             EventsList.Children.Clear();
@@ -319,6 +344,23 @@ namespace GenioStudentsApp
             if (button != null && button.Tag != null)
             {
                 int eventId = (int)button.Tag;
+
+                // Снимаем выделение со всех элементов
+                foreach (Border border in EventsList.Children)
+                {
+                    border.Style = (Style)FindResource("EventCardStyle");
+                }
+
+                // Находим и выделяем выбранный элемент
+                foreach (Border border in EventsList.Children)
+                {
+                    if (border.Tag != null && border.Tag.ToString() == eventId.ToString())
+                    {
+                        border.Style = (Style)FindResource("SelectedEventCardStyle");
+                        break;
+                    }
+                }
+
                 selectedEventId = eventId;
                 LoadSelectedEventInfo(eventId);
                 if (selectedEvent != null)

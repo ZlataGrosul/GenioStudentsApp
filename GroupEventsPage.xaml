@@ -75,10 +75,21 @@
         <!-- МЕСТО ПОД ШАПКОЙ -->
         <Border Grid.Row="1" Grid.ColumnSpan="2" Height="15" Background="Transparent"/>
 
-        <!-- ЗАГОЛОВКИ РАЗДЕЛОВ -->
-        <TextBlock Grid.Row="2" Grid.Column="0" Text="Групповые мероприятия" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="30,0,20,10" HorizontalAlignment="Left"/>
-        <TextBlock x:Name="RightSectionTitle" Grid.Row="2" Grid.Column="1" Text="Группы-участники" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="20,0,20,10" HorizontalAlignment="Left"/>
+        <!-- ЗАГОЛОВКИ РАЗДЕЛОВ с кнопками сортировки -->
+        <Grid Grid.Row="2" Grid.Column="0" Margin="30,0,20,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Групповые мероприятия" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Center"/>
+            <Button x:Name="SortEventsButton" Grid.Column="1" Style="{StaticResource TransparentIconButtonStyle}" Width="24" Height="24" Padding="0" Margin="4,-4,0,0" VerticalAlignment="Top" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="SortEventsButton_Click" ToolTip="Сортировать по алфавиту">
+                <Image x:Name="SortEventsImage" Source="/Images/sortUpIcon.png" Width="16" Height="16" Stretch="Uniform"/>
+            </Button>
+        </Grid>
 
+        <TextBlock x:Name="RightSectionTitle" Grid.Row="2" Grid.Column="1" Text="Группы-участники" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" Margin="20,0,20,10" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+        
         <!-- ЛЕВЫЙ ФРЕЙМ - СПИСОК ГРУППОВЫХ МЕРОПРИЯТИЙ (как в OlimpPage - Margin="20,0,10,15") -->
         <Border Grid.Row="3" Grid.Column="0" Background="{DynamicResource ReportFrameColor}" CornerRadius="8" Margin="20,0,10,15" x:Name="EventsSection" Style="{DynamicResource HoverFrameStyle}">
             <ScrollViewer Style="{DynamicResource CustomScrollViewerStyle}" Padding="15">

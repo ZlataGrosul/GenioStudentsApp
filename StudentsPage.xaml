@@ -50,20 +50,35 @@
                     </Grid>
                 </Border>
 
-                <!-- КНОПКА ОТЧЕТ -->
-                <Button x:Name="ReportBtn" Grid.Column="2" Style="{StaticResource ReportButtonStyle}" Width="120" Height="38" HorizontalAlignment="Right" Click="ReportBtn_Click">
-                    <TextBlock Text="Отчет"/>
-                </Button>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+    <Button x:Name="ReportBtn" Style="{StaticResource ReportButtonStyle}" Width="120" Height="38" Click="ReportBtn_Click" Margin="0,0,10,0">
+        <TextBlock Text="Отчет"/>
+    </Button>
+    <Button x:Name="ImportBtn" Style="{StaticResource ReportButtonStyle}" Width="120" Height="38" Click="ImportBtn_Click" ToolTip="Импорт студентов">
+        <TextBlock Text="Импорт"/>
+    </Button>
+</StackPanel>
             </Grid>
         </Border>
 
         <!-- МЕСТО ПОД ШАПКОЙ -->
         <Border Grid.Row="1" Grid.ColumnSpan="2" Height="15" Background="Transparent"/>
 
-        <!-- ЗАГОЛОВКИ -->
-        <TextBlock Grid.Row="2" Grid.Column="0" Text="Учащиеся" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="30,0,20,10" HorizontalAlignment="Left"/>
-        <TextBlock x:Name="RightSectionTitle" Grid.Row="2" Grid.Column="1" Text="Мероприятия учащегося" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="20,0,20,10" HorizontalAlignment="Left"/>
+        <!-- ЗАГОЛОВКИ РАЗДЕЛОВ с кнопками сортировки -->
+        <Grid Grid.Row="2" Grid.Column="0" Margin="30,0,20,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Учащиеся" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center"/>
+            <Button x:Name="SortStudentsButton" Grid.Column="1" Style="{StaticResource TransparentIconButtonStyle}" Width="24" Height="24" Padding="0" Margin="4,-4,0,0" VerticalAlignment="Top" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="SortStudentsButton_Click" ToolTip="Сортировать по алфавиту">
+                <Image x:Name="SortStudentsImage" Source="/Images/sortUpIcon.png" Width="16" Height="16" Stretch="Uniform"/>
+            </Button>
+        </Grid>
 
+        <TextBlock x:Name="RightSectionTitle" Grid.Row="2" Grid.Column="1" Text="Мероприятия учащегося" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="20,0,20,10" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+        
         <!-- ЛЕВЫЙ ФРЕЙМ - СПИСОК УЧАЩИХСЯ -->
         <Border Grid.Row="3" Grid.Column="0" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Margin="20,0,10,15" Style="{StaticResource HoverFrameStyle}">
             <ScrollViewer Style="{StaticResource CustomScrollViewerStyle}" Padding="15">
@@ -78,7 +93,7 @@
             </ScrollViewer>
         </Border>
 
-        <!-- РАЗДЕЛ ИНФОРМАЦИИ ОБ УЧАЩЕМСЯ - ИСПРАВЛЕНО -->
+        <!-- РАЗДЕЛ ИНФОРМАЦИИ ОБ УЧАЩЕМСЯ - С ПРАВИЛЬНЫМ ВЫРАВНИВАНИЕМ -->
         <Border x:Name="StudentInfoSection" Grid.Row="3" Grid.Column="1" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Margin="10,0,20,15" Visibility="Collapsed" Style="{StaticResource HoverFrameStyle}">
             <Grid>
                 <Grid.RowDefinitions>
@@ -89,36 +104,75 @@
 
                 <ScrollViewer Grid.Row="1" Style="{StaticResource CustomScrollViewerStyle}" Padding="15,0,15,15" VerticalScrollBarVisibility="Auto">
                     <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="160"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
-                        <!-- Label (заголовки полей) -->
-                        <StackPanel Grid.Column="0" Margin="10,20,30,0">
-                            <TextBlock Text="ФИО:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Дата рождения:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Курс:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Группа:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Специальность:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Дата поступления:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Дата окончания:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Телефон:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,15"/>
-                            <TextBlock Text="Домашний телефон:" Style="{StaticResource InfoSectionLabelStyle}" Margin="0,0,0,0"/>
-                        </StackPanel>
+                        <!-- Строка 1: ФИО - отступ сверху 10 -->
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="ФИО:" Style="{StaticResource InfoSectionLabelStyle}" VerticalAlignment="Top" Margin="10,20,15,0"/>
+                        <Border Grid.Row="0" Grid.Column="1" Margin="20,20,10,10">
+                            <TextBlock x:Name="StudentNameValue" Style="{StaticResource InfoSectionValueStyle}" TextWrapping="Wrap" VerticalAlignment="Top"/>
+                        </Border>
 
-                        <!-- Value (значения полей) -->
-                        <StackPanel Grid.Column="1" Margin="20">
-                            <TextBlock x:Name="StudentNameValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15" TextWrapping="Wrap"/>
-                            <TextBlock x:Name="StudentBirthDateValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15"/>
-                            <TextBlock x:Name="StudentCourseValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15"/>
-                            <TextBlock x:Name="StudentGroupValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15"/>
-                            <TextBlock x:Name="StudentSpecializationValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15"/>
-                            <TextBlock x:Name="StudentAdmissionDateValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15"/>
-                            <TextBlock x:Name="StudentGraduationDateValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15"/>
-                            <TextBlock x:Name="StudentPhoneValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,15"/>
-                            <TextBlock x:Name="StudentHomePhoneValue" Style="{StaticResource InfoSectionValueStyle}" Margin="0,0,0,0"/>
-                        </StackPanel>
+                        <!-- Строка 2: Дата рождения -->
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Дата рождения:" Style="{StaticResource InfoSectionLabelStyle}" VerticalAlignment="Top" Margin="10,0,15,0"/>
+                        <Border Grid.Row="1" Grid.Column="1" Margin="20,0,10,10">
+                            <TextBlock x:Name="StudentBirthDateValue" Style="{StaticResource InfoSectionValueStyle}" VerticalAlignment="Top"/>
+                        </Border>
+
+                        <!-- Строка 3: Курс -->
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Курс:" Style="{StaticResource InfoSectionLabelStyle}" VerticalAlignment="Top" Margin="10,0,15,0"/>
+                        <Border Grid.Row="2" Grid.Column="1" Margin="20,0,10,10">
+                            <TextBlock x:Name="StudentCourseValue" Style="{StaticResource InfoSectionValueStyle}" VerticalAlignment="Top"/>
+                        </Border>
+
+                        <!-- Строка 4: Группа -->
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Группа:" Style="{StaticResource InfoSectionLabelStyle}" VerticalAlignment="Top" Margin="10,0,15,0"/>
+                        <Border Grid.Row="3" Grid.Column="1" Margin="20,0,10,10">
+                            <TextBlock x:Name="StudentGroupValue" Style="{StaticResource InfoSectionValueStyle}" TextWrapping="Wrap" VerticalAlignment="Top"/>
+                        </Border>
+
+                        <!-- Строка 5: Специальность -->
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Специальность:" Style="{StaticResource InfoSectionLabelStyle}" VerticalAlignment="Top" Margin="10,0,15,0"/>
+                        <Border Grid.Row="4" Grid.Column="1" Margin="20,0,10,10">
+                            <TextBlock x:Name="StudentSpecializationValue" Style="{StaticResource InfoSectionValueStyle}" TextWrapping="Wrap" VerticalAlignment="Top"/>
+                        </Border>
+
+                        <!-- Строка 6: Дата поступления -->
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Дата поступления:" Style="{StaticResource InfoSectionLabelStyle}" VerticalAlignment="Top" Margin="10,0,15,0"/>
+                        <Border Grid.Row="5" Grid.Column="1" Margin="20,0,10,10">
+                            <TextBlock x:Name="StudentAdmissionDateValue" Style="{StaticResource InfoSectionValueStyle}" VerticalAlignment="Top"/>
+                        </Border>
+
+                        <!-- Строка 7: Дата окончания -->
+                        <TextBlock Grid.Row="6" Grid.Column="0" Text="Дата окончания:" Style="{StaticResource InfoSectionLabelStyle}" VerticalAlignment="Top" Margin="10,0,15,0"/>
+                        <Border Grid.Row="6" Grid.Column="1" Margin="20,0,10,10">
+                            <TextBlock x:Name="StudentGraduationDateValue" Style="{StaticResource InfoSectionValueStyle}" VerticalAlignment="Top"/>
+                        </Border>
+
+                        <!-- Строка 8: Телефон -->
+                        <TextBlock Grid.Row="7" Grid.Column="0" Text="Телефон:" Style="{StaticResource InfoSectionLabelStyle}" VerticalAlignment="Top" Margin="10,0,15,0"/>
+                        <Border Grid.Row="7" Grid.Column="1" Margin="20,0,10,10">
+                            <TextBlock x:Name="StudentPhoneValue" Style="{StaticResource InfoSectionValueStyle}" TextWrapping="Wrap" VerticalAlignment="Top"/>
+                        </Border>
+
+                        <!-- Строка 9: Домашний телефон -->
+                        <TextBlock Grid.Row="8" Grid.Column="0" Text="Домашний телефон:" Style="{StaticResource InfoSectionLabelStyle}" VerticalAlignment="Top" Margin="10,0,15,0"/>
+                        <Border Grid.Row="8" Grid.Column="1" Margin="20,0,10,0">
+                            <TextBlock x:Name="StudentHomePhoneValue" Style="{StaticResource InfoSectionValueStyle}" TextWrapping="Wrap" VerticalAlignment="Top"/>
+                        </Border>
                     </Grid>
                 </ScrollViewer>
 

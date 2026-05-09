@@ -93,14 +93,9 @@ namespace GenioStudentsApp
                     }
                 }
 
-                // Не удаляем ReturnToPage сразу, он понадобится при возврате
-                // App.Current.Properties.Remove("ReturnToPage");
-
                 if (App.Current.Properties.Contains("ReturnEventId"))
                 {
                     returnEventId = (int)App.Current.Properties["ReturnEventId"];
-                    // Не удаляем, понадобится при возврате
-                    // App.Current.Properties.Remove("ReturnEventId");
                 }
             }
             else
@@ -117,6 +112,7 @@ namespace GenioStudentsApp
             LoadEventTypesFromDatabase();
             LoadEmployeesFromDatabase();
             LoadGroupsFromDatabase();
+            UpdateAllGroupsActivity();
             SetupCollapseButtons();
         }
 
@@ -1000,6 +996,126 @@ namespace GenioStudentsApp
 
         // ==================== ОБРАБОТЧИКИ ДЛЯ ГРУПП ====================
 
+        // Определяет дату начала и окончания обучения группы на основе номера группы и специальности
+        private (DateTime admissionDate, DateTime graduationDate, bool isActive) CalculateGroupDates(string groupNumber, int specializationId, int? currentStartYear = null)
+        {
+            if (string.IsNullOrWhiteSpace(groupNumber) || groupNumber.Length != 3)
+                throw new ArgumentException("Номер группы должен состоять из 3 цифр");
+
+            int firstDigit = int.Parse(groupNumber[0].ToString());
+            int secondDigit = int.Parse(groupNumber[1].ToString());
+
+            int currentYear = DateTime.Now.Year;
+            int marchYear = DateTime.Now.Month >= 9 ? currentYear : currentYear - 1;
+            int startYear = currentStartYear ?? marchYear;
+
+            int yearsOffset = 0;
+            switch (firstDigit)
+            {
+                case 2: yearsOffset = 2022; break;
+                case 3: yearsOffset = 2023; break;
+                case 4: yearsOffset = 2024; break;
+                case 5: yearsOffset = 2025; break;
+                default: yearsOffset = startYear; break;
+            }
+
+            int actualStartYear;
+            if (firstDigit >= 2 && firstDigit <= 9)
+                actualStartYear = startYear - (startYear - yearsOffset);
+            else
+                actualStartYear = startYear;
+
+            var spec = allSpecializations.FirstOrDefault(s => s.specialization_id == specializationId);
+            bool isSpecializationT = spec != null && spec.spec_name.Contains("Разработка и сопровождение программного обеспечения информационных систем");
+
+            int studyDurationYears;
+            if (isSpecializationT && secondDigit == 9)
+                studyDurationYears = 4;
+            else if (isSpecializationT && secondDigit == 1)
+                studyDurationYears = 3;
+            else
+                studyDurationYears = 3;
+
+            DateTime admissionDate = new DateTime(actualStartYear, 9, 1);
+            DateTime graduationDate = new DateTime(actualStartYear + studyDurationYears, 7, 1);
+
+            bool isActive = graduationDate >= DateTime.Now.Date;
+
+            // Если группа уже должна быть выпущена и текущий год больше года выпуска + 1, делаем неактивной
+            if (DateTime.Now.Year > graduationDate.Year + 1)
+                isActive = false;
+
+            return (admissionDate, graduationDate, isActive);
+        }
+
+        // Извлечение трехзначного номера из полного имени группы
+        private string ExtractGroupNumberFromFullName(string groupName)
+        {
+            if (string.IsNullOrWhiteSpace(groupName))
+                return "";
+
+            if (groupName.Contains("-"))
+            {
+                var parts = groupName.Split('-');
+                if (parts.Length == 2 && parts[1].Length == 3 && int.TryParse(parts[1], out _))
+                    return parts[1];
+            }
+
+            return "";
+        }
+
+        // Получение ID специальности по букве группы
+        private int GetSpecializationIdByGroupLetter(string letter)
+        {
+            var spec = specializationLetterMap.FirstOrDefault(x => x.Value == letter);
+            if (!string.IsNullOrEmpty(spec.Key))
+            {
+                var foundSpec = allSpecializations.FirstOrDefault(s => s.spec_name == spec.Key);
+                if (foundSpec != null)
+                    return foundSpec.specialization_id;
+            }
+            return 0;
+        }
+
+        // Определение буквы группы по выбранной специальности
+        private string GetGroupLetterBySpecializationId(int specializationId)
+        {
+            var spec = allSpecializations.FirstOrDefault(s => s.specialization_id == specializationId);
+            if (spec != null && specializationLetterMap.TryGetValue(spec.spec_name, out string letter))
+                return letter;
+            return "";
+        }
+
+        // Валидация номера группы и его соответствие специальности
+        private bool ValidateGroupNumber(string groupNumber, int specializationId, out string errorMessage)
+        {
+            errorMessage = "";
+
+            if (groupNumber.Length != 3 || !int.TryParse(groupNumber, out _))
+            {
+                errorMessage = "Номер группы должен состоять из 3 цифр (например: 291)";
+                return false;
+            }
+
+            int firstDigit = int.Parse(groupNumber[0].ToString());
+            if (firstDigit < 1 || firstDigit > 5)
+            {
+                errorMessage = "Первая цифра номера группы должна быть от 1 до 5 (год поступления)";
+                return false;
+            }
+
+            var spec = allSpecializations.FirstOrDefault(s => s.specialization_id == specializationId);
+            bool isSpecializationT = spec != null && spec.spec_name.Contains("Разработка и сопровождение программного обеспечения");
+
+            int secondDigit = int.Parse(groupNumber[1].ToString());
+            if (isSpecializationT && secondDigit != 9 && secondDigit != 1)
+            {
+                errorMessage = "Для специальности 'Разработка и сопровождение ПО' вторая цифра должна быть 9 (4 года) или 1 (3 года)";
+                return false;
+            }
+
+            return true;
+        }
         private void UpdateGroupLetter()
         {
             if (GroupSpecialtyComboBox.SelectedItem is ComboBoxItem selectedItem && selectedItem.Tag != null)
@@ -1103,9 +1219,12 @@ namespace GenioStudentsApp
             }
 
             string groupNumber = GroupNumberTextBox.Text.Trim();
-            if (!Regex.IsMatch(groupNumber, @"^\d{3}$"))
+            int specializationId = (int)specItem.Tag;
+
+            string validationError;
+            if (!ValidateGroupNumber(groupNumber, specializationId, out validationError))
             {
-                CustomMessageBox.Show("Номер группы должен состоять из трех цифр (например: 291)", "Ошибка",
+                CustomMessageBox.Show(validationError, "Ошибка",
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
                 return;
             }
@@ -1118,7 +1237,6 @@ namespace GenioStudentsApp
             }
 
             string newGroupName = currentGroupLetter + "-" + groupNumber;
-            int specializationId = (int)specItem.Tag;
             int? curatorId = null;
 
             ComboBoxItem curatorItem = GroupCuratorComboBox.SelectedItem as ComboBoxItem;
@@ -1140,21 +1258,33 @@ namespace GenioStudentsApp
                         return;
                     }
 
+                    var dateInfo = CalculateGroupDates(groupNumber, specializationId, currentEditingGroup.start_year);
+                    int newStartYear = dateInfo.admissionDate.Year;
+                    bool newIsActive = dateInfo.isActive;
+                    int? newEndYear = dateInfo.graduationDate.Year;
+
                     context.usp_Groups_Update(
                         currentEditingGroup.group_id,
                         newGroupName,
                         specializationId,
                         curatorId,
-                        currentEditingGroup.is_active,
-                        currentEditingGroup.start_year
-                     );
+                        newIsActive,
+                        newStartYear
+                    );
                     context.SaveChanges();
+
+                    var groupToUpdate = context.Groups.Find(currentEditingGroup.group_id);
+                    if (groupToUpdate != null)
+                    {
+                        groupToUpdate.end_year = newEndYear;
+                        context.SaveChanges();
+                    }
 
                     ResetGroupForm();
                     LoadGroupsFromDatabase();
 
-                    CustomMessageBox.Show("Группа успешно обновлена", "Успешно",
-                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+                    CustomMessageBox.Show("Группа успешно обновлена\nДата выпуска: 01.07." + newEndYear,
+                        "Успешно", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
                 }
             }
             catch (Exception ex)
@@ -1163,7 +1293,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void CancelGroupEditButton_Click(object sender, RoutedEventArgs e)
         {
             ResetGroupForm();
@@ -1209,9 +1338,12 @@ namespace GenioStudentsApp
             }
 
             string groupNumber = GroupNumberTextBox.Text.Trim();
-            if (!Regex.IsMatch(groupNumber, @"^\d{3}$"))
+            int specializationId = (int)specItem.Tag;
+
+            string validationError;
+            if (!ValidateGroupNumber(groupNumber, specializationId, out validationError))
             {
-                CustomMessageBox.Show("Номер группы должен состоять из трех цифр (например: 291)", "Ошибка",
+                CustomMessageBox.Show(validationError, "Ошибка",
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
                 return;
             }
@@ -1224,7 +1356,6 @@ namespace GenioStudentsApp
             }
 
             string groupName = currentGroupLetter + "-" + groupNumber;
-            int specializationId = (int)specItem.Tag;
             int? curatorId = null;
 
             ComboBoxItem curatorItem = GroupCuratorComboBox.SelectedItem as ComboBoxItem;
@@ -1246,10 +1377,23 @@ namespace GenioStudentsApp
                         return;
                     }
 
+                    var dateInfo = CalculateGroupDates(groupNumber, specializationId);
+
                     var outputParam = new ObjectParameter("group_id", typeof(int));
-                    int currentYear = DateTime.Now.Year;
+                    int currentYear = dateInfo.admissionDate.Year;
                     context.usp_Groups_Insert(groupName, specializationId, curatorId, currentYear, outputParam);
                     context.SaveChanges();
+
+                    int newGroupId = (int)outputParam.Value;
+
+                    // Обновляем даты окончания и активность группы
+                    var groupToUpdate = context.Groups.Find(newGroupId);
+                    if (groupToUpdate != null)
+                    {
+                        groupToUpdate.end_year = dateInfo.graduationDate.Year;
+                        groupToUpdate.is_active = dateInfo.isActive;
+                        context.SaveChanges();
+                    }
 
                     LoadGroupsFromDatabase();
                     GroupNumberTextBox.Text = "";
@@ -1257,8 +1401,10 @@ namespace GenioStudentsApp
                     GroupCuratorComboBox.SelectedIndex = 0;
                     GroupLetterTextBox.Text = "";
 
-                    CustomMessageBox.Show("Группа \"" + groupName + "\" успешно добавлена", "Успешно",
-                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+                    CustomMessageBox.Show("Группа \"" + groupName + "\" успешно добавлена\n" +
+                        "Дата поступления: 01.09." + dateInfo.admissionDate.Year + "\n" +
+                        "Дата выпуска: 01.07." + dateInfo.graduationDate.Year,
+                        "Успешно", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
                 }
             }
             catch (Exception ex)
@@ -1267,7 +1413,6 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
-
         private void DeleteGroupButton_Click(object sender, RoutedEventArgs e)
         {
             var button = sender as Button;
@@ -1322,6 +1467,41 @@ namespace GenioStudentsApp
                         }
                     }
                 }
+            }
+        }
+
+        // Обновляет активность всех групп на основе текущей даты
+        private void UpdateAllGroupsActivity()
+        {
+            try
+            {
+                using (var context = new GenioStudentsEntities())
+                {
+                    var allGroupsList = context.Groups.ToList();
+                    bool anyChanges = false;
+
+                    foreach (var group in allGroupsList)
+                    {
+                        if (group.end_year.HasValue)
+                        {
+                            DateTime graduationDate = new DateTime(group.end_year.Value, 7, 1);
+                            bool shouldBeActive = graduationDate >= DateTime.Now.Date;
+
+                            if (group.is_active != shouldBeActive)
+                            {
+                                group.is_active = shouldBeActive;
+                                anyChanges = true;
+                            }
+                        }
+                    }
+
+                    if (anyChanges)
+                        context.SaveChanges();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Ошибка обновления активности групп: " + ex.Message);
             }
         }
         private void ReturnToPreviousPageButton_Click(object sender, RoutedEventArgs e)

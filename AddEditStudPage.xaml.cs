@@ -20,19 +20,21 @@ namespace GenioStudentsApp
         private Student selectedStudent = null;
         private bool isPhoneTextChanging = false;
         private bool isHomePhoneTextChanging = false;
-        private List<GroupInfo> allGroups = new List<GroupInfo>();
+        private List<GroupInfoExtended> allGroups = new List<GroupInfoExtended>();
 
-        // Флаги для отслеживания источника перехода
-        private string returnPage = "Students"; // По умолчанию возвращаемся на StudentsPage
-        private int? returnEventId = null; // ID мероприятия при возврате на страницу редактирования
+        private string returnPage = "Students";
+        private int? returnEventId = null;
 
-        // Класс для хранения информации о группе
-        private class GroupInfo
+        // Расширенный класс для хранения информации о группе
+        private class GroupInfoExtended
         {
             public int GroupId { get; set; }
             public string GroupName { get; set; }
             public int SpecializationId { get; set; }
             public string SpecializationName { get; set; }
+            public int? StartYear { get; set; }
+            public int? EndYear { get; set; }
+            public bool IsActive { get; set; }
         }
 
         public AddEditStudPage()
@@ -43,7 +45,6 @@ namespace GenioStudentsApp
 
             this.Loaded += (s, e) =>
             {
-                // Ctrl+S - Сохранить
                 var saveBinding = new KeyBinding(ApplicationCommands.Save, Key.S, ModifierKeys.Control);
                 var deleteBinding = new KeyBinding(ApplicationCommands.Delete, Key.Delete, ModifierKeys.None);
 
@@ -72,14 +73,12 @@ namespace GenioStudentsApp
             this.isEditMode = editMode;
         }
 
-       
         public AddEditStudPage(bool editMode, string cameFromPage) : this()
         {
             this.isEditMode = editMode;
             SetReturnPage(cameFromPage);
         }
 
-      
         public AddEditStudPage(bool editMode, string cameFromPage, int studentId) : this()
         {
             this.isEditMode = editMode;
@@ -87,9 +86,6 @@ namespace GenioStudentsApp
             SetReturnPage(cameFromPage);
         }
 
-        /// <summary>
-        /// Устанавливает страницу для возврата
-        /// </summary>
         private void SetReturnPage(string cameFromPage)
         {
             if (cameFromPage == "AddEditOlimp")
@@ -119,7 +115,6 @@ namespace GenioStudentsApp
                 SetupEditMode();
             else
                 SetupAddMode();
-            SetDefaultDates();
         }
 
         private void LoadGroupsFromDatabase()
@@ -128,14 +123,16 @@ namespace GenioStudentsApp
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    // ИСПРАВЛЕНО: true = только активные группы для выбора студента
                     var groupsResult = context.usp_Groups_GetAll(true).ToList();
-                    allGroups = groupsResult.Select(g => new GroupInfo
+                    allGroups = groupsResult.Select(g => new GroupInfoExtended
                     {
                         GroupId = g.group_id,
                         GroupName = g.group_name,
                         SpecializationId = g.specialization_id,
-                        SpecializationName = g.spec_name ?? "Не указана"
+                        SpecializationName = g.spec_name ?? "Не указана",
+                        StartYear = g.start_year,
+                        EndYear = g.end_year,
+                        IsActive = g.is_active
                     }).ToList();
 
                     GroupComboBox.Items.Clear();
@@ -156,7 +153,6 @@ namespace GenioStudentsApp
             }
         }
 
-        // Загрузка студентов через хранимую процедуру usp_Students_GetAll
         private void LoadStudentsFromDatabase()
         {
             try
@@ -201,6 +197,13 @@ namespace GenioStudentsApp
             SearchTextBox.GotFocus += SearchTextBox_GotFocus;
             SearchTextBox.LostFocus += SearchTextBox_LostFocus;
             SearchTextBox.TextChanged += SearchTextBox_TextChanged;
+
+            // В режиме редактирования курс можно изменять вручную
+            Course1Radio.IsEnabled = true;
+            Course2Radio.IsEnabled = true;
+            Course3Radio.IsEnabled = true;
+            Course4Radio.IsEnabled = true;
+
             if (studentId > 0)
                 LoadStudentById(studentId);
         }
@@ -213,9 +216,90 @@ namespace GenioStudentsApp
             RightHeaderText.Text = "Новый учащийся";
             ClearDeleteButton.ToolTip = "Очистить форму";
             ClearDeleteImage.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Images/cleanIcon.png"));
+
+            // В режиме добавления курс вычисляется автоматически, выбор пользователем запрещен
+            Course1Radio.IsEnabled = false;
+            Course2Radio.IsEnabled = false;
+            Course3Radio.IsEnabled = false;
+            Course4Radio.IsEnabled = false;
         }
 
-        // Загрузка студента по ID через хранимую процедуру usp_Students_GetById
+        // Рассчитывает курс на основе года поступления группы и текущей даты
+        private int CalculateCourseByGroupStartYear(int? startYear)
+        {
+            if (!startYear.HasValue) return 1;
+
+            int currentYear = DateTime.Now.Year;
+            int currentMonth = DateTime.Now.Month;
+
+            // Если сейчас сентябрь или позже, учебный год считается текущим
+            int academicYear = currentMonth >= 9 ? currentYear : currentYear - 1;
+
+            int course = academicYear - startYear.Value + 1;
+
+            if (course < 1) course = 1;
+            if (course > 4) course = 4;
+
+            return course;
+        }
+
+        // Рассчитывает дату окончания на основе группы
+        private DateTime CalculateGraduationDateByGroup(GroupInfoExtended group, DateTime admissionDate)
+        {
+            if (group.EndYear.HasValue)
+            {
+                return new DateTime(group.EndYear.Value, 7, 1);
+            }
+
+            string specName = group.SpecializationName;
+            bool isSpecializationT = specName.Contains("Разработка и сопровождение программного обеспечения информационных систем");
+
+            string groupNumber = ExtractGroupNumberFromGroupName(group.GroupName);
+            int studyDurationYears = 3;
+
+            if (!string.IsNullOrEmpty(groupNumber) && groupNumber.Length >= 2)
+            {
+                int secondDigit = int.Parse(groupNumber[1].ToString());
+                if (isSpecializationT && secondDigit == 9)
+                    studyDurationYears = 4;
+                else if (isSpecializationT && secondDigit == 1)
+                    studyDurationYears = 3;
+            }
+
+            return admissionDate.AddYears(studyDurationYears);
+        }
+
+        private string ExtractGroupNumberFromGroupName(string groupName)
+        {
+            if (string.IsNullOrWhiteSpace(groupName)) return "";
+            if (groupName.Contains("-"))
+            {
+                var parts = groupName.Split('-');
+                if (parts.Length == 2 && parts[1].Length == 3 && int.TryParse(parts[1], out _))
+                    return parts[1];
+            }
+            return "";
+        }
+
+        private int GetStudyDurationYearsByGroup(GroupInfoExtended group)
+        {
+            string specName = group.SpecializationName;
+            bool isSpecializationT = specName.Contains("Разработка и сопровождение программного обеспечения информационных систем");
+
+            string groupNumber = ExtractGroupNumberFromGroupName(group.GroupName);
+
+            if (!string.IsNullOrEmpty(groupNumber) && groupNumber.Length >= 2)
+            {
+                int secondDigit = int.Parse(groupNumber[1].ToString());
+                if (isSpecializationT && secondDigit == 9)
+                    return 4;
+                else if (isSpecializationT && secondDigit == 1)
+                    return 3;
+            }
+
+            return isSpecializationT ? 4 : 3;
+        }
+
         private void LoadStudentById(int id)
         {
             try
@@ -284,25 +368,27 @@ namespace GenioStudentsApp
             StudentsList.Children.Add(border);
         }
 
-        // Получение названия группы по ID
         private string GetGroupNameById(int groupId)
         {
             var group = allGroups.FirstOrDefault(g => g.GroupId == groupId);
             return group?.GroupName ?? "Не указана";
         }
 
-        // Получение названия специальности по ID группы
         private string GetSpecializationNameByGroupId(int groupId)
         {
             var group = allGroups.FirstOrDefault(g => g.GroupId == groupId);
             return group?.SpecializationName ?? "Не указана";
         }
 
-        // Получение ID группы по названию
         private int GetGroupIdByName(string groupName)
         {
             var group = allGroups.FirstOrDefault(g => g.GroupName == groupName);
             return group?.GroupId ?? 0;
+        }
+
+        private GroupInfoExtended GetGroupByName(string groupName)
+        {
+            return allGroups.FirstOrDefault(g => g.GroupName == groupName);
         }
 
         private void LoadStudentData(Student student)
@@ -329,19 +415,57 @@ namespace GenioStudentsApp
             HomePhoneTextBox.Text = student.home_phone;
         }
 
+        // Обновляет даты и курс при выборе группы
+        private void UpdateDatesAndCourseByGroup(GroupInfoExtended group)
+        {
+            if (group == null) return;
+
+            SpecialtyTextBox.Text = group.SpecializationName;
+
+            // Устанавливаем дату поступления на 1 сентября года набора группы
+            if (group.StartYear.HasValue)
+            {
+                DateTime admissionDate = new DateTime(group.StartYear.Value, 9, 1);
+                AdmissionDateTextBox.Text = admissionDate.ToString("dd.MM.yyyy");
+
+                // Рассчитываем дату окончания
+                DateTime graduationDate = CalculateGraduationDateByGroup(group, admissionDate);
+                GraduationDateTextBox.Text = graduationDate.ToString("dd.MM.yyyy");
+
+                // Рассчитываем и устанавливаем курс (только для режима добавления)
+                if (!isEditMode || selectedStudent == null)
+                {
+                    int course = CalculateCourseByGroupStartYear(group.StartYear);
+                    SetCourseRadio(course);
+                }
+            }
+        }
+
+        private void SetCourseRadio(int course)
+        {
+            switch (course)
+            {
+                case 1: Course1Radio.IsChecked = true; break;
+                case 2: Course2Radio.IsChecked = true; break;
+                case 3: Course3Radio.IsChecked = true; break;
+                case 4: Course4Radio.IsChecked = true; break;
+                default: Course1Radio.IsChecked = true; break;
+            }
+        }
+
         // Обработчик изменения выбранной группы
         private void GroupComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (GroupComboBox.SelectedItem is ComboBoxItem selectedItem && selectedItem.Tag is GroupInfo groupInfo)
+            if (GroupComboBox.SelectedItem is ComboBoxItem selectedItem && selectedItem.Tag is GroupInfoExtended groupInfo)
             {
-                SpecialtyTextBox.Text = groupInfo.SpecializationName;
+                UpdateDatesAndCourseByGroup(groupInfo);
             }
             else if (!string.IsNullOrWhiteSpace(GroupComboBox.Text))
             {
-                var foundGroup = allGroups.FirstOrDefault(g => g.GroupName == GroupComboBox.Text);
+                var foundGroup = GetGroupByName(GroupComboBox.Text);
                 if (foundGroup != null)
                 {
-                    SpecialtyTextBox.Text = foundGroup.SpecializationName;
+                    UpdateDatesAndCourseByGroup(foundGroup);
                 }
                 else
                 {
@@ -354,15 +478,14 @@ namespace GenioStudentsApp
             }
         }
 
-        // Обработчик нажатия клавиш в комбобоксе группы
         private void GroupComboBox_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter)
             {
-                var foundGroup = allGroups.FirstOrDefault(g => g.GroupName == GroupComboBox.Text);
+                var foundGroup = GetGroupByName(GroupComboBox.Text);
                 if (foundGroup != null)
                 {
-                    SpecialtyTextBox.Text = foundGroup.SpecializationName;
+                    UpdateDatesAndCourseByGroup(foundGroup);
                 }
                 else if (!string.IsNullOrWhiteSpace(GroupComboBox.Text))
                 {
@@ -371,21 +494,27 @@ namespace GenioStudentsApp
             }
         }
 
-        private void SetDefaultDates()
-        {
-            if (!isEditMode || selectedStudent == null)
-            {
-                var today = DateTime.Now;
-                AdmissionDateTextBox.Text = new DateTime(today.Year, 9, 1).ToString("dd.MM.yyyy");
-                GraduationDateTextBox.Text = new DateTime(today.Year + 4, 6, 30).ToString("dd.MM.yyyy");
-                BirthDateTextBox.Text = new DateTime(today.Year - 18, 1, 1).ToString("dd.MM.yyyy");
-            }
-        }
-
         private void AdmissionDateButton_Click(object sender, RoutedEventArgs e)
         {
             currentDateTextBox = AdmissionDateTextBox;
             ShowDatePicker(DateTime.TryParse(AdmissionDateTextBox.Text, out var d) ? d : DateTime.Now);
+        }
+
+        private void AdmissionDateTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            // При ручном изменении даты поступления пересчитываем дату окончания
+            if (!isEditMode || selectedStudent == null)
+            {
+                if (DateTime.TryParse(AdmissionDateTextBox.Text, out DateTime admissionDate))
+                {
+                    var group = GetGroupByName(GroupComboBox.Text);
+                    if (group != null)
+                    {
+                        DateTime graduationDate = CalculateGraduationDateByGroup(group, admissionDate);
+                        GraduationDateTextBox.Text = graduationDate.ToString("dd.MM.yyyy");
+                    }
+                }
+            }
         }
 
         private void GraduationDateButton_Click(object sender, RoutedEventArgs e)
@@ -549,17 +678,11 @@ namespace GenioStudentsApp
             return parts.Length >= 1;
         }
 
-        /// <summary>
-        /// Возврат на предыдущую страницу
-        /// </summary>
         private void BackButton_Click(object sender, RoutedEventArgs e)
         {
             NavigateBack();
         }
 
-        /// <summary>
-        /// Навигация назад на страницу, с которой пришли
-        /// </summary>
         private void NavigateBack()
         {
             var mainWindow = Window.GetWindow(this) as MainWindow;
@@ -571,7 +694,6 @@ namespace GenioStudentsApp
 
         private void SaveButton_Click(object sender, RoutedEventArgs e)
         {
-            // Валидация полей
             if (string.IsNullOrWhiteSpace(FullNameTextBox.Text))
             {
                 CustomMessageBox.Show("Введите ФИО учащегося", "Ошибка",
@@ -587,7 +709,6 @@ namespace GenioStudentsApp
                 return;
             }
 
-            // Проверяем, существует ли выбранная группа
             int groupId = GetGroupIdByName(GroupComboBox.Text);
             if (groupId == 0)
             {
@@ -631,7 +752,6 @@ namespace GenioStudentsApp
 
                     if (isEditMode && selectedStudent != null)
                     {
-                        // Обновляем студента через хранимую процедуру usp_Students_Update
                         context.usp_Students_Update(
                             selectedStudent.student_id,
                             lastName,
@@ -650,7 +770,6 @@ namespace GenioStudentsApp
                     }
                     else
                     {
-                        // Создаем нового студента через хранимую процедуру usp_Students_Insert
                         ObjectParameter studentIdParam = new ObjectParameter("student_id", typeof(int));
                         context.usp_Students_Insert(
                             lastName,
@@ -670,7 +789,6 @@ namespace GenioStudentsApp
                     }
                 }
 
-                // Возвращаемся на страницу, с которой пришли
                 NavigateBack();
             }
             catch (Exception ex)
@@ -692,15 +810,15 @@ namespace GenioStudentsApp
                     {
                         using (var context = new GenioStudentsEntities())
                         {
-                            // Удаляем студента через хранимую процедуру usp_Students_Delete
                             context.usp_Students_Delete(selectedStudent.student_id);
                             context.SaveChanges();
                         }
-                        selectedStudent = null;
-                        LoadStudentsFromDatabase();
-                        ClearForm();
+
                         CustomMessageBox.Show("Учащийся удален", "Удаление",
                             CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
+
+                        // Возврат на предыдущую страницу после удаления
+                        NavigateBack();
                     }
                     catch (Exception ex)
                     {
@@ -720,7 +838,12 @@ namespace GenioStudentsApp
             GroupComboBox.Text = "";
             GroupComboBox.SelectedItem = null;
             SpecialtyTextBox.Text = "";
-            SetDefaultDates();
+
+            var today = DateTime.Now;
+            AdmissionDateTextBox.Text = new DateTime(today.Year, 9, 1).ToString("dd.MM.yyyy");
+            GraduationDateTextBox.Text = new DateTime(today.Year + 4, 6, 30).ToString("dd.MM.yyyy");
+            BirthDateTextBox.Text = new DateTime(today.Year - 18, 1, 1).ToString("dd.MM.yyyy");
+
             PhoneTextBox.Text = "";
             HomePhoneTextBox.Text = "";
         }
