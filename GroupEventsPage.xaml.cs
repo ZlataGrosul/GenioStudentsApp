@@ -993,6 +993,20 @@ namespace GenioStudentsApp
             if (DatePickerCalendar.SelectedDate.HasValue && currentDateTextBox != null)
             {
                 var selectedDate = DatePickerCalendar.SelectedDate.Value;
+                // Проверка дата "с" не может быть позже даты "по", дата "по" не может быть раньше даты "с"
+                if (currentDateTextBox.Name == "FilterDateFromText" && selectedDate > filterEndDate)
+                {
+                    CustomMessageBox.Show("Дата начала периода не может быть позже даты окончания!", "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                    return;
+                }
+
+                if (currentDateTextBox.Name == "FilterDateToText" && selectedDate < filterStartDate)
+                {
+                    CustomMessageBox.Show("Дата окончания периода не может быть раньше даты начала!", "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                    return;
+                }
                 if (currentDateTextBox.Name == "FilterDateFromText")
                 {
                     filterStartDate = selectedDate;

@@ -507,6 +507,9 @@
       <Generator>SettingsSingleFileGenerator</Generator>
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
     </None>
+    <Content Include="Templates\ReportOrderTemplate.doc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Resource Include="images\logoGenioLight.png" />
     <Resource Include="images\deletePicture.png" />
     <Resource Include="images\addPicture.png" />

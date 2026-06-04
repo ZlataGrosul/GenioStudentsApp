@@ -64,7 +64,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBox x:Name="SpecialtyTextBox" Style="{StaticResource SearchTextBoxStyle}" Background="{StaticResource MenuItemHoverColor}" Foreground="{StaticResource LightTextColor}" FontSize="12" Padding="7" Height="35" MaxLength="100" VerticalContentAlignment="Center"/>
+                                    <TextBox x:Name="SpecialtyTextBox" Style="{StaticResource SearchTextBoxStyle}" Background="{StaticResource MenuItemHoverColor}" Foreground="{StaticResource LightTextColor}" FontSize="12" Padding="7" Height="35" MaxLength="100" VerticalContentAlignment="Center" KeyDown="SpecialtyTextBox_KeyDown"/>
                                     <Button x:Name="AddSpecialtyButton" Grid.Column="1" Style="{StaticResource PurpleCircleButtonStyle}" Width="36" Height="36" Margin="10,0,0,0" Click="AddSpecialtyButton_Click">
                                         <Image Source="/Images/addIcon.png" Width="18" Height="18" Stretch="Uniform"/>
                                     </Button>
@@ -115,7 +115,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBox x:Name="EventTypeTextBox" Style="{StaticResource SearchTextBoxStyle}" Background="{StaticResource MenuItemHoverColor}" Foreground="{StaticResource LightTextColor}" FontSize="12" Padding="7" Height="35" MaxLength="100" VerticalContentAlignment="Center"/>
+                                    <TextBox x:Name="EventTypeTextBox" Style="{StaticResource SearchTextBoxStyle}" Background="{StaticResource MenuItemHoverColor}" Foreground="{StaticResource LightTextColor}" FontSize="12" Padding="7" Height="35" MaxLength="100" VerticalContentAlignment="Center" KeyDown="EventTypeTextBox_KeyDown"/>
                                     <Button x:Name="AddEventTypeButton" Grid.Column="1" Style="{StaticResource PurpleCircleButtonStyle}" Width="36" Height="36" Margin="10,0,0,0" Click="AddEventTypeButton_Click">
                                         <Image Source="/Images/addIcon.png" Width="18" Height="18" Stretch="Uniform"/>
                                     </Button>
@@ -165,10 +165,29 @@
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="*"/>
                                     </Grid.RowDefinitions>
-                                    <TextBlock Text="Учебные группы" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="10,0,0,10"/>
-                                    <ScrollViewer Grid.Row="1" Style="{StaticResource CustomScrollViewerStyle}" Padding="10,0,20,15" MaxHeight="350">
+
+                                    <!-- Заголовок с чекбоксом -->
+                                    <Grid Grid.Row="0" Margin="10,0,10,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Учебные группы" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center"/>
+
+                                        <CheckBox x:Name="ShowArchivedGroupsCheckBox" 
+                                                  Grid.Column="2"
+                                                  Content="Показать архивные"
+                                                  Style="{StaticResource ReportCheckBoxStyle}"
+                                                  VerticalAlignment="Center"
+                                                  Checked="ShowArchivedGroupsCheckBox_Checked"
+                                                  Unchecked="ShowArchivedGroupsCheckBox_Unchecked"/>
+                                    </Grid>
+
+                                    <ScrollViewer Grid.Row="2" Style="{StaticResource CustomScrollViewerStyle}" Padding="10,0,20,15" MaxHeight="350">
                                         <StackPanel x:Name="GroupsList"/>
                                     </ScrollViewer>
                                 </Grid>
@@ -181,6 +200,8 @@
                             <Border Grid.Column="2" Background="Transparent" Margin="5,0,10,0">
                                 <Grid>
                                     <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
@@ -215,7 +236,7 @@
                                                     </Grid.ColumnDefinitions>
                                                     <TextBox x:Name="GroupLetterTextBox" Style="{StaticResource SearchTextBoxStyle}" Background="Transparent" Foreground="{StaticResource LightTextColor}" FontSize="14" FontWeight="Bold" TextAlignment="Center" VerticalContentAlignment="Center" BorderThickness="0" IsReadOnly="True" IsEnabled="False"/>
                                                     <TextBlock Grid.Column="1" Text="-" Foreground="{StaticResource LightTextColor}" FontSize="14" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                                                    <TextBox x:Name="GroupNumberTextBox" Grid.Column="2" Style="{StaticResource SearchTextBoxStyle}" Background="Transparent" Foreground="{StaticResource LightTextColor}" FontSize="14" TextAlignment="Center" VerticalContentAlignment="Center" BorderThickness="0" MaxLength="3" PreviewTextInput="GroupNumberTextBox_PreviewTextInput"/>
+                                                    <TextBox x:Name="GroupNumberTextBox" Grid.Column="2" Style="{StaticResource SearchTextBoxStyle}" Background="Transparent" Foreground="{StaticResource LightTextColor}" FontSize="14" TextAlignment="Center" VerticalContentAlignment="Center" BorderThickness="0" MaxLength="3" PreviewTextInput="GroupNumberTextBox_PreviewTextInput" TextChanged="GroupNumberTextBox_TextChanged"/>
                                                 </Grid>
                                             </Border>
                                         </StackPanel>
@@ -231,8 +252,43 @@
                                         </Grid>
                                     </Grid>
 
+                                    <!-- Даты начала и окончания -->
+                                    <Grid Grid.Row="4" Margin="0,0,0,15">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="15"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- Дата начала -->
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="Дата начала:" FontSize="12" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <Border x:Name="StartDateBorder" Background="{StaticResource MenuItemHoverColor}" CornerRadius="8" Height="35" Width="110">
+                                                <Grid>
+                                                    <TextBox x:Name="GroupStartDateText" Background="Transparent" Foreground="{StaticResource LightTextColor}" BorderThickness="0" Padding="12,0,35,0" VerticalAlignment="Center" FontSize="13" IsReadOnly="True"/>
+                                                    <Button x:Name="GroupStartDateButton" Style="{StaticResource DatePickerButtonStyle}" HorizontalAlignment="Right" Width="35" Height="35" Click="GroupStartDateButton_Click">
+                                                        <Image Source="{DynamicResource DatePickerIcon}" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </StackPanel>
+
+                                        <!-- Дата окончания -->
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="Дата окончания:" FontSize="12" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <Border x:Name="EndDateBorder" Background="{StaticResource MenuItemHoverColor}" CornerRadius="8" Height="35" Width="110">
+                                                <Grid>
+                                                    <TextBox x:Name="GroupEndDateText" Background="Transparent" Foreground="{StaticResource LightTextColor}" BorderThickness="0" Padding="12,0,35,0" VerticalAlignment="Center" FontSize="13" IsReadOnly="True"/>
+                                                    <Button x:Name="GroupEndDateButton" Style="{StaticResource DatePickerButtonStyle}" HorizontalAlignment="Right" Width="35" Height="35" Click="GroupEndDateButton_Click">
+                                                        <Image Source="{DynamicResource DatePickerIcon}" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+
                                     <!-- Кнопки управления -->
-                                    <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                    <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,5,0,0">
                                         <Button x:Name="CancelGroupEditButton" Style="{StaticResource CircleButtonStyle}" Width="36" Height="36" Margin="0,0,10,0" Click="CancelGroupEditButton_Click" Visibility="Collapsed" ToolTip="Отменить редактирование">
                                             <Image Source="/Images/backIcon.png" Width="20" Height="20" Stretch="Uniform"/>
                                         </Button>
@@ -246,20 +302,19 @@
                                             <Image Source="/Images/cleanicon.png" Width="19" Height="19" Stretch="Uniform"/>
                                         </Button>
                                         <Button x:Name="ReturnToPreviousPageButton" 
-        Style="{DynamicResource FiltersButtonStyle}" 
-        Width="120" Height="35" 
-        Content="← Вернуться" 
-        Margin="10,0,0,0" 
-        Click="ReturnToPreviousPageButton_Click"
-        Visibility="Collapsed"
-        ToolTip="Вернуться к редактированию мероприятия"/>
+                                                Style="{DynamicResource FiltersButtonStyle}" 
+                                                Width="120" Height="35" 
+                                                Content="← Вернуться" 
+                                                Margin="10,0,0,0" 
+                                                Click="ReturnToPreviousPageButton_Click"
+                                                Visibility="Collapsed"
+                                                ToolTip="Вернуться к редактированию мероприятия"/>
                                     </StackPanel>
                                 </Grid>
                             </Border>
                         </Grid>
                     </Grid>
                 </Border>
-
                 <!-- ==================== ФРЕЙМ 4: СОТРУДНИКИ ==================== -->
                 <Border Background="{StaticResource ReportFrameColor}" CornerRadius="8" Margin="0,0,0,15" Style="{StaticResource HoverFrameStyle}">
                     <Grid>
@@ -347,7 +402,13 @@
                         </Grid>
                     </Grid>
                 </Border>
-
+                
+                <!-- КАЛЕНДАРЬ ДЛЯ ДАТ ГРУПП -->
+                <Popup x:Name="GroupDatePickerPopup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Slide" VerticalOffset="5">
+                    <Border Background="{DynamicResource CalendarBackground}" BorderBrush="{DynamicResource AccentColor}" BorderThickness="2" CornerRadius="8" Padding="8">
+                        <Calendar x:Name="GroupDatePickerCalendar" Style="{DynamicResource CustomCalendarStyle}" SelectionMode="SingleDate" SelectedDatesChanged="GroupDatePickerCalendar_SelectedDatesChanged"/>
+                    </Border>
+                </Popup>
             </StackPanel>
         </ScrollViewer>
     </Grid>

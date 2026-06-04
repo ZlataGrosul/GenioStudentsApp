@@ -70,7 +70,7 @@
 
         <Popup x:Name="DatePickerPopup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Slide" VerticalOffset="5">
             <Border Background="{StaticResource CalendarBackground}" BorderBrush="{StaticResource AccentColor}" BorderThickness="2" CornerRadius="8" Padding="8">
-                <Calendar x:Name="DatePickerCalendar" SelectionMode="SingleDate"/>
+                <Calendar x:Name="DatePickerCalendar" Style="{StaticResource CustomCalendarStyle}" SelectionMode="SingleDate" SelectedDatesChanged="DatePickerCalendar_SelectedDatesChanged"/>
             </Border>
         </Popup>
     </Grid>

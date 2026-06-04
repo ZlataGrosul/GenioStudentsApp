@@ -726,9 +726,19 @@ namespace GenioStudentsApp
                 return;
             }
 
+            // Проверка: дата рождения не может быть позже сегодняшнего дня
             if (birthDate > DateTime.Today)
             {
                 CustomMessageBox.Show("Дата рождения не может быть позже сегодняшнего дня", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                BirthDateTextBox.Focus();
+                return;
+            }
+
+            // Проверка: год рождения не может быть раньше 2000
+            if (birthDate.Year < 2000)
+            {
+                CustomMessageBox.Show("Год рождения не может быть раньше 2000", "Ошибка",
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
                 BirthDateTextBox.Focus();
                 return;

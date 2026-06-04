@@ -416,8 +416,11 @@ namespace GenioStudentsApp
                     // Загрузка студентов
                     allStudents = context.Students.ToList();
 
-                    // Загрузка типов мероприятий
-                    eventTypes = context.EventTypes.ToList();
+                    // Загрузка типов мероприятий (исключая "Воспитательная работа")
+                    eventTypes = context.EventTypes
+                        .Where(type => type.type_name != "Воспитательная работа")
+                        .ToList();
+
                     EventTypeComboBox.Items.Clear();
                     foreach (var type in eventTypes)
                     {

@@ -45,14 +45,19 @@
     <SolidColorBrush x:Key="DataGridRowBackground" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="DataGridAlternatingRowBackground" Color="#FFF8F8FC"/>
 
+    <!-- ==================== ЦВЕТА ДЛЯ АРХИВНЫХ ЭЛЕМЕНТОВ - СВЕТЛАЯ ТЕМА ==================== -->
+    <SolidColorBrush x:Key="ArchivedBackgroundColor" Color="#FFE0E0E8"/>
+    <SolidColorBrush x:Key="ArchivedItemBackground" Color="#FFE8E8F0"/>
+    <SolidColorBrush x:Key="ArchivedItemHoverBackground" Color="#FFD8D8E0"/>
+
     <!-- ==================== ГЛОБАЛЬНЫЙ СТИЛЬ ДЛЯ ВСЕХ ИКОНОК ==================== -->
     <Style TargetType="Image">
         <Setter Property="Effect">
             <Setter.Value>
                 <DropShadowEffect ShadowDepth="1" 
-                                  Opacity="0.6" 
-                                  Color="Black" 
-                                  BlurRadius="3"/>
+                              Opacity="0.9"
+                              Color="Black" 
+                              BlurRadius="0"/>
             </Setter.Value>
         </Setter>
     </Style>
@@ -926,6 +931,43 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- ==================== СТИЛИ ДЛЯ АРХИВНЫХ ЭЛЕМЕНТОВ ==================== -->
+
+    <!-- Стиль для архивных мероприятий (более темный фон в светлой теме, более светлый в темной) -->
+    <Style x:Key="ArchivedEventCardStyle" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource ArchivedBackgroundColor}"/>
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="Height" Value="27"/>
+        <Setter Property="Margin" Value="0,0,0,7"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}"/>
+                <Setter Property="BorderThickness" Value="2"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Стиль для невыбранных архивных элементов списка (серый фон при наведении вместо фиолетового) -->
+    <Style x:Key="ArchivedUnselectedStudentItemStyle" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource ArchivedItemBackground}"/>
+        <Setter Property="CornerRadius" Value="9"/>
+        <Setter Property="Height" Value="27"/>
+        <Setter Property="Margin" Value="0,0,0,7"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource ArchivedItemHoverBackground}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource IconGrayColor}"/>
+                <Setter Property="BorderThickness" Value="2"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- ==================== СТИЛИ ДЛЯ ДОСКИ ПОЧЕТА ==================== -->

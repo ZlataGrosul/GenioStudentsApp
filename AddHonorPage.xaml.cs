@@ -595,6 +595,35 @@ namespace GenioStudentsApp
                 return;
             }
 
+            // Проверка: если это режим добавления (не редактирование) и для выбранного года уже есть записи
+            if (!isEditMode && DateTime.TryParse(PlacementDateTextBox.Text, out DateTime placementDateCheck))
+            {
+                try
+                {
+                    using (var checkContext = new GenioStudentsEntities())
+                    {
+                        var allHonors = checkContext.usp_HonorBoard_GetAll().ToList();
+                        var existingRecords = allHonors
+                            .Where(h => GetPlacementDateFromRecord(h).Year == placementDateCheck.Year)
+                            .ToList();
+
+                        if (existingRecords.Any())
+                        {
+                            CustomMessageBox.Show($"Записи за {placementDateCheck.Year} год уже существуют. Для редактирования записей за этот год используйте кнопку \"Редактировать\" на главной странице доски почета.",
+                                "Невозможно добавить",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                            return;
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    CustomMessageBox.Show($"Ошибка проверки существующих записей: {ex.Message}", "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                    return;
+                }
+            }
+
             try
             {
                 using (var context = new GenioStudentsEntities())
@@ -605,7 +634,8 @@ namespace GenioStudentsApp
                         {
                             if (editYear > 0)
                             {
-                                var honorsToDelete = context.usp_HonorBoard_GetAll()
+                                var allHonors = context.usp_HonorBoard_GetAll().ToList();
+                                var honorsToDelete = allHonors
                                     .Where(h => GetPlacementDateFromRecord(h).Year == editYear)
                                     .Select(h => GetHonorIdFromRecord(h))
                                     .ToList();

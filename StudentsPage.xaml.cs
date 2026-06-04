@@ -17,6 +17,7 @@ namespace GenioStudentsApp
     public partial class StudentsPage : Page
     {
         private bool isStudentsSortedAscending = true;
+        private bool showArchivedStudents = false;
         private bool filtersVisible = false;
         private bool studentInfoVisible = false;
         private int selectedStudentId = 0;
@@ -244,13 +245,19 @@ namespace GenioStudentsApp
             {
                 filteredStudents = new List<Student>(allStudents);
 
+                // Фильтр по активности студентов (если чекбокс "Показать архивных" не выбран)
+                if (!showArchivedStudents)
+                {
+                    filteredStudents = filteredStudents.Where(s => IsStudentActive(s)).ToList();
+                }
+
                 if (!string.IsNullOrWhiteSpace(currentSearchText) && currentSearchText != "Поиск...")
                 {
                     string searchLower = currentSearchText.ToLower();
                     filteredStudents = filteredStudents
                         .Where(s => s.last_name.ToLower().Contains(searchLower) ||
                             s.first_name.ToLower().Contains(searchLower) ||
-                            s.middle_name.ToLower().Contains(searchLower) ||
+                            (s.middle_name?.ToLower() ?? "").Contains(searchLower) ||
                             (s.Group?.group_name ?? "").ToLower().Contains(searchLower))
                         .ToList();
                 }
@@ -287,21 +294,23 @@ namespace GenioStudentsApp
                     EventsList.Children.Clear();
                     selectedStudent = null;
                     selectedStudentId = 0;
-                    if (allStudents.Count > 0)
+
+                    StudentsList.Children.Clear();
+                    string message = showArchivedStudents
+                        ? "Нет учащихся, соответствующих выбранным фильтрам"
+                        : "Нет активных учащихся\nВключите 'Показать архивных' для отображения всех записей";
+
+                    var messageText = new TextBlock
                     {
-                        StudentsList.Children.Clear();
-                        var messageText = new TextBlock
-                        {
-                            Text = "Нет учащихся, соответствующих выбранным фильтрам",
-                            Foreground = (SolidColorBrush)FindResource("LightTextColor"),
-                            FontSize = 14,
-                            HorizontalAlignment = HorizontalAlignment.Center,
-                            VerticalAlignment = VerticalAlignment.Center,
-                            TextAlignment = TextAlignment.Center,
-                            Margin = new Thickness(0, 20, 0, 0)
-                        };
-                        StudentsList.Children.Add(messageText);
-                    }
+                        Text = message,
+                        Foreground = (SolidColorBrush)FindResource("LightTextColor"),
+                        FontSize = 14,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        TextAlignment = TextAlignment.Center,
+                        Margin = new Thickness(0, 20, 0, 0)
+                    };
+                    StudentsList.Children.Add(messageText);
                 }
             }
             catch (Exception ex)
@@ -323,19 +332,35 @@ namespace GenioStudentsApp
         private void CreateStudentItem(Student student)
         {
             var border = new Border();
+
+            // Проверяем, является ли студент архивным
+            bool isArchived = !IsStudentActive(student);
+
             if (student.student_id == selectedStudentId)
             {
                 border.Style = (Style)FindResource("SelectedStudentItemStyle");
+            }
+            else if (isArchived)
+            {
+                border.Style = (Style)FindResource("ArchivedUnselectedStudentItemStyle");
             }
             else
             {
                 border.Style = (Style)FindResource("UnselectedStudentItemStyle");
             }
+
             border.Tag = student.student_id;
             border.Cursor = Cursors.Hand;
             border.MouseLeftButtonDown += StudentItem_MouseLeftButtonDown;
 
             string groupName = student.Group?.group_name ?? "Не указана";
+
+            // Добавляем пометку "(архив)" для архивных студентов
+            string studentDisplayName = student.last_name + " " + student.first_name + " " + student.middle_name;
+            if (isArchived)
+            {
+                studentDisplayName = studentDisplayName + " (архив)";
+            }
 
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -343,7 +368,7 @@ namespace GenioStudentsApp
 
             var textBlock = new TextBlock
             {
-                Text = student.last_name + " " + student.first_name + " " + student.middle_name + " • " + groupName,
+                Text = studentDisplayName + " • " + groupName,
                 Style = (Style)FindResource("StudentListItemTextStyle"),
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
@@ -442,9 +467,9 @@ namespace GenioStudentsApp
                         {
                             var regularHeader = new TextBlock
                             {
-                                Text = "МЕРОПРИЯТИЯ",
-                                Foreground = (SolidColorBrush)FindResource("AccentColor"),
-                                FontSize = 14,
+                                Text = "Мероприятия",
+                                Foreground = (SolidColorBrush)FindResource("EventDateTextColor"),
+                                FontSize = 12,
                                 FontWeight = FontWeights.Bold,
                                 Margin = new Thickness(0, 0, 0, 10)
                             };
@@ -472,9 +497,9 @@ namespace GenioStudentsApp
                         {
                             var educationalHeader = new TextBlock
                             {
-                                Text = "ВОСПИТАТЕЛЬНЫЕ РАБОТЫ",
-                                Foreground = (SolidColorBrush)FindResource("AccentColor"),
-                                FontSize = 14,
+                                Text = "Воспитательные работы",
+                                Foreground = (SolidColorBrush)FindResource("EventDateTextColor"),
+                                FontSize = 12,
                                 FontWeight = FontWeights.Bold,
                                 Margin = new Thickness(0, 0, 0, 10)
                             };
@@ -615,6 +640,19 @@ namespace GenioStudentsApp
             }
         }
 
+        // Проверяет, является ли студент активным (не архивным)
+        private bool IsStudentActive(Student student)
+        {
+            if (!student.graduation_date.HasValue)
+                return true;
+
+            int graduationYear = student.graduation_date.Value.Year;
+            int currentYear = DateTime.Now.Year;
+
+            // Если год окончания меньше текущего года - студент архивный
+            // Если год окончания больше или равен текущему году - студент активный
+            return graduationYear >= currentYear;
+        }
         private string GetStudentSpecializationName(int studentId)
         {
             if (studentSpecializationDict.TryGetValue(studentId, out string specName))
@@ -1231,6 +1269,19 @@ namespace GenioStudentsApp
             }
         }
 
+        // ==================== ОБРАБОТЧИКИ ДЛЯ АРХИВНЫХ УЧАЩИХСЯ ====================
+
+        private void ShowArchivedStudentsCheckBox_Checked(object sender, RoutedEventArgs e)
+        {
+            showArchivedStudents = true;
+            ApplyAllFilters();
+        }
+
+        private void ShowArchivedStudentsCheckBox_Unchecked(object sender, RoutedEventArgs e)
+        {
+            showArchivedStudents = false;
+            ApplyAllFilters();
+        }
         private class ExcelStudentData
         {
             public string LastName { get; set; }
@@ -1250,5 +1301,6 @@ namespace GenioStudentsApp
             public int specialization_id { get; set; }
             public string group_name { get; set; }
         }
+
     }
 }

@@ -64,7 +64,7 @@
         <!-- МЕСТО ПОД ШАПКОЙ -->
         <Border Grid.Row="1" Grid.ColumnSpan="2" Height="15" Background="Transparent"/>
 
-        <!-- ЗАГОЛОВКИ РАЗДЕЛОВ с кнопками сортировки -->
+        <!-- ЗАГОЛОВКИ РАЗДЕЛОВ с кнопками сортировки и чекбоксом архивных -->
         <Grid Grid.Row="2" Grid.Column="0" Margin="30,0,20,10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -72,9 +72,20 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Text="Учащиеся" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center"/>
-            <Button x:Name="SortStudentsButton" Grid.Column="1" Style="{StaticResource TransparentIconButtonStyle}" Width="24" Height="24" Padding="0" Margin="4,-4,0,0" VerticalAlignment="Top" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="SortStudentsButton_Click" ToolTip="Сортировать по алфавиту">
+            <Button x:Name="SortStudentsButton" Grid.Column="1" Style="{StaticResource TransparentIconButtonStyle}" Width="24" Height="24" Padding="0" Margin="4,-6,0,0" VerticalAlignment="Top" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="SortStudentsButton_Click" ToolTip="Сортировать по алфавиту">
                 <Image x:Name="SortStudentsImage" Source="/Images/sortUpIcon.png" Width="16" Height="16" Stretch="Uniform"/>
             </Button>
+
+            <!-- Чекбокс для отображения архивных учащихся -->
+            <CheckBox x:Name="ShowArchivedStudentsCheckBox" 
+                      Grid.Column="2"
+                      Content="Показать архивных"
+                      Style="{StaticResource ReportCheckBoxStyle}"
+                      HorizontalAlignment="Right"
+                      VerticalAlignment="Center"
+                      Margin="0,0,20,0"
+                      Checked="ShowArchivedStudentsCheckBox_Checked"
+                      Unchecked="ShowArchivedStudentsCheckBox_Unchecked"/>
         </Grid>
 
         <TextBlock x:Name="RightSectionTitle" Grid.Row="2" Grid.Column="1" Text="Мероприятия учащегося" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="20,0,20,10" VerticalAlignment="Center" HorizontalAlignment="Left"/>

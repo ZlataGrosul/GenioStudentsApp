@@ -7,7 +7,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 
 namespace GenioStudentsApp
@@ -17,6 +16,9 @@ namespace GenioStudentsApp
         private string returnToPage = null;
         private int returnEventId = 0;
         private bool isFromAddEditGroupEventPage = false;
+
+        // Флаг отображения архивных групп
+        private bool showArchivedGroups = false;
 
         // Данные для специальностей
         private List<Specialization> allSpecializations = new List<Specialization>();
@@ -41,6 +43,11 @@ namespace GenioStudentsApp
         private bool isEventTypesCollapsed = false;
         private bool isGroupsCollapsed = false;
         private bool isEmployeesCollapsed = false;
+
+        // Переменные для работы с датами группы
+        private TextBox currentGroupDateTextBox = null;
+        private DateTime groupStartDate;
+        private DateTime groupEndDate;
 
         // Карта соответствия специальностей и букв для группы
         private Dictionary<string, string> specializationLetterMap = new Dictionary<string, string>();
@@ -166,6 +173,96 @@ namespace GenioStudentsApp
             }
         }
 
+        // Обновляет даты начала и окончания на основе номера группы
+        private void UpdateDatesFromGroupNumber()
+        {
+            if (string.IsNullOrWhiteSpace(GroupNumberTextBox.Text) || GroupNumberTextBox.Text.Length != 3)
+                return;
+
+            string groupNumber = GroupNumberTextBox.Text.Trim();
+
+            if (GroupSpecialtyComboBox.SelectedItem is ComboBoxItem selectedItem && selectedItem.Tag != null)
+            {
+                int specializationId = (int)selectedItem.Tag;
+
+                try
+                {
+                    var dateInfo = CalculateGroupDates(groupNumber, specializationId, null);
+                    groupStartDate = dateInfo.admissionDate;
+                    groupEndDate = dateInfo.graduationDate;
+
+                    GroupStartDateText.Text = groupStartDate.ToString("dd.MM.yyyy");
+                    GroupEndDateText.Text = groupEndDate.ToString("dd.MM.yyyy");
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine("Ошибка расчета дат: " + ex.Message);
+                }
+            }
+        }
+        private void GroupNumberTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(GroupNumberTextBox.Text))
+                return;
+
+            if (GroupNumberTextBox.Text.Length == 3 && int.TryParse(GroupNumberTextBox.Text, out _))
+            {
+                UpdateDatesFromGroupNumber();
+            }
+        }
+        private void GroupStartDateButton_Click(object sender, RoutedEventArgs e)
+        {
+            currentGroupDateTextBox = GroupStartDateText;
+            GroupDatePickerCalendar.SelectedDate = groupStartDate;
+            GroupDatePickerCalendar.DisplayDate = groupStartDate;
+            GroupDatePickerPopup.PlacementTarget = GroupStartDateButton;
+            GroupDatePickerPopup.IsOpen = true;
+        }
+
+        private void GroupEndDateButton_Click(object sender, RoutedEventArgs e)
+        {
+            currentGroupDateTextBox = GroupEndDateText;
+            GroupDatePickerCalendar.SelectedDate = groupEndDate;
+            GroupDatePickerCalendar.DisplayDate = groupEndDate;
+            GroupDatePickerPopup.PlacementTarget = GroupEndDateButton;
+            GroupDatePickerPopup.IsOpen = true;
+        }
+
+        private void GroupDatePickerCalendar_SelectedDatesChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (GroupDatePickerCalendar.SelectedDate.HasValue && currentGroupDateTextBox != null)
+            {
+                var selectedDate = GroupDatePickerCalendar.SelectedDate.Value;
+
+                if (currentGroupDateTextBox == GroupStartDateText)
+                {
+                    // Проверка: дата начала не может быть позже даты окончания
+                    if (selectedDate > groupEndDate)
+                    {
+                        CustomMessageBox.Show("Дата начала не может быть позже даты окончания обучения!", "Ошибка",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                        return;
+                    }
+                    groupStartDate = selectedDate;
+                    GroupStartDateText.Text = groupStartDate.ToString("dd.MM.yyyy");
+                }
+                else if (currentGroupDateTextBox == GroupEndDateText)
+                {
+                    // Проверка: дата окончания не может быть раньше даты начала
+                    if (selectedDate < groupStartDate)
+                    {
+                        CustomMessageBox.Show("Дата окончания не может быть раньше даты начала обучения!", "Ошибка",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                        return;
+                    }
+                    groupEndDate = selectedDate;
+                    GroupEndDateText.Text = groupEndDate.ToString("dd.MM.yyyy");
+                }
+
+                GroupDatePickerPopup.IsOpen = false;
+            }
+        }
+
         // ==================== НАСТРОЙКА КНОПОК СВЕРТЫВАНИЯ ====================
 
         private void SetupCollapseButtons()
@@ -272,6 +369,7 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
+
         private void LoadEmployeesFromDatabase()
         {
             try
@@ -309,6 +407,8 @@ namespace GenioStudentsApp
                     Tag = spec.specialization_id
                 });
             }
+            if (GroupSpecialtyComboBox.Items.Count > 0)
+                GroupSpecialtyComboBox.SelectedIndex = 0;
         }
 
         private void LoadEmployeesToComboBox()
@@ -317,7 +417,9 @@ namespace GenioStudentsApp
             GroupCuratorComboBox.Items.Add(new ComboBoxItem { Content = "Не выбран", Tag = null });
             foreach (var emp in allEmployeesList)
             {
-                string fullName = emp.last_name + " " + emp.first_name + " " + emp.middle_name;
+                string fullName = emp.last_name + " " + emp.first_name;
+                if (!string.IsNullOrEmpty(emp.middle_name))
+                    fullName += " " + emp.middle_name;
                 GroupCuratorComboBox.Items.Add(new ComboBoxItem
                 {
                     Content = fullName,
@@ -350,7 +452,11 @@ namespace GenioStudentsApp
         private void RefreshGroupsList()
         {
             GroupsList.Children.Clear();
-            foreach (var group in allGroups)
+
+            // Фильтруем группы в зависимости от чекбокса
+            var groupsToShow = showArchivedGroups ? allGroups : allGroups.Where(g => g.is_active).ToList();
+
+            foreach (var group in groupsToShow)
             {
                 CreateGroupItem(group);
             }
@@ -586,7 +692,19 @@ namespace GenioStudentsApp
         private void CreateGroupItem(Group group)
         {
             var border = new Border();
-            border.Style = (Style)FindResource("UnselectedStudentItemStyle");
+
+            // Определяем, является ли группа архивной
+            bool isArchived = !group.is_active;
+
+            if (isArchived)
+            {
+                border.Style = (Style)FindResource("ArchivedUnselectedStudentItemStyle");
+            }
+            else
+            {
+                border.Style = (Style)FindResource("UnselectedStudentItemStyle");
+            }
+
             border.Cursor = Cursors.Hand;
 
             var grid = new Grid();
@@ -602,11 +720,20 @@ namespace GenioStudentsApp
             if (curator != null)
             {
                 curatorName = curator.last_name + " " + curator.first_name;
+                if (!string.IsNullOrEmpty(curator.middle_name))
+                    curatorName += " " + curator.middle_name;
+            }
+
+            // Добавляем пометку "(архив)" для архивных групп
+            string groupDisplayName = group.group_name;
+            if (isArchived)
+            {
+                groupDisplayName = group.group_name + " (архив)";
             }
 
             var textBlock = new TextBlock
             {
-                Text = group.group_name + " · " + specName + " · " + curatorName,
+                Text = groupDisplayName + " · " + specName + " · " + curatorName,
                 Foreground = (SolidColorBrush)FindResource("LightTextColor"),
                 FontSize = 13,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -674,7 +801,9 @@ namespace GenioStudentsApp
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            string fullName = employee.last_name + " " + employee.first_name + " " + employee.middle_name;
+            string fullName = employee.last_name + " " + employee.first_name;
+            if (!string.IsNullOrEmpty(employee.middle_name))
+                fullName += " " + employee.middle_name;
             string phoneInfo = !string.IsNullOrEmpty(employee.phone) ? " · " + employee.phone : "";
 
             var textBlock = new TextBlock
@@ -747,12 +876,22 @@ namespace GenioStudentsApp
                 return;
             }
 
+            string newName = SpecialtyTextBox.Text.Trim();
+
+            // Проверка на дубликат
+            if (allSpecializations.Any(s => s.spec_name.Equals(newName, StringComparison.OrdinalIgnoreCase)))
+            {
+                CustomMessageBox.Show($"Специальность \"{newName}\" уже существует!", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
                     var outputParam = new ObjectParameter("specialization_id", typeof(int));
-                    context.usp_Specializations_Insert(SpecialtyTextBox.Text.Trim(), outputParam);
+                    context.usp_Specializations_Insert(newName, outputParam);
                     context.SaveChanges();
 
                     LoadSpecializationsFromDatabase();
@@ -765,8 +904,17 @@ namespace GenioStudentsApp
             }
             catch (Exception ex)
             {
-                CustomMessageBox.Show("Ошибка добавления специальности: " + ex.Message, "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                string errorMsg = ex.InnerException?.Message ?? ex.Message;
+                if (errorMsg.Contains("UNIQUE") || errorMsg.Contains("duplicate"))
+                {
+                    CustomMessageBox.Show($"Специальность \"{newName}\" уже существует в базе данных!", "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                }
+                else
+                {
+                    CustomMessageBox.Show("Ошибка добавления специальности: " + ex.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                }
             }
         }
 
@@ -797,12 +945,23 @@ namespace GenioStudentsApp
                                 CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
                             return;
                         }
-                        if (newName == specialization.spec_name)
+
+                        if (newName.Equals(specialization.spec_name, StringComparison.OrdinalIgnoreCase))
                         {
                             currentEditingSpecialization = null;
                             LoadSpecializationsFromDatabase();
                             return;
                         }
+
+                        // Проверка на дубликат
+                        if (allSpecializations.Any(s => s.specialization_id != specialization.specialization_id &&
+                                                        s.spec_name.Equals(newName, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            CustomMessageBox.Show($"Специальность \"{newName}\" уже существует!", "Ошибка",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                            return;
+                        }
+
                         using (var context = new GenioStudentsEntities())
                         {
                             context.usp_Specializations_Update(specialization.specialization_id, newName);
@@ -818,8 +977,17 @@ namespace GenioStudentsApp
                 }
                 catch (Exception ex)
                 {
-                    CustomMessageBox.Show("Ошибка обновления специальности: " + ex.Message, "Ошибка",
-                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                    string errorMsg = ex.InnerException?.Message ?? ex.Message;
+                    if (errorMsg.Contains("UNIQUE") || errorMsg.Contains("duplicate"))
+                    {
+                        CustomMessageBox.Show($"Специальность с таким названием уже существует!", "Ошибка",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                    }
+                    else
+                    {
+                        CustomMessageBox.Show("Ошибка обновления специальности: " + ex.Message, "Ошибка",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                    }
                 }
             }
         }
@@ -853,16 +1021,9 @@ namespace GenioStudentsApp
                     }
                     catch (Exception ex)
                     {
-                        // Проверяем вложенное исключение на наличие ошибки внешнего ключа
-                        string errorMsg = ex.Message;
-                        if (ex.InnerException != null)
-                        {
-                            errorMsg = ex.InnerException.Message;
-                        }
+                        string errorMsg = ex.InnerException?.Message ?? ex.Message;
 
-                        if (errorMsg.Contains("REFERENCE") ||
-                            errorMsg.Contains("foreign key") ||
-                            errorMsg.Contains("FK_"))
+                        if (errorMsg.Contains("REFERENCE") || errorMsg.Contains("foreign key") || errorMsg.Contains("FK_"))
                         {
                             CustomMessageBox.Show("Невозможно удалить специальность, так как существуют студенты или группы, привязанные к ней.",
                                 "Ошибка удаления",
@@ -889,12 +1050,23 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
                 return;
             }
+
+            string newName = EventTypeTextBox.Text.Trim();
+
+            // Проверка на дубликат
+            if (allEventTypes.Any(et => et.type_name.Equals(newName, StringComparison.OrdinalIgnoreCase)))
+            {
+                CustomMessageBox.Show($"Вид мероприятия \"{newName}\" уже существует!", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
                     var outputParam = new ObjectParameter("event_type_id", typeof(int));
-                    context.usp_EventTypes_Insert(EventTypeTextBox.Text.Trim(), outputParam);
+                    context.usp_EventTypes_Insert(newName, outputParam);
                     context.SaveChanges();
 
                     LoadEventTypesFromDatabase();
@@ -906,8 +1078,17 @@ namespace GenioStudentsApp
             }
             catch (Exception ex)
             {
-                CustomMessageBox.Show("Ошибка добавления вида мероприятия: " + ex.Message, "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                string errorMsg = ex.InnerException?.Message ?? ex.Message;
+                if (errorMsg.Contains("UNIQUE") || errorMsg.Contains("duplicate"))
+                {
+                    CustomMessageBox.Show($"Вид мероприятия \"{newName}\" уже существует в базе данных!", "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                }
+                else
+                {
+                    CustomMessageBox.Show("Ошибка добавления вида мероприятия: " + ex.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                }
             }
         }
 
@@ -938,6 +1119,23 @@ namespace GenioStudentsApp
                                 CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
                             return;
                         }
+
+                        if (newName.Equals(eventType.type_name, StringComparison.OrdinalIgnoreCase))
+                        {
+                            currentEditingEventType = null;
+                            LoadEventTypesFromDatabase();
+                            return;
+                        }
+
+                        // Проверка на дубликат
+                        if (allEventTypes.Any(et => et.event_type_id != eventType.event_type_id &&
+                                                     et.type_name.Equals(newName, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            CustomMessageBox.Show($"Вид мероприятия \"{newName}\" уже существует!", "Ошибка",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                            return;
+                        }
+
                         using (var context = new GenioStudentsEntities())
                         {
                             context.usp_EventTypes_Update(eventType.event_type_id, newName);
@@ -953,8 +1151,17 @@ namespace GenioStudentsApp
                 }
                 catch (Exception ex)
                 {
-                    CustomMessageBox.Show("Ошибка обновления вида мероприятия: " + ex.Message, "Ошибка",
-                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                    string errorMsg = ex.InnerException?.Message ?? ex.Message;
+                    if (errorMsg.Contains("UNIQUE") || errorMsg.Contains("duplicate"))
+                    {
+                        CustomMessageBox.Show($"Вид мероприятия с таким названием уже существует!", "Ошибка",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                    }
+                    else
+                    {
+                        CustomMessageBox.Show("Ошибка обновления вида мероприятия: " + ex.Message, "Ошибка",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                    }
                 }
             }
         }
@@ -964,8 +1171,9 @@ namespace GenioStudentsApp
             var button = sender as Button;
             if (button != null && button.Tag is EventType eventType)
             {
-                var result = CustomMessageBox.Show("Вы уверены, что хотите удалить вид мероприятия \"" + eventType.type_name + "\"?",
+                var result = CustomMessageBox.Show("Вы уверены, что хотите удалить вид мероприятия \"" + eventType.type_name + "\"?\n\nВнимание: Это действие нельзя отменить.",
                     "Подтверждение удаления", CustomMessageBoxButton.YesNo, CustomMessageBoxIcon.Warning);
+
                 if (result == CustomMessageBoxResult.Yes)
                 {
                     try
@@ -987,8 +1195,20 @@ namespace GenioStudentsApp
                     }
                     catch (Exception ex)
                     {
-                        CustomMessageBox.Show("Ошибка удаления вида мероприятия: " + ex.Message, "Ошибка",
-                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                        string errorMsg = ex.InnerException?.Message ?? ex.Message;
+
+                        if (errorMsg.Contains("REFERENCE") || errorMsg.Contains("foreign key") || errorMsg.Contains("FK_"))
+                        {
+                            CustomMessageBox.Show("Невозможно удалить вид мероприятия, так как существуют мероприятия, привязанные к нему.\n\nСначала удалите или переназначьте тип у всех мероприятий, использующих данный вид.",
+                                "Ошибка удаления",
+                                CustomMessageBoxButton.OK,
+                                CustomMessageBoxIcon.Warning);
+                        }
+                        else
+                        {
+                            CustomMessageBox.Show("Ошибка удаления вида мероприятия: " + errorMsg, "Ошибка",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                        }
                     }
                 }
             }
@@ -1048,22 +1268,6 @@ namespace GenioStudentsApp
             return (admissionDate, graduationDate, isActive);
         }
 
-        // Извлечение трехзначного номера из полного имени группы
-        private string ExtractGroupNumberFromFullName(string groupName)
-        {
-            if (string.IsNullOrWhiteSpace(groupName))
-                return "";
-
-            if (groupName.Contains("-"))
-            {
-                var parts = groupName.Split('-');
-                if (parts.Length == 2 && parts[1].Length == 3 && int.TryParse(parts[1], out _))
-                    return parts[1];
-            }
-
-            return "";
-        }
-
         // Получение ID специальности по букве группы
         private int GetSpecializationIdByGroupLetter(string letter)
         {
@@ -1116,6 +1320,7 @@ namespace GenioStudentsApp
 
             return true;
         }
+
         private void UpdateGroupLetter()
         {
             if (GroupSpecialtyComboBox.SelectedItem is ComboBoxItem selectedItem && selectedItem.Tag != null)
@@ -1168,6 +1373,29 @@ namespace GenioStudentsApp
                     }
                 }
 
+                // Загрузка дат из группы
+                if (group.start_year.HasValue)
+                {
+                    groupStartDate = new DateTime(group.start_year.Value, 9, 1);
+                    GroupStartDateText.Text = groupStartDate.ToString("dd.MM.yyyy");
+                }
+                else
+                {
+                    groupStartDate = DateTime.Now;
+                    GroupStartDateText.Text = groupStartDate.ToString("dd.MM.yyyy");
+                }
+
+                if (group.end_year.HasValue)
+                {
+                    groupEndDate = new DateTime(group.end_year.Value, 7, 1);
+                    GroupEndDateText.Text = groupEndDate.ToString("dd.MM.yyyy");
+                }
+                else
+                {
+                    groupEndDate = DateTime.Now.AddYears(3);
+                    GroupEndDateText.Text = groupEndDate.ToString("dd.MM.yyyy");
+                }
+
                 if (group.curator_id.HasValue)
                 {
                     var curatorItem = GroupCuratorComboBox.Items.Cast<ComboBoxItem>().FirstOrDefault(item => item.Tag != null && (int)item.Tag == group.curator_id.Value);
@@ -1186,7 +1414,6 @@ namespace GenioStudentsApp
                 }
             }
         }
-
         private void SaveGroupButton_Click(object sender, RoutedEventArgs e)
         {
             if (currentEditingGroup == null)
@@ -1245,23 +1472,35 @@ namespace GenioStudentsApp
                 curatorId = (int)curatorItem.Tag;
             }
 
+            // Валидация дат
+            if (groupStartDate >= groupEndDate)
+            {
+                CustomMessageBox.Show("Дата начала обучения должна быть раньше даты окончания!", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
+            // СОХРАНЯЕМ ДАТЫ ДЛЯ СООБЩЕНИЯ ДО ВЫЗОВА ResetGroupForm()
+            DateTime savedStartDate = groupStartDate;
+            DateTime savedEndDate = groupEndDate;
+
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var existingGroups = context.usp_Groups_GetAll(false);
-                    bool exists = existingGroups.Any(g => g.group_id != currentEditingGroup.group_id && g.group_name == newGroupName);
+                    // Проверка на дубликат группы с таким же названием и годом начала (исключая текущую группу)
+                    bool exists = context.Groups.Any(g => g.group_id != currentEditingGroup.group_id &&
+                                                          g.group_name == newGroupName &&
+                                                          g.start_year == groupStartDate.Year);
                     if (exists)
                     {
-                        CustomMessageBox.Show("Группа с таким названием уже существует!", "Ошибка",
+                        CustomMessageBox.Show($"Группа \"{newGroupName}\" с годом набора {groupStartDate.Year} уже существует!", "Ошибка",
                             CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
                         return;
                     }
 
-                    var dateInfo = CalculateGroupDates(groupNumber, specializationId, currentEditingGroup.start_year);
-                    int newStartYear = dateInfo.admissionDate.Year;
-                    bool newIsActive = dateInfo.isActive;
-                    int? newEndYear = dateInfo.graduationDate.Year;
+                    // Используем РУЧНЫЕ даты из формы
+                    bool newIsActive = groupEndDate >= DateTime.Now.Date;
 
                     context.usp_Groups_Update(
                         currentEditingGroup.group_id,
@@ -1269,21 +1508,24 @@ namespace GenioStudentsApp
                         specializationId,
                         curatorId,
                         newIsActive,
-                        newStartYear
+                        groupStartDate.Year
                     );
                     context.SaveChanges();
 
                     var groupToUpdate = context.Groups.Find(currentEditingGroup.group_id);
                     if (groupToUpdate != null)
                     {
-                        groupToUpdate.end_year = newEndYear;
+                        groupToUpdate.end_year = groupEndDate.Year;
                         context.SaveChanges();
                     }
 
                     ResetGroupForm();
                     LoadGroupsFromDatabase();
 
-                    CustomMessageBox.Show("Группа успешно обновлена\nДата выпуска: 01.07." + newEndYear,
+                    // Используем сохраненные даты для сообщения
+                    CustomMessageBox.Show($"Группа успешно обновлена\n" +
+                        $"Дата начала: {savedStartDate:dd.MM.yyyy}\n" +
+                        $"Дата окончания: {savedEndDate:dd.MM.yyyy}",
                         "Успешно", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
                 }
             }
@@ -1311,6 +1553,12 @@ namespace GenioStudentsApp
             GroupCuratorComboBox.SelectedIndex = 0;
             GroupLetterTextBox.Text = "";
             currentGroupLetter = "";
+
+            // Сброс дат к значениям по умолчанию (на основе текущей даты)
+            groupStartDate = new DateTime(DateTime.Now.Year, 9, 1);
+            groupEndDate = new DateTime(DateTime.Now.Year + 3, 7, 1);
+            GroupStartDateText.Text = groupStartDate.ToString("dd.MM.yyyy");
+            GroupEndDateText.Text = groupEndDate.ToString("dd.MM.yyyy");
         }
 
         private void AddGroupButton_Click(object sender, RoutedEventArgs e)
@@ -1364,24 +1612,31 @@ namespace GenioStudentsApp
                 curatorId = (int)curatorItem.Tag;
             }
 
+            // Валидация дат
+            if (groupStartDate >= groupEndDate)
+            {
+                CustomMessageBox.Show("Дата начала обучения должна быть раньше даты окончания!", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    var existingGroups = context.usp_Groups_GetAll(false);
-                    bool exists = existingGroups.Any(g => g.group_name == groupName);
+                    // Проверка на существование группы с таким же названием и годом начала
+                    bool exists = context.Groups.Any(g => g.group_name == groupName && g.start_year == groupStartDate.Year);
                     if (exists)
                     {
-                        CustomMessageBox.Show("Группа с таким названием уже существует!", "Ошибка",
+                        CustomMessageBox.Show($"Группа \"{groupName}\" с годом набора {groupStartDate.Year} уже существует!", "Ошибка",
                             CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
                         return;
                     }
 
-                    var dateInfo = CalculateGroupDates(groupNumber, specializationId);
+                    bool isActive = groupEndDate >= DateTime.Now.Date;
 
                     var outputParam = new ObjectParameter("group_id", typeof(int));
-                    int currentYear = dateInfo.admissionDate.Year;
-                    context.usp_Groups_Insert(groupName, specializationId, curatorId, currentYear, outputParam);
+                    context.usp_Groups_Insert(groupName, specializationId, curatorId, groupStartDate.Year, outputParam);
                     context.SaveChanges();
 
                     int newGroupId = (int)outputParam.Value;
@@ -1390,20 +1645,22 @@ namespace GenioStudentsApp
                     var groupToUpdate = context.Groups.Find(newGroupId);
                     if (groupToUpdate != null)
                     {
-                        groupToUpdate.end_year = dateInfo.graduationDate.Year;
-                        groupToUpdate.is_active = dateInfo.isActive;
+                        groupToUpdate.end_year = groupEndDate.Year;
+                        groupToUpdate.is_active = isActive;
                         context.SaveChanges();
                     }
 
                     LoadGroupsFromDatabase();
-                    GroupNumberTextBox.Text = "";
-                    GroupSpecialtyComboBox.SelectedIndex = 0;
-                    GroupCuratorComboBox.SelectedIndex = 0;
-                    GroupLetterTextBox.Text = "";
 
-                    CustomMessageBox.Show("Группа \"" + groupName + "\" успешно добавлена\n" +
-                        "Дата поступления: 01.09." + dateInfo.admissionDate.Year + "\n" +
-                        "Дата выпуска: 01.07." + dateInfo.graduationDate.Year,
+                    // Сохраняем даты для сообщения перед сбросом формы
+                    DateTime startDateForMessage = groupStartDate;
+                    DateTime endDateForMessage = groupEndDate;
+
+                    ResetGroupForm();
+
+                    CustomMessageBox.Show($"Группа \"{groupName}\" успешно добавлена\n" +
+                        $"Дата начала: {startDateForMessage:dd.MM.yyyy}\n" +
+                        $"Дата окончания: {endDateForMessage:dd.MM.yyyy}",
                         "Успешно", CustomMessageBoxButton.OK, CustomMessageBoxIcon.Information);
                 }
             }
@@ -1413,6 +1670,7 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
+
         private void DeleteGroupButton_Click(object sender, RoutedEventArgs e)
         {
             var button = sender as Button;
@@ -1442,18 +1700,9 @@ namespace GenioStudentsApp
                     }
                     catch (Exception ex)
                     {
-                        // Проверяем вложенное исключение на наличие ошибки внешнего ключа
-                        string errorMsg = ex.Message;
-                        if (ex.InnerException != null)
-                        {
-                            errorMsg = ex.InnerException.Message;
-                        }
+                        string errorMsg = ex.InnerException?.Message ?? ex.Message;
 
-                        // Проверяем наличие ошибок внешних ключей
-                        if (errorMsg.Contains("REFERENCE") ||
-                            errorMsg.Contains("foreign key") ||
-                            errorMsg.Contains("FK_") ||
-                            errorMsg.Contains("The DELETE statement conflicted with the REFERENCE constraint"))
+                        if (errorMsg.Contains("REFERENCE") || errorMsg.Contains("foreign key") || errorMsg.Contains("FK_"))
                         {
                             CustomMessageBox.Show("Невозможно удалить группу, так как существуют студенты или мероприятия, привязанные к ней.\n\nСначала удалите или переназначьте связанные записи.",
                                 "Ошибка удаления",
@@ -1504,6 +1753,7 @@ namespace GenioStudentsApp
                 System.Diagnostics.Debug.WriteLine("Ошибка обновления активности групп: " + ex.Message);
             }
         }
+
         private void ReturnToPreviousPageButton_Click(object sender, RoutedEventArgs e)
         {
             if (isFromAddEditGroupEventPage && App.Current.Properties.Contains("ReturnToPage"))
@@ -1524,6 +1774,16 @@ namespace GenioStudentsApp
         }
 
         // ==================== ОБРАБОТЧИКИ ДЛЯ СОТРУДНИКОВ ====================
+
+        private bool IsEmployeeExists(string lastName, string firstName, string middleName, string phone, int? excludeEmployeeId = null)
+        {
+            return allEmployeesList.Any(e =>
+                (excludeEmployeeId == null || e.employee_id != excludeEmployeeId) &&
+                e.last_name.Equals(lastName, StringComparison.OrdinalIgnoreCase) &&
+                e.first_name.Equals(firstName, StringComparison.OrdinalIgnoreCase) &&
+                ((e.middle_name ?? "") == (middleName ?? "")) &&
+                (string.IsNullOrEmpty(phone) || e.phone == phone));
+        }
 
         private void AddEmployeeButton_Click(object sender, RoutedEventArgs e)
         {
@@ -1550,12 +1810,20 @@ namespace GenioStudentsApp
 
             string phone = string.IsNullOrWhiteSpace(EmployeePhoneTextBox.Text) ? null : EmployeePhoneTextBox.Text.Trim();
 
+            // Проверка на существование такого же сотрудника
+            if (IsEmployeeExists(lastName, firstName, middleName, phone))
+            {
+                CustomMessageBox.Show($"Сотрудник с ФИО \"{lastName} {firstName} {middleName}\" уже существует в базе данных!", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
                     var outputParam = new ObjectParameter("employee_id", typeof(int));
-                    context.usp_Employees_Insert(lastName, firstName, middleName, phone, outputParam);
+                    context.usp_Employees_Insert(lastName, firstName, string.IsNullOrEmpty(middleName) ? null : middleName, phone, outputParam);
                     context.SaveChanges();
 
                     LoadEmployeesFromDatabase();
@@ -1568,8 +1836,17 @@ namespace GenioStudentsApp
             }
             catch (Exception ex)
             {
-                CustomMessageBox.Show("Ошибка добавления сотрудника: " + ex.Message, "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                string errorMsg = ex.InnerException?.Message ?? ex.Message;
+                if (errorMsg.Contains("UNIQUE") || errorMsg.Contains("duplicate"))
+                {
+                    CustomMessageBox.Show("Сотрудник с такими данными уже существует в базе данных!", "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                }
+                else
+                {
+                    CustomMessageBox.Show("Ошибка добавления сотрудника: " + ex.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                }
             }
         }
 
@@ -1585,7 +1862,9 @@ namespace GenioStudentsApp
                 SaveEmployeeButton.Visibility = Visibility.Visible;
                 CancelEmployeeEditButton.Visibility = Visibility.Visible;
 
-                string fullName = employee.last_name + " " + employee.first_name + " " + employee.middle_name;
+                string fullName = employee.last_name + " " + employee.first_name;
+                if (!string.IsNullOrEmpty(employee.middle_name))
+                    fullName += " " + employee.middle_name;
                 EmployeeFullNameTextBox.Text = fullName.Trim();
                 EmployeePhoneTextBox.Text = employee.phone;
             }
@@ -1623,11 +1902,20 @@ namespace GenioStudentsApp
 
             string phone = string.IsNullOrWhiteSpace(EmployeePhoneTextBox.Text) ? null : EmployeePhoneTextBox.Text.Trim();
 
+            // Проверка на существование такого же сотрудника (исключая текущего)
+            if (IsEmployeeExists(lastName, firstName, middleName, phone, currentEditingEmployee.employee_id))
+            {
+                CustomMessageBox.Show($"Сотрудник с ФИО \"{lastName} {firstName} {middleName}\" уже существует в базе данных!", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return;
+            }
+
             try
             {
                 using (var context = new GenioStudentsEntities())
                 {
-                    context.usp_Employees_Update(currentEditingEmployee.employee_id, lastName, firstName, middleName, phone);
+                    context.usp_Employees_Update(currentEditingEmployee.employee_id, lastName, firstName,
+                        string.IsNullOrEmpty(middleName) ? null : middleName, phone);
                     context.SaveChanges();
 
                     ResetEmployeeForm();
@@ -1640,8 +1928,17 @@ namespace GenioStudentsApp
             }
             catch (Exception ex)
             {
-                CustomMessageBox.Show("Ошибка обновления сотрудника: " + ex.Message, "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                string errorMsg = ex.InnerException?.Message ?? ex.Message;
+                if (errorMsg.Contains("UNIQUE") || errorMsg.Contains("duplicate"))
+                {
+                    CustomMessageBox.Show("Сотрудник с такими данными уже существует в базе данных!", "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                }
+                else
+                {
+                    CustomMessageBox.Show("Ошибка обновления сотрудника: " + ex.Message, "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                }
             }
         }
 
@@ -1667,8 +1964,16 @@ namespace GenioStudentsApp
             var button = sender as Button;
             if (button != null && button.Tag is Employee employee)
             {
-                var result = CustomMessageBox.Show("Вы уверены, что хотите удалить сотрудника \"" + employee.last_name + " " + employee.first_name + "\"?",
+                // Проверка, является ли сотрудник куратором какой-либо группы
+                bool isCurator = allGroups.Any(g => g.curator_id == employee.employee_id);
+
+                string warningMessage = isCurator
+                    ? $"Вы уверены, что хотите удалить сотрудника \"{employee.last_name} {employee.first_name}\"?\n\nВНИМАНИЕ: Этот сотрудник является куратором группы. При удалении связь с группой будет потеряна.\n\nЭто действие нельзя отменить."
+                    : $"Вы уверены, что хотите удалить сотрудника \"{employee.last_name} {employee.first_name}\"?\n\nВнимание: Это действие нельзя отменить.";
+
+                var result = CustomMessageBox.Show(warningMessage,
                     "Подтверждение удаления", CustomMessageBoxButton.YesNo, CustomMessageBoxIcon.Warning);
+
                 if (result == CustomMessageBoxResult.Yes)
                 {
                     try
@@ -1691,8 +1996,17 @@ namespace GenioStudentsApp
                     }
                     catch (Exception ex)
                     {
-                        CustomMessageBox.Show("Ошибка удаления сотрудника: " + ex.Message, "Ошибка",
-                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                        string errorMsg = ex.InnerException?.Message ?? ex.Message;
+                        if (errorMsg.Contains("REFERENCE") || errorMsg.Contains("foreign key") || errorMsg.Contains("FK_"))
+                        {
+                            CustomMessageBox.Show("Невозможно удалить сотрудника, так как он связан с другими записями в базе данных.", "Ошибка удаления",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                        }
+                        else
+                        {
+                            CustomMessageBox.Show("Ошибка удаления сотрудника: " + errorMsg, "Ошибка",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+                        }
                     }
                 }
             }
@@ -1738,7 +2052,6 @@ namespace GenioStudentsApp
 
         private void ClearGroupFormButton_Click(object sender, RoutedEventArgs e)
         {
-            // Очищаем форму группы
             if (currentEditingGroup != null)
             {
                 ResetGroupForm();
@@ -1750,12 +2063,23 @@ namespace GenioStudentsApp
                 GroupCuratorComboBox.SelectedIndex = 0;
                 GroupLetterTextBox.Text = "";
                 currentGroupLetter = "";
+
+                // Сброс дат к автоматически рассчитанным
+                if (!string.IsNullOrWhiteSpace(GroupNumberTextBox.Text) && GroupNumberTextBox.Text.Length == 3)
+                {
+                    UpdateDatesFromGroupNumber();
+                }
+                else
+                {
+                    groupStartDate = DateTime.Now;
+                    groupEndDate = DateTime.Now.AddYears(3);
+                    GroupStartDateText.Text = groupStartDate.ToString("dd.MM.yyyy");
+                    GroupEndDateText.Text = groupEndDate.ToString("dd.MM.yyyy");
+                }
             }
         }
-
         private void ClearEmployeeFormButton_Click(object sender, RoutedEventArgs e)
         {
-            // Очищаем форму сотрудника
             if (currentEditingEmployee != null)
             {
                 ResetEmployeeForm();
@@ -1765,6 +2089,20 @@ namespace GenioStudentsApp
                 EmployeeFullNameTextBox.Text = "";
                 EmployeePhoneTextBox.Text = "";
             }
+        }
+
+        // ==================== ОБРАБОТЧИКИ ДЛЯ АРХИВНЫХ ГРУПП ====================
+
+        private void ShowArchivedGroupsCheckBox_Checked(object sender, RoutedEventArgs e)
+        {
+            showArchivedGroups = true;
+            RefreshGroupsList();
+        }
+
+        private void ShowArchivedGroupsCheckBox_Unchecked(object sender, RoutedEventArgs e)
+        {
+            showArchivedGroups = false;
+            RefreshGroupsList();
         }
     }
 }

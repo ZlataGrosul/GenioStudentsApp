@@ -43,6 +43,7 @@ namespace GenioStudentsApp
         private static TempEducationalEventData tempData = new TempEducationalEventData();
         private Dictionary<int, string> groupsDict = new Dictionary<int, string>();
         private int educationalEventTypeId = 0;
+        private bool isProcessingOperation = false; // Флаг для предотвращения одновременных операций
 
         private string originalEventName = "";
         private string originalEventDate = "";
@@ -526,39 +527,59 @@ namespace GenioStudentsApp
 
         private void StudentSelectionButton_Click(object sender, RoutedEventArgs e)
         {
-            var button = sender as Button;
-            if (button != null && button.Tag is Student student)
+            // Защита от множественных одновременных кликов
+            if (isProcessingOperation) return;
+            isProcessingOperation = true;
+
+            try
             {
-                var participation = studentParticipations.FirstOrDefault(sp => sp.student_id == student.student_id);
-
-                if (participation != null)
+                var button = sender as Button;
+                if (button != null && button.Tag is Student student)
                 {
-                    studentParticipations.Remove(participation);
-                    RemoveParticipantCard(student.student_id);
+                    var participation = studentParticipations.FirstOrDefault(sp => sp.student_id == student.student_id);
 
-                    if (selectedStudentForResult != null && selectedStudentForResult.student_id == student.student_id)
+                    if (participation != null)
                     {
-                        selectedStudentForResult = null;
+                        studentParticipations.Remove(participation);
+                        RemoveParticipantCard(student.student_id);
+
+                        if (selectedStudentForResult != null && selectedStudentForResult.student_id == student.student_id)
+                        {
+                            selectedStudentForResult = null;
+                            StudentResultTextBox.Text = "";
+                            StudentResultTextBox.IsEnabled = false;
+                            AddResultButton.IsEnabled = false;
+                            UpdateResultFieldValidation();
+                        }
+                        UpdateStudentItem(student, false);
+                    }
+                    else
+                    {
+                        // Проверка на дублирование участника перед добавлением
+                        bool alreadyExists = studentParticipations.Any(sp => sp.student_id == student.student_id);
+                        if (alreadyExists)
+                        {
+                            CustomMessageBox.Show("Этот учащийся уже добавлен в список участников", "Предупреждение",
+                                CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                            return;
+                        }
+
+                        selectedStudentForResult = student;
+                        StudentResultTextBox.IsEnabled = true;
                         StudentResultTextBox.Text = "";
-                        StudentResultTextBox.IsEnabled = false;
-                        AddResultButton.IsEnabled = false;
+                        AddResultButton.IsEnabled = true;
+                        UpdateAllStudentItemsSelection();
                         UpdateResultFieldValidation();
                     }
-                    UpdateStudentItem(student, false);
-                }
-                else
-                {
-                    selectedStudentForResult = student;
-                    StudentResultTextBox.IsEnabled = true;
-                    StudentResultTextBox.Text = "";
-                    AddResultButton.IsEnabled = true;
-                    UpdateAllStudentItemsSelection();
-                    UpdateResultFieldValidation();
-                }
 
-                e.Handled = true;
-                SaveTempData();
-                UpdateSaveButtonState();
+                    e.Handled = true;
+                    SaveTempData();
+                    UpdateSaveButtonState();
+                }
+            }
+            finally
+            {
+                isProcessingOperation = false;
             }
         }
 
@@ -679,41 +700,62 @@ namespace GenioStudentsApp
 
         private void AddResultButton_Click(object sender, RoutedEventArgs e)
         {
-            if (selectedStudentForResult == null || string.IsNullOrWhiteSpace(StudentResultTextBox.Text))
-            {
-                CustomMessageBox.Show("Выберите учащегося и введите результат", "Ошибка",
-                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
-                return;
-            }
+            // Защита от множественных одновременных кликов
+            if (isProcessingOperation) return;
+            isProcessingOperation = true;
 
-            var existingParticipation = studentParticipations.FirstOrDefault(sp => sp.student_id == selectedStudentForResult.student_id);
-
-            if (existingParticipation != null)
+            try
             {
-                existingParticipation.result = StudentResultTextBox.Text;
-                UpdateParticipantCard(existingParticipation);
-            }
-            else
-            {
-                var participation = new StudentEvent
+                if (selectedStudentForResult == null || string.IsNullOrWhiteSpace(StudentResultTextBox.Text))
                 {
-                    student_id = selectedStudentForResult.student_id,
-                    Student = selectedStudentForResult,
-                    result = StudentResultTextBox.Text
-                };
-                studentParticipations.Add(participation);
-                CreateParticipantCard(participation);
-                UpdateStudentItem(selectedStudentForResult, true);
-            }
+                    CustomMessageBox.Show("Выберите учащегося и введите результат", "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                    return;
+                }
 
-            selectedStudentForResult = null;
-            StudentResultTextBox.Text = "";
-            StudentResultTextBox.IsEnabled = false;
-            AddResultButton.IsEnabled = false;
-            UpdateAllStudentItemsSelection();
-            UpdateResultFieldValidation();
-            SaveTempData();
-            UpdateSaveButtonState();
+                // Проверка на дублирование - убеждаемся, что студент не был добавлен в другом потоке
+                var existingParticipation = studentParticipations.FirstOrDefault(sp => sp.student_id == selectedStudentForResult.student_id);
+
+                if (existingParticipation != null)
+                {
+                    existingParticipation.result = StudentResultTextBox.Text;
+                    UpdateParticipantCard(existingParticipation);
+                }
+                else
+                {
+                    // Финальная проверка перед добавлением
+                    bool alreadyExists = studentParticipations.Any(sp => sp.student_id == selectedStudentForResult.student_id);
+                    if (alreadyExists)
+                    {
+                        CustomMessageBox.Show("Этот учащийся уже добавлен в список участников", "Предупреждение",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    var participation = new StudentEvent
+                    {
+                        student_id = selectedStudentForResult.student_id,
+                        Student = selectedStudentForResult,
+                        result = StudentResultTextBox.Text
+                    };
+                    studentParticipations.Add(participation);
+                    CreateParticipantCard(participation);
+                    UpdateStudentItem(selectedStudentForResult, true);
+                }
+
+                selectedStudentForResult = null;
+                StudentResultTextBox.Text = "";
+                StudentResultTextBox.IsEnabled = false;
+                AddResultButton.IsEnabled = false;
+                UpdateAllStudentItemsSelection();
+                UpdateResultFieldValidation();
+                SaveTempData();
+                UpdateSaveButtonState();
+            }
+            finally
+            {
+                isProcessingOperation = false;
+            }
         }
 
         private string GetShortName(Student student)
@@ -810,15 +852,25 @@ namespace GenioStudentsApp
 
         private void UpdateParticipantCard(StudentEvent participation)
         {
+            // Защита от NullReferenceException
+            if (participation == null) return;
+
             foreach (var child in ParticipantResultsPanel.Children)
             {
                 if (child is Border border && border.Tag is int studentId && studentId == participation.student_id)
                 {
-                    if (border.Child is Grid grid && grid.Children[0] is StackPanel stackPanel && stackPanel.Children.Count > 0)
+                    // Проверка всех элементов перед доступом
+                    if (border?.Child is Grid grid && grid.Children.Count > 0)
                     {
-                        var resultTextBlock = stackPanel.Children[0] as TextBlock;
-                        if (resultTextBlock != null)
-                            resultTextBlock.Text = participation.result;
+                        var firstChild = grid.Children[0];
+                        if (firstChild is StackPanel stackPanel && stackPanel.Children.Count > 0)
+                        {
+                            var resultTextBlock = stackPanel.Children[0] as TextBlock;
+                            if (resultTextBlock != null && participation.result != null)
+                            {
+                                resultTextBlock.Text = participation.result;
+                            }
+                        }
                     }
                     break;
                 }
@@ -839,29 +891,44 @@ namespace GenioStudentsApp
 
         private void DeleteParticipantButton_Click(object sender, RoutedEventArgs e)
         {
-            var button = sender as Button;
-            if (button != null && button.Tag is int studentId)
+            // Защита от множественных одновременных кликов
+            if (isProcessingOperation) return;
+            isProcessingOperation = true;
+
+            try
             {
-                var participation = studentParticipations.FirstOrDefault(sp => sp.student_id == studentId);
-                if (participation != null)
-                    studentParticipations.Remove(participation);
-
-                RemoveParticipantCard(studentId);
-
-                var student = allStudents.FirstOrDefault(s => s.student_id == studentId);
-                if (student != null)
-                    UpdateStudentItem(student, false);
-
-                if (selectedStudentForResult != null && selectedStudentForResult.student_id == studentId)
+                var button = sender as Button;
+                if (button != null && button.Tag is int studentId)
                 {
-                    selectedStudentForResult = null;
-                    StudentResultTextBox.Text = "";
-                    StudentResultTextBox.IsEnabled = false;
-                    AddResultButton.IsEnabled = false;
-                    UpdateResultFieldValidation();
+                    // Находим участие по ID, а не по ссылке, чтобы избежать проблем с синхронизацией
+                    var participation = studentParticipations.FirstOrDefault(sp => sp.student_id == studentId);
+                    if (participation != null)
+                    {
+                        // Сохраняем ID перед удалением
+                        int removedStudentId = participation.student_id;
+                        studentParticipations.Remove(participation);
+                        RemoveParticipantCard(removedStudentId);
+
+                        var student = allStudents.FirstOrDefault(s => s.student_id == removedStudentId);
+                        if (student != null)
+                            UpdateStudentItem(student, false);
+
+                        if (selectedStudentForResult != null && selectedStudentForResult.student_id == removedStudentId)
+                        {
+                            selectedStudentForResult = null;
+                            StudentResultTextBox.Text = "";
+                            StudentResultTextBox.IsEnabled = false;
+                            AddResultButton.IsEnabled = false;
+                            UpdateResultFieldValidation();
+                        }
+                        SaveTempData();
+                        UpdateSaveButtonState();
+                    }
                 }
-                SaveTempData();
-                UpdateSaveButtonState();
+            }
+            finally
+            {
+                isProcessingOperation = false;
             }
         }
         private void LoadEventData(int eventId)

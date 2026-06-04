@@ -218,7 +218,6 @@ namespace GenioStudentsApp
         }
 
         // Создание карточки мероприятия для отображения в списке
-        // Исправленный метод CreateEventCard
         private void CreateEventCard(Event eventItem)
         {
             var border = new Border();
@@ -316,6 +315,7 @@ namespace GenioStudentsApp
         }
 
         // Загрузка типов мероприятий в выпадающий список через хранимую процедуру usp_EventTypes_GetAll
+        // ИСКЛЮЧАЕМ "Воспитательная работа"
         private void LoadEventTypesToComboBox()
         {
             try
@@ -328,7 +328,9 @@ namespace GenioStudentsApp
                     {
                         event_type_id = r.event_type_id,
                         type_name = r.type_name
-                    }).ToList();
+                    })
+                    .Where(t => t.type_name != "Воспитательная работа") // Исключаем "Воспитательная работа"
+                    .ToList();
 
                     FiltersComboBox.Items.Clear();
                     FiltersComboBox.Items.Add(new ComboBoxItem { Content = "Все мероприятия", Tag = 0 });
@@ -458,13 +460,24 @@ namespace GenioStudentsApp
             FilterDateToText.Text = filterEndDate.ToString("dd.MM.yyyy");
         }
 
+        // Проверка валидности диапазона дат
+        private bool ValidateDateRange()
+        {
+            if (filterStartDate > filterEndDate)
+            {
+                CustomMessageBox.Show("Дата начала периода не может быть позже даты окончания!", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return false;
+            }
+            return true;
+        }
+
         // Обработчики поля поиска
         private void SearchTextBox_GotFocus(object sender, RoutedEventArgs e)
         {
             if (SearchTextBox.Text == "Поиск...")
             {
                 SearchTextBox.Text = "";
-                // Используем DynamicResource через FindResource
                 SearchTextBox.Foreground = (SolidColorBrush)Application.Current.Resources["LightTextColor"];
             }
         }
@@ -474,7 +487,6 @@ namespace GenioStudentsApp
             if (string.IsNullOrWhiteSpace(SearchTextBox.Text))
             {
                 SearchTextBox.Text = "Поиск...";
-                // Используем серый цвет для текста-подсказки
                 SearchTextBox.Foreground = new SolidColorBrush(Color.FromArgb(255, 150, 150, 150));
             }
         }
@@ -520,7 +532,6 @@ namespace GenioStudentsApp
             var button = sender as RadioButton;
             if (button != null)
             {
-                // Обновляем положение выделения
                 if (button.Name == "StudentsModeBtn")
                 {
                     ModeSelector.Margin = new Thickness(2, 0, 0, 0);
@@ -551,10 +562,7 @@ namespace GenioStudentsApp
             var mainWindow = Window.GetWindow(this) as MainWindow;
             if (mainWindow?.MainFrame != null)
             {
-                // Передаем тип отчета "Olympiad"
                 mainWindow.MainFrame.Navigate(new ReportsPage("Olympiad"));
-
-                // Обновляем активную кнопку меню
                 mainWindow.UpdateActiveMenuButton("Reports");
             }
         }
@@ -640,6 +648,7 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
+
         // Отображение информации о мероприятии в правой панели
         private void ShowEventInfo()
         {
@@ -659,7 +668,6 @@ namespace GenioStudentsApp
 
         private void LoadEventInfoToForm(Event eventItem)
         {
-            // Используем динамические ресурсы для цветов
             var textColor = (SolidColorBrush)FindResource("LightTextColor");
             var labelColor = (SolidColorBrush)FindResource("IconGrayColor");
 
@@ -785,6 +793,22 @@ namespace GenioStudentsApp
             if (DatePickerCalendar.SelectedDate.HasValue && currentDateTextBox != null)
             {
                 var selectedDate = DatePickerCalendar.SelectedDate.Value;
+
+                // Валидация дат: если выбранная дата для "по" раньше "с", то показываем ошибку
+                if (currentDateTextBox.Name == "FilterDateToText" && selectedDate < filterStartDate)
+                {
+                    CustomMessageBox.Show("Дата окончания периода не может быть раньше даты начала!", "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                    return;
+                }
+
+                if (currentDateTextBox.Name == "FilterDateFromText" && selectedDate > filterEndDate)
+                {
+                    CustomMessageBox.Show("Дата начала периода не может быть позже даты окончания!", "Ошибка",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                    return;
+                }
+
                 if (currentDateTextBox.Name == "FilterDateFromText")
                 {
                     filterStartDate = selectedDate;

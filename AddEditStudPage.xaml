@@ -102,7 +102,7 @@
                     <TextBlock Grid.Row="4" Grid.Column="0" Text="Дата поступления:" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource LightTextColor}" VerticalAlignment="Center" Margin="10,0,15,15"/>
                     <Border Grid.Row="4" Grid.Column="1" Background="{DynamicResource MenuItemHoverColor}" CornerRadius="8" Height="35" Margin="0,0,0,15">
                         <Grid>
-                            <TextBox x:Name="AdmissionDateTextBox" Background="{DynamicResource MenuItemHoverColor}" Foreground="{DynamicResource LightTextColor}" BorderThickness="0" Padding="12,0,35,0" VerticalAlignment="Center" FontSize="14" IsReadOnly="True" TextChanged="AdmissionDateTextBox_TextChanged"/>
+                            <TextBox x:Name="AdmissionDateTextBox" Background="{DynamicResource MenuItemHoverColor}" Foreground="{DynamicResource LightTextColor}" BorderThickness="0" Padding="12,0,35,0" VerticalAlignment="Center" FontSize="14"  TextChanged="AdmissionDateTextBox_TextChanged" IsReadOnly="True"/>
                             <Button x:Name="AdmissionDateButton" Style="{DynamicResource DatePickerButtonStyle}" HorizontalAlignment="Right" Width="35" Height="35" Click="AdmissionDateButton_Click">
                                 <Image Source="{DynamicResource DatePickerIcon}" Width="18" Height="18" RenderOptions.BitmapScalingMode="HighQuality"/>
                             </Button>

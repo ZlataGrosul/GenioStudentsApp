@@ -23,8 +23,15 @@
                 </Grid.ColumnDefinitions>
 
                 <Image x:Name="IconImage" 
-                       Grid.Column="0"
-                       Style="{StaticResource MessageBoxIconStyle}"/>
+       Grid.Column="0"
+       Style="{StaticResource MessageBoxIconStyle}">
+                    <Image.Effect>
+                        <DropShadowEffect ShadowDepth="2" 
+                          Opacity="0.7"
+                          Color="Black" 
+                          BlurRadius="3"/>
+                    </Image.Effect>
+                </Image>
 
                 <TextBlock x:Name="TitleText" 
                            Grid.Column="1"

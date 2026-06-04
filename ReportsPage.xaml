@@ -62,6 +62,7 @@
                             <ComboBoxItem Content="По мероприятиям" Tag="Olympiad"/>
                             <ComboBoxItem Content="По учащемуся" Tag="Student"/>
                             <ComboBoxItem Content="По группе" Tag="Group"/>
+                            <ComboBoxItem Content="Приказ о поощрении" Tag="Order"/>
                         </ComboBox>
                     </Grid>
                 </Border>
@@ -90,8 +91,68 @@
                     </Grid>
                 </Border>
 
+                <!-- ФИЛЬТР ДЛЯ ПРИКАЗА (ВЫБОР МЕРОПРИЯТИЙ) -->
+                <Border x:Name="OrderFilterBorder" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Padding="18" Margin="0,0,0,12" Style="{StaticResource HoverFrameStyle}" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Выберите мероприятия (до 2-х)" Grid.Row="0" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" Margin="0,0,0,10"/>
+
+                        <ComboBox x:Name="EventsComboBox" Grid.Row="1" Style="{StaticResource SearchableComboBoxStyle}" ItemContainerStyle="{StaticResource CustomComboBoxItemStyle}" Height="40" FontSize="13" IsEditable="True" IsTextSearchEnabled="True" TextSearch.TextPath="Content" SelectionChanged="EventsComboBox_SelectionChanged"/>
+
+                        <!-- Список выбранных мероприятий друг под другом -->
+                        <StackPanel x:Name="SelectedEventsPanel" Grid.Row="2" Margin="0,10,0,0"/>
+                    </Grid>
+                </Border>
+
+                <!-- СРОК УВЕДОМЛЕНИЯ (ТОЛЬКО ДЛЯ ПРИКАЗА) -->
+                <Border x:Name="NotificationDateBorder" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Padding="18" Margin="0,0,0,12" Style="{StaticResource HoverFrameStyle}" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Срок уведомления:" Grid.Column="0" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightTextColor}" VerticalAlignment="Center" Margin="0,0,15,0"/>
+                            <Border Grid.Column="1" Background="{StaticResource WindowBackground}" CornerRadius="8" Height="40">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="NotificationDateText" Grid.Column="0" Background="Transparent" Foreground="{StaticResource LightTextColor}" BorderThickness="0" Padding="12,0,5,0" VerticalAlignment="Center" FontSize="13" IsReadOnly="True"/>
+                                    <Button x:Name="NotificationDateButton" Grid.Column="1" Style="{StaticResource DatePickerButtonStyle}" Width="35" Height="40" Click="NotificationDateButton_Click">
+                                        <Image Source="/Images/datePicker_icon.png" Width="18" Height="18" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <!-- ПРЕДУПРЕЖДЕНИЕ О ПРОВЕРКЕ СКЛОНЕНИЯ ФАМИЛИЙ (появляется после нажатия "Сформировать") -->
+                        <Border x:Name="CuratorWarningBorder" Grid.Row="2" Background="#20FF6666" CornerRadius="6" Padding="10,8" Margin="0,10,0,0" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="⚠️" FontSize="14" Foreground="#FFFF6666" Margin="0,0,10,0"/>
+                                <TextBlock Text="Перед печатью проверьте склонение фамилий кураторов" 
+                   FontSize="11" 
+                   Foreground="#FFFF8888" 
+                   TextWrapping="Wrap"
+                                           Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+
                 <!-- ПЕРИОД -->
-                <Border Background="{StaticResource ReportFrameColor}" CornerRadius="8" Padding="18" Margin="0,0,0,12" Style="{StaticResource HoverFrameStyle}">
+                <Border x:Name="PeriodBorder" Background="{StaticResource ReportFrameColor}" CornerRadius="8" Padding="18" Margin="0,0,0,12" Style="{StaticResource HoverFrameStyle}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>

@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Word = Microsoft.Office.Interop.Word;
 
 namespace GenioStudentsApp
@@ -25,8 +26,8 @@ namespace GenioStudentsApp
 
         private List<string> selectedSpecialties = new List<string>();
         private List<int> selectedCourses = new List<int>();
-        private DateTime startDate = new DateTime(2024, 9, 1);
-        private DateTime endDate = DateTime.Now;
+        private DateTime startDate;
+        private DateTime endDate;
         private bool isReportGenerated = false;
         private TextBox currentDateTextBox = null;
         private Dictionary<CheckBox, string> specialtyCheckBoxes = new Dictionary<CheckBox, string>();
@@ -42,8 +43,15 @@ namespace GenioStudentsApp
         private StudentReportData currentStudentData = null;
         private GroupReportData currentGroupData = null;
 
+        // Данные для приказа
+        private List<Event> allEvents = new List<Event>();
+        private List<SelectedEventItem> selectedOrderEvents = new List<SelectedEventItem>();
+        private DateTime notificationDate = new DateTime(2026, 5, 20);
+        private OrderReportData currentOrderData = null;
+
         private bool _pendingReportTypeSet = false;
         private bool _isPageLoaded = false;
+        private bool isCuratorWarningShown = false;
 
         private string TemplatesPath
         {
@@ -53,12 +61,46 @@ namespace GenioStudentsApp
             }
         }
 
+        // Класс для хранения выбранных мероприятий
+        public class SelectedEventItem
+        {
+            public Event Event { get; set; }
+            public Border Border { get; set; }
+        }
+
+        // Класс для данных отчета "Приказ"
+        public class OrderReportData
+        {
+            public List<Event> SelectedEvents { get; set; } = new List<Event>();
+            public List<StudentOrderInfo> Students { get; set; } = new List<StudentOrderInfo>();
+            public List<string> UniqueCurators { get; set; } = new List<string>();
+            public DateTime NotificationDate { get; set; }
+            public string DirectorName { get; set; } = "М.Э.Суворова";
+        }
+
+        public class StudentOrderInfo
+        {
+            public int StudentId { get; set; }
+            public string FullName { get; set; }
+            public string GroupName { get; set; }
+            public string CuratorName { get; set; }
+            public int CuratorId { get; set; }
+        }
+
         public ReportsPage()
         {
             InitializeComponent();
+            InitializeDefaultDates();
             DatePickerCalendar.SelectedDatesChanged += DatePickerCalendar_SelectedDatesChanged;
             UpdateDateTexts();
             ThemeManager.Instance.ThemeChanged += OnThemeChanged;
+        }
+
+        private void InitializeDefaultDates()
+        {
+            var currentYear = DateTime.Now.Year;
+            startDate = new DateTime(currentYear - 1, 9, 1);
+            endDate = DateTime.Now;
         }
 
         public ReportsPage(string reportType) : this()
@@ -96,6 +138,7 @@ namespace GenioStudentsApp
             LoadEventTypesFromDatabase();
             LoadStudentsFromDatabase();
             LoadGroupsFromDatabase();
+            LoadEventsFromDatabase();
             LoadDefaultSelections();
 
             if (selectedStudentId.HasValue && selectedStudentId.Value > 0)
@@ -169,17 +212,34 @@ namespace GenioStudentsApp
                 case "Olympiad":
                     StudentFilterBorder.Visibility = Visibility.Collapsed;
                     GroupFilterBorder.Visibility = Visibility.Collapsed;
+                    OrderFilterBorder.Visibility = Visibility.Collapsed;
+                    NotificationDateBorder.Visibility = Visibility.Collapsed;
                     OlympiadFiltersGrid.Visibility = Visibility.Visible;
+                    PeriodBorder.Visibility = Visibility.Visible;
                     break;
                 case "Student":
                     StudentFilterBorder.Visibility = Visibility.Visible;
                     GroupFilterBorder.Visibility = Visibility.Collapsed;
+                    OrderFilterBorder.Visibility = Visibility.Collapsed;
+                    NotificationDateBorder.Visibility = Visibility.Collapsed;
                     OlympiadFiltersGrid.Visibility = Visibility.Collapsed;
+                    PeriodBorder.Visibility = Visibility.Visible;
                     break;
                 case "Group":
                     StudentFilterBorder.Visibility = Visibility.Collapsed;
                     GroupFilterBorder.Visibility = Visibility.Visible;
+                    OrderFilterBorder.Visibility = Visibility.Collapsed;
+                    NotificationDateBorder.Visibility = Visibility.Collapsed;
                     OlympiadFiltersGrid.Visibility = Visibility.Collapsed;
+                    PeriodBorder.Visibility = Visibility.Visible;
+                    break;
+                case "Order":
+                    StudentFilterBorder.Visibility = Visibility.Collapsed;
+                    GroupFilterBorder.Visibility = Visibility.Collapsed;
+                    OrderFilterBorder.Visibility = Visibility.Visible;
+                    NotificationDateBorder.Visibility = Visibility.Visible;
+                    OlympiadFiltersGrid.Visibility = Visibility.Collapsed;
+                    PeriodBorder.Visibility = Visibility.Collapsed;
                     break;
             }
         }
@@ -220,6 +280,7 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
+
         private void LoadGroupsFromDatabase()
         {
             try
@@ -256,6 +317,46 @@ namespace GenioStudentsApp
                     CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
             }
         }
+
+        private void LoadEventsFromDatabase()
+        {
+            try
+            {
+                using (var db = new GenioStudentsEntities())
+                {
+                    var result = db.usp_Events_GetAll();
+                    allEvents = result.Select(r => new Event
+                    {
+                        event_id = r.event_id,
+                        event_name = r.event_name,
+                        event_date = r.event_date,
+                        event_type_id = r.event_type_id,
+                        event_level = r.event_level,
+                        event_location = r.event_location,
+                        nominations = r.nominations,
+                        is_group_event = r.is_group_event
+                    }).OrderByDescending(ev => ev.event_date).ToList();
+
+                    EventsComboBox.Items.Clear();
+                    EventsComboBox.Items.Add(new ComboBoxItem { Content = "-- Выберите мероприятие --", Tag = 0 });
+                    foreach (var ev in allEvents)
+                    {
+                        EventsComboBox.Items.Add(new ComboBoxItem
+                        {
+                            Content = $"{ev.event_name} ({ev.event_date:dd.MM.yyyy})",
+                            Tag = ev.event_id
+                        });
+                    }
+                    EventsComboBox.SelectedIndex = 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show("Ошибка загрузки мероприятий: " + ex.Message, "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Error);
+            }
+        }
+
         private void LoadEventTypesFromDatabase()
         {
             try
@@ -360,10 +461,47 @@ namespace GenioStudentsApp
             }
         }
 
+        private bool ValidateDateRange()
+        {
+            if (startDate > endDate)
+            {
+                CustomMessageBox.Show("Дата начала периода не может быть позже даты окончания!", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return false;
+            }
+            return true;
+        }
+
+        private bool ValidateOlympiadFilters()
+        {
+            if (!selectedCourses.Any())
+            {
+                CustomMessageBox.Show("Выберите хотя бы один курс для формирования отчета!", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return false;
+            }
+
+            if (!selectedSpecialties.Any())
+            {
+                CustomMessageBox.Show("Выберите хотя бы одну специальность для формирования отчета!", "Ошибка",
+                    CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                return false;
+            }
+
+            return true;
+        }
+
         private void GenerateBtn_Click(object sender, RoutedEventArgs e)
         {
             try
             {
+                // Проверка периода для всех типов отчетов, кроме Order
+                if (currentReportType != "Order")
+                {
+                    if (!ValidateDateRange())
+                        return;
+                }
+
                 if (currentReportType == "Student")
                 {
                     var selectedStudent = StudentComboBox.SelectedItem as ComboBoxItem;
@@ -374,6 +512,9 @@ namespace GenioStudentsApp
                         return;
                     }
                     selectedStudentId = (int)selectedStudent.Tag;
+
+                    if (CuratorWarningBorder != null)
+                        CuratorWarningBorder.Visibility = Visibility.Collapsed;
                 }
                 else if (currentReportType == "Group")
                 {
@@ -385,11 +526,35 @@ namespace GenioStudentsApp
                         return;
                     }
                     selectedGroupId = (int)selectedGroup.Tag;
+
+                    if (CuratorWarningBorder != null)
+                        CuratorWarningBorder.Visibility = Visibility.Collapsed;
                 }
-                else
+                else if (currentReportType == "Order")
+                {
+                    if (selectedOrderEvents.Count == 0)
+                    {
+                        CustomMessageBox.Show("Выберите хотя бы одно мероприятие", "Ошибка",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                        return;
+                    }
+                    if (CuratorWarningBorder != null && !isCuratorWarningShown)
+                    {
+                        CuratorWarningBorder.Visibility = Visibility.Visible;
+                        isCuratorWarningShown = true;
+                    }
+
+                }
+                else // Olympiad
                 {
                     UpdateSelectedSpecialties();
                     UpdateSelectedCourses();
+
+                    if (!ValidateOlympiadFilters())
+                        return;
+
+                    if (CuratorWarningBorder != null)
+                        CuratorWarningBorder.Visibility = Visibility.Collapsed;
                 }
 
                 LoadReportData();
@@ -445,15 +610,102 @@ namespace GenioStudentsApp
                             }
                         }
                         break;
+                    case "Order":
+                        LoadOrderReportData();
+                        break;
                 }
             }
+        }
+        private void LoadOrderReportData()
+        {
+            if (selectedOrderEvents.Count == 0)
+            {
+                currentOrderData = null;
+                return;
+            }
+
+            var studentsList = new List<StudentOrderInfo>();
+            var uniqueCurators = new List<string>();
+
+            using (var db = new GenioStudentsEntities())
+            {
+                foreach (var selectedEventItem in selectedOrderEvents)
+                {
+                    var participations = db.usp_StudentEvents_GetByEventId(selectedEventItem.Event.event_id).ToList();
+
+                    foreach (var part in participations)
+                    {
+                        var student = db.Students.FirstOrDefault(s => s.student_id == part.student_id);
+                        if (student != null)
+                        {
+                            var group = db.Groups.FirstOrDefault(g => g.group_id == student.group_id);
+                            string curatorName = "";
+                            int curatorId = 0;
+
+                            if (group != null && group.curator_id.HasValue)
+                            {
+                                var curator = db.Employees.FirstOrDefault(emp => emp.employee_id == group.curator_id.Value);
+                                if (curator != null)
+                                {
+                                    // Имя куратора в именительном падеже (кто?)
+                                    curatorName = $"{curator.last_name} {curator.first_name?[0]}." +
+                                                (!string.IsNullOrEmpty(curator.middle_name) ? $"{curator.middle_name[0]}." : "");
+                                    curatorId = curator.employee_id;
+                                }
+                            }
+
+                            string fullName = $"{student.last_name} {student.first_name?[0]}.";
+                            if (!string.IsNullOrEmpty(student.middle_name))
+                                fullName += $"{student.middle_name[0]}.";
+
+                            string groupName = group?.group_name ?? "Не указана";
+
+                            if (!studentsList.Any(s => s.StudentId == student.student_id))
+                            {
+                                studentsList.Add(new StudentOrderInfo
+                                {
+                                    StudentId = student.student_id,
+                                    FullName = fullName,
+                                    GroupName = groupName,
+                                    CuratorName = curatorName,
+                                    CuratorId = curatorId
+                                });
+                            }
+                        }
+                    }
+                }
+
+                studentsList = studentsList.OrderBy(s => s.GroupName).ThenBy(s => s.FullName).ToList();
+
+                // Собираем уникальных кураторов
+                var curatorDict = new Dictionary<int, string>();
+                foreach (var student in studentsList)
+                {
+                    if (student.CuratorId > 0 && !curatorDict.ContainsKey(student.CuratorId))
+                    {
+                        curatorDict.Add(student.CuratorId, student.CuratorName);
+                    }
+                }
+                uniqueCurators = curatorDict.Values.ToList();
+            }
+
+            currentOrderData = new OrderReportData
+            {
+                SelectedEvents = selectedOrderEvents.Select(se => se.Event).ToList(),
+                Students = studentsList,
+                UniqueCurators = uniqueCurators,
+                NotificationDate = notificationDate,
+                DirectorName = "М.Э.Суворова"
+            };
         }
 
         private List<StudentEvent> GetFilteredOlympiadParticipations(GenioStudentsEntities db)
         {
-            var participations = db.StudentEvents
-                .Where(se => se.Event.event_date >= startDate && se.Event.event_date <= endDate)
-                .ToList();
+            // Загружаем все данные с Include, чтобы они были доступны после закрытия контекста
+            var query = db.StudentEvents
+                .Include("Student")
+                .Include("Event")
+                .Where(se => se.Event.event_date >= startDate && se.Event.event_date <= endDate);
 
             if (selectedCourses.Any())
             {
@@ -461,7 +713,7 @@ namespace GenioStudentsApp
                     .Where(s => selectedCourses.Contains(s.course_number))
                     .Select(s => s.student_id)
                     .ToList();
-                participations = participations.Where(se => studentIds.Contains(se.student_id)).ToList();
+                query = query.Where(se => studentIds.Contains(se.student_id));
             }
 
             if (selectedSpecialties.Any())
@@ -474,23 +726,39 @@ namespace GenioStudentsApp
                     .Where(s => groupIds.Contains(s.group_id))
                     .Select(s => s.student_id)
                     .ToList();
-                participations = participations.Where(se => studentIds.Contains(se.student_id)).ToList();
+                query = query.Where(se => studentIds.Contains(se.student_id));
             }
 
-            // Загружаем связанные данные в память
-            foreach (var p in participations)
+            // Материализуем данные в память с копированием всех нужных полей
+            var result = query.ToList().Select(se => new StudentEvent
             {
-                if (p.Student != null)
+                participation_id = se.participation_id,
+                student_id = se.student_id,
+                event_id = se.event_id,
+                result = se.result,
+                Student = se.Student != null ? new Student
                 {
-                    var studentName = p.Student.last_name + " " + p.Student.first_name;
-                }
-                if (p.Event != null)
+                    student_id = se.Student.student_id,
+                    last_name = se.Student.last_name,
+                    first_name = se.Student.first_name,
+                    middle_name = se.Student.middle_name,
+                    course_number = se.Student.course_number,
+                    group_id = se.Student.group_id
+                } : null,
+                Event = se.Event != null ? new Event
                 {
-                    var eventName = p.Event.event_name;
-                }
-            }
+                    event_id = se.Event.event_id,
+                    event_name = se.Event.event_name,
+                    event_date = se.Event.event_date,
+                    event_type_id = se.Event.event_type_id,
+                    event_level = se.Event.event_level,
+                    event_location = se.Event.event_location,
+                    nominations = se.Event.nominations,
+                    is_group_event = se.Event.is_group_event
+                } : null
+            }).OrderByDescending(se => se.Event?.event_date).ToList();
 
-            return participations.OrderByDescending(se => se.Event.event_date).ToList();
+            return result;
         }
 
         private StudentReportData GetStudentReportData(GenioStudentsEntities db, int studentId)
@@ -514,8 +782,8 @@ namespace GenioStudentsApp
             }
 
             var eventsQuery = from se in db.StudentEvents
-                              join e in db.Events on se.event_id equals e.event_id
-                              where se.student_id == studentId && e.event_date >= startDate && e.event_date <= endDate && e.is_group_event == false
+                              join ev in db.Events on se.event_id equals ev.event_id
+                              where se.student_id == studentId && ev.event_date >= startDate && ev.event_date <= endDate && ev.is_group_event == false
                               select new
                               {
                                   se.student_id,
@@ -523,11 +791,11 @@ namespace GenioStudentsApp
                                   se.result,
                                   Event = new
                                   {
-                                      e.event_id,
-                                      e.event_name,
-                                      e.event_date,
-                                      e.event_level,
-                                      e.event_location
+                                      ev.event_id,
+                                      ev.event_name,
+                                      ev.event_date,
+                                      ev.event_level,
+                                      ev.event_location
                                   }
                               };
 
@@ -590,8 +858,8 @@ namespace GenioStudentsApp
             var studentIds = students.Select(s => s.student_id).ToList();
 
             var participationsQuery = from se in db.StudentEvents
-                                      join e in db.Events on se.event_id equals e.event_id
-                                      where studentIds.Contains(se.student_id) && e.event_date >= startDate && e.event_date <= endDate && e.is_group_event == false
+                                      join ev in db.Events on se.event_id equals ev.event_id
+                                      where studentIds.Contains(se.student_id) && ev.event_date >= startDate && ev.event_date <= endDate && ev.is_group_event == false
                                       select new
                                       {
                                           se.student_id,
@@ -599,11 +867,11 @@ namespace GenioStudentsApp
                                           se.result,
                                           Event = new
                                           {
-                                              e.event_id,
-                                              e.event_name,
-                                              e.event_date,
-                                              e.event_level,
-                                              e.event_location
+                                              ev.event_id,
+                                              ev.event_name,
+                                              ev.event_date,
+                                              ev.event_level,
+                                              ev.event_location
                                           }
                                       };
 
@@ -654,6 +922,12 @@ namespace GenioStudentsApp
         {
             if (ReportDocument == null) return;
             ReportDocument.Blocks.Clear();
+
+            if (currentReportType == "Order")
+            {
+                DisplayOrderReportInFlowDocument();
+                return;
+            }
 
             var headerParagraph = new Paragraph
             {
@@ -737,6 +1011,167 @@ namespace GenioStudentsApp
             }
         }
 
+        private void DisplayOrderReportInFlowDocument()
+        {
+            if (currentOrderData == null || !currentOrderData.Students.Any())
+            {
+                var emptyPara = new Paragraph(new Run("Нет данных для формирования приказа. Выберите мероприятия с участниками."));
+                emptyPara.Foreground = Brushes.Red;
+                emptyPara.FontStyle = FontStyles.Italic;
+                ReportDocument.Blocks.Add(emptyPara);
+                return;
+            }
+
+            // Шрифт Times New Roman 14, выравнивание по левому краю, без жирного выделения
+            var timesNewRoman = new FontFamily("Times New Roman");
+            double fontSize = 14;
+
+            // Шапка - выравнивание по левому краю
+            var headerParagraph = new Paragraph
+            {
+                TextAlignment = TextAlignment.Left,
+                Margin = new Thickness(0, 0, 0, 5),
+                FontFamily = timesNewRoman,
+                FontSize = fontSize
+            };
+            headerParagraph.Inlines.Add(new Run("Частное учреждение образования") { FontSize = fontSize });
+            headerParagraph.Inlines.Add(new LineBreak());
+            headerParagraph.Inlines.Add(new Run("«Колледж бизнеса и права»") { FontSize = fontSize });
+            ReportDocument.Blocks.Add(headerParagraph);
+
+            ReportDocument.Blocks.Add(new Paragraph { Margin = new Thickness(0, 0, 0, 10) });
+
+            var orderTitle = new Paragraph
+            {
+                FontSize = fontSize + 2,
+                FontWeight = FontWeights.Normal,
+                TextAlignment = TextAlignment.Left,
+                Margin = new Thickness(0, 0, 0, 5),
+                FontFamily = timesNewRoman
+            };
+            orderTitle.Inlines.Add(new Run("ПРИКАЗ"));
+            ReportDocument.Blocks.Add(orderTitle);
+
+            var orderNumber = new Paragraph
+            {
+                FontSize = fontSize,
+                TextAlignment = TextAlignment.Left,
+                Margin = new Thickness(0, 0, 0, 5),
+                FontFamily = timesNewRoman
+            };
+            orderNumber.Inlines.Add(new Run("_________  № ______"));
+            ReportDocument.Blocks.Add(orderNumber);
+
+            var orderCity = new Paragraph
+            {
+                FontSize = fontSize,
+                TextAlignment = TextAlignment.Left,
+                Margin = new Thickness(0, 0, 0, 15),
+                FontFamily = timesNewRoman
+            };
+            orderCity.Inlines.Add(new Run("г. Минск"));
+            ReportDocument.Blocks.Add(orderCity);
+
+            var aboutTitle = new Paragraph
+            {
+                FontSize = fontSize,
+                FontWeight = FontWeights.Normal,
+                TextAlignment = TextAlignment.Left,
+                Margin = new Thickness(0, 0, 0, 10),
+                FontFamily = timesNewRoman
+            };
+            aboutTitle.Inlines.Add(new Run("О поощрении учащихся"));
+            ReportDocument.Blocks.Add(aboutTitle);
+
+            var basis = new Paragraph
+            {
+                FontSize = fontSize,
+                Margin = new Thickness(0, 0, 0, 10),
+                FontFamily = timesNewRoman
+            };
+            basis.Inlines.Add(new Run("На основании п. 50 Правил внутреннего распорядка для учащихся, утвержденных приказом директора от 29.08.2025 № 75, за активное участие в "));
+
+            string eventText = currentOrderData.SelectedEvents.Count == 1 ? "мероприятии" : "мероприятиях";
+            basis.Inlines.Add(new Run(eventText));
+            basis.Inlines.Add(new Run(":"));
+            ReportDocument.Blocks.Add(basis);
+
+            // Названия мероприятий просто текстом
+            var eventsText = new Paragraph
+            {
+                FontSize = fontSize,
+                Margin = new Thickness(30, 0, 0, 10),
+                FontFamily = timesNewRoman
+            };
+            string eventsString = string.Join(", ", currentOrderData.SelectedEvents.Select(ev => $"«{ev.event_name}»"));
+            eventsText.Inlines.Add(new Run(eventsString));
+            ReportDocument.Blocks.Add(eventsText);
+
+            var orderCommand = new Paragraph
+            {
+                FontSize = fontSize,
+                FontWeight = FontWeights.Normal,
+                Margin = new Thickness(0, 10, 0, 5),
+                FontFamily = timesNewRoman
+            };
+            orderCommand.Inlines.Add(new Run("ПРИКАЗЫВАЮ:"));
+            ReportDocument.Blocks.Add(orderCommand);
+
+            var thanksTitle = new Paragraph
+            {
+                FontSize = fontSize,
+                FontWeight = FontWeights.Normal,
+                Margin = new Thickness(0, 5, 0, 10),
+                FontFamily = timesNewRoman
+            };
+            thanksTitle.Inlines.Add(new Run("Объявить благодарность:"));
+            ReportDocument.Blocks.Add(thanksTitle);
+
+            // Список учащихся с нумерацией 1. 2. 3.
+            int studentNumber = 1;
+            foreach (var student in currentOrderData.Students)
+            {
+                var studentParagraph = new Paragraph
+                {
+                    FontSize = fontSize,
+                    Margin = new Thickness(30, 0, 0, 2),
+                    FontFamily = timesNewRoman
+                };
+                studentParagraph.Inlines.Add(new Run($"{studentNumber++}. {student.FullName} (учебная группа {student.GroupName})"));
+                ReportDocument.Blocks.Add(studentParagraph);
+            }
+
+            var curatorsText = new Paragraph
+            {
+                FontSize = fontSize,
+                Margin = new Thickness(0, 10, 0, 5),
+                FontFamily = timesNewRoman
+            };
+
+            string curatorsString = string.Join(", ", currentOrderData.UniqueCurators);
+            curatorsText.Inlines.Add(new Run($"Кураторам {curatorsString} довести информацию до заинтересованных не позднее {currentOrderData.NotificationDate:dd.MM.yyyy} с размещением в личном деле и отражением в характеристике."));
+            ReportDocument.Blocks.Add(curatorsText);
+
+            var controlText = new Paragraph
+            {
+                FontSize = fontSize,
+                Margin = new Thickness(0, 10, 0, 15),
+                FontFamily = timesNewRoman
+            };
+            controlText.Inlines.Add(new Run("Контроль исполнения приказа возложить на заместителя директора по воспитательной работе Алексеенко И.В."));
+            ReportDocument.Blocks.Add(controlText);
+
+            var signature = new Paragraph
+            {
+                FontSize = fontSize,
+                TextAlignment = TextAlignment.Right,
+                Margin = new Thickness(0, 20, 0, 10),
+                FontFamily = timesNewRoman
+            };
+            signature.Inlines.Add(new Run($"Директор колледжа                                                              {currentOrderData.DirectorName}"));
+            ReportDocument.Blocks.Add(signature);
+        }
+
         private string GetReportTitle()
         {
             switch (currentReportType)
@@ -757,6 +1192,8 @@ namespace GenioStudentsApp
                     if (group != null)
                         return "Группа " + group.group_name;
                     break;
+                case "Order":
+                    return "Приказ о поощрении учащихся";
             }
             return "";
         }
@@ -1360,6 +1797,9 @@ namespace GenioStudentsApp
                 case "Group":
                     prefix = "Отчет_Группа";
                     break;
+                case "Order":
+                    prefix = "Приказ_о_поощрении";
+                    break;
                 default:
                     prefix = "Отчет";
                     break;
@@ -1369,6 +1809,12 @@ namespace GenioStudentsApp
 
         private void ExportToWordDocument(string filePath)
         {
+            if (currentReportType == "Order")
+            {
+                ExportOrderToWord(filePath);
+                return;
+            }
+
             Word.Application wordApp = null;
             Word.Document wordDoc = null;
             try
@@ -1398,6 +1844,96 @@ namespace GenioStudentsApp
                         FillGroupTemplate(wordDoc);
                         break;
                 }
+
+                object fileName = filePath;
+                wordDoc.SaveAs2(ref fileName);
+                wordDoc.Close();
+                wordApp.Quit();
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(wordDoc);
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(wordApp);
+            }
+            catch (Exception ex)
+            {
+                if (wordDoc != null)
+                {
+                    wordDoc.Close(false);
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(wordDoc);
+                }
+                if (wordApp != null)
+                {
+                    wordApp.Quit();
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(wordApp);
+                }
+                throw new Exception("Ошибка при создании Word документа: " + ex.Message);
+            }
+        }
+
+        private void ExportOrderToWord(string filePath)
+        {
+            if (currentOrderData == null || !currentOrderData.Students.Any())
+            {
+                throw new Exception("Нет данных для формирования приказа");
+            }
+
+            Word.Application wordApp = null;
+            Word.Document wordDoc = null;
+            try
+            {
+                wordApp = new Word.Application();
+                wordApp.Visible = false;
+                wordApp.DisplayAlerts = Word.WdAlertLevel.wdAlertsNone;
+
+                wordDoc = wordApp.Documents.Add();
+
+                wordDoc.Content.Font.Name = "Times New Roman";
+                wordDoc.Content.Font.Size = 14;
+
+                Word.Range range = wordDoc.Content;
+
+                range.Text = "Частное учреждение образования\r\n";
+                range.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                range.Text = "«Колледж бизнеса и права»\r\n\r\n";
+                range.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                range.Text = "ПРИКАЗ\r\n";
+                range.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                range.Text = "_________  № ______\r\n";
+                range.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                range.Text = "г. Минск\r\n\r\n";
+                range.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                range.Text = "О поощрении учащихся\r\n\r\n";
+                range.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                string eventText = currentOrderData.SelectedEvents.Count == 1 ? "мероприятии" : "мероприятиях";
+                string eventNames = string.Join(", ", currentOrderData.SelectedEvents.Select(eventItem => $"«{eventItem.event_name}»"));
+                range.Text = $"На основании п. 50 Правил внутреннего распорядка для учащихся, утвержденных приказом директора от 29.08.2025 № 75, за активное участие в {eventText} {eventNames}:\r\n\r\n";
+                range.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                range.Text = "ПРИКАЗЫВАЮ:\r\n\r\n";
+                range.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                range.Text = "Объявить благодарность:\r\n";
+                range.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                int studentNumber = 1;
+                foreach (var student in currentOrderData.Students)
+                {
+                    range.Text = $"{studentNumber++}. {student.FullName} (учебная группа {student.GroupName})\r\n";
+                    range.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+                }
+
+                string curatorsList = string.Join(", ", currentOrderData.UniqueCurators);
+                range.Text = $"\r\nКураторам {curatorsList} довести информацию до заинтересованных не позднее {currentOrderData.NotificationDate:dd.MM.yyyy} с размещением в личном деле и отражением в характеристике.\r\n\r\n";
+                range.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                range.Text = "Контроль исполнения приказа возложить на заместителя директора по воспитательной работе Алексеенко И.В.\r\n\r\n";
+                range.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                range.Text = $"Директор колледжа                                                              {currentOrderData.DirectorName}";
 
                 object fileName = filePath;
                 wordDoc.SaveAs2(ref fileName);
@@ -1757,6 +2293,12 @@ namespace GenioStudentsApp
             table.AutoFitBehavior(Word.WdAutoFitBehavior.wdAutoFitWindow);
         }
 
+        private void ClearSelectedEvents()
+        {
+            selectedOrderEvents.Clear();
+            SelectedEventsPanel.Children.Clear();
+        }
+
         private void ClearBtn_Click(object sender, RoutedEventArgs e)
         {
             var result = CustomMessageBox.Show("Очистить все параметры?", "Подтверждение",
@@ -1771,13 +2313,28 @@ namespace GenioStudentsApp
                 if (Course2 != null) Course2.IsChecked = false;
                 if (Course3 != null) Course3.IsChecked = false;
                 if (Course4 != null) Course4.IsChecked = false;
-                startDate = new DateTime(2024, 9, 1);
-                endDate = new DateTime(2025, 5, 15);
+
+                // Устанавливаем период: с 01.09.текущий_год-1 по текущую дату
+                var currentYear = DateTime.Now.Year;
+                startDate = new DateTime(currentYear - 1, 9, 1);
+                endDate = DateTime.Now;
                 UpdateDateTexts();
+
                 UpdateSelectedSpecialties();
                 UpdateSelectedCourses();
                 StudentComboBox.SelectedIndex = 0;
                 GroupComboBox.SelectedIndex = 0;
+
+                ClearSelectedEvents();
+
+                notificationDate = new DateTime(2026, 5, 20);
+                notificationDate = DateTime.Now;
+                NotificationDateText.Text = notificationDate.ToString("dd.MM.yyyy");
+
+                isCuratorWarningShown = false;
+                if (CuratorWarningBorder != null)
+                    CuratorWarningBorder.Visibility = Visibility.Collapsed;
+
                 isReportGenerated = false;
                 UpdateExportButtonsState();
                 if (ReportDocument != null)
@@ -1828,6 +2385,12 @@ namespace GenioStudentsApp
             ShowDatePicker(endDate);
         }
 
+        private void NotificationDateButton_Click(object sender, RoutedEventArgs e)
+        {
+            currentDateTextBox = NotificationDateText;
+            ShowDatePicker(notificationDate);
+        }
+
         private void ShowDatePicker(DateTime initialDate)
         {
             DatePickerCalendar.SelectedDate = initialDate;
@@ -1836,9 +2399,13 @@ namespace GenioStudentsApp
             {
                 DatePickerPopup.PlacementTarget = DateFromButton;
             }
-            else
+            else if (currentDateTextBox == DateToText)
             {
                 DatePickerPopup.PlacementTarget = DateToButton;
+            }
+            else
+            {
+                DatePickerPopup.PlacementTarget = NotificationDateButton;
             }
             DatePickerPopup.IsOpen = true;
         }
@@ -1856,8 +2423,114 @@ namespace GenioStudentsApp
                 {
                     endDate = selectedDate;
                 }
+                else if (currentDateTextBox.Name == "NotificationDateText")
+                {
+                    notificationDate = selectedDate;
+                }
                 currentDateTextBox.Text = selectedDate.ToString("dd.MM.yyyy");
                 DatePickerPopup.IsOpen = false;
+            }
+        }
+
+        private void EventsComboBox_SelectionChanged(object sender, SelectionChangedEventArgs args)
+        {
+            if (EventsComboBox.SelectedItem is ComboBoxItem selectedItem && selectedItem.Tag is int eventId && eventId > 0)
+            {
+                if (selectedOrderEvents.Count >= 2)
+                {
+                    CustomMessageBox.Show("Можно выбрать не более 2 мероприятий", "Предупреждение",
+                        CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                    EventsComboBox.SelectedIndex = 0;
+                    return;
+                }
+
+                var eventItem = allEvents.FirstOrDefault(ev => ev.event_id == eventId);
+                if (eventItem != null)
+                {
+                    if (selectedOrderEvents.Any(se => se.Event.event_id == eventItem.event_id))
+                    {
+                        CustomMessageBox.Show("Это мероприятие уже добавлено", "Предупреждение",
+                            CustomMessageBoxButton.OK, CustomMessageBoxIcon.Warning);
+                        EventsComboBox.SelectedIndex = 0;
+                        return;
+                    }
+
+                    AddSelectedEventToPanel(eventItem);
+                }
+                EventsComboBox.SelectedIndex = 0;
+            }
+        }
+
+        private void AddSelectedEventToPanel(Event eventItem)
+        {
+            var border = new Border
+            {
+                Style = (Style)FindResource("ParticipantResultItemStyle"),
+                Margin = new Thickness(0, 0, 0, 5)
+            };
+
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var textBlock = new TextBlock
+            {
+                Text = $"{eventItem.event_name} ({eventItem.event_date:dd.MM.yyyy})",
+                Foreground = (SolidColorBrush)FindResource("LightTextColor"),
+                FontSize = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(5, 5, 5, 5)
+            };
+
+            var deleteButton = new Button
+            {
+                Style = (Style)FindResource("DeleteListItemButtonStyle"),
+                Width = 27,
+                Height = 27,
+                Tag = eventItem,
+                Margin = new Thickness(5, 0, 5, 0),
+                ToolTip = "Удалить мероприятие",
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            var deleteImage = new Image
+            {
+                Source = new BitmapImage(new Uri("pack://application:,,,/Images/iconRemove.png")),
+                Width = 15,
+                Height = 15,
+                Stretch = Stretch.Uniform
+            };
+
+            deleteButton.Content = deleteImage;
+            deleteButton.Click += RemoveSelectedEvent_Click;
+
+            Grid.SetColumn(textBlock, 0);
+            Grid.SetColumn(deleteButton, 1);
+            grid.Children.Add(textBlock);
+            grid.Children.Add(deleteButton);
+
+            border.Child = grid;
+
+            SelectedEventsPanel.Children.Add(border);
+
+            selectedOrderEvents.Add(new SelectedEventItem
+            {
+                Event = eventItem,
+                Border = border
+            });
+        }
+
+        private void RemoveSelectedEvent_Click(object sender, RoutedEventArgs args)
+        {
+            var button = sender as Button;
+            if (button != null && button.Tag is Event eventItem)
+            {
+                var item = selectedOrderEvents.FirstOrDefault(se => se.Event.event_id == eventItem.event_id);
+                if (item != null)
+                {
+                    selectedOrderEvents.Remove(item);
+                    SelectedEventsPanel.Children.Remove(item.Border);
+                }
             }
         }
     }

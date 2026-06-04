@@ -861,121 +861,121 @@ namespace GenioStudentsApp
                 wordDoc.PageSetup.BottomMargin = wordApp.CentimetersToPoints(2.5f);
 
                 Word.Paragraph titlePara = wordDoc.Paragraphs.Add();
-                titlePara.Range.Text = "АНАЛИТИКА: СПЕЦИАЛЬНОСТИ";
-                titlePara.Range.Font.Size = 18;
-                titlePara.Range.Font.Bold = 1;
+                titlePara.Range.Text = "Частное учреждение образования";
+                titlePara.Range.Font.Size = 14;
+                titlePara.Range.Font.Bold = 0;
                 titlePara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
                 titlePara.Range.InsertParagraphAfter();
 
+                Word.Paragraph titlePara2 = wordDoc.Paragraphs.Add();
+                titlePara2.Range.Text = "«Колледж бизнеса и права»";
+                titlePara2.Range.Font.Size = 14;
+                titlePara2.Range.Font.Bold = 0;
+                titlePara2.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                titlePara2.Range.InsertParagraphAfter();
+                titlePara2.Range.InsertParagraphAfter();
+
+                Word.Paragraph titlePara3 = wordDoc.Paragraphs.Add();
+                titlePara3.Range.Text = "Отчет";
+                titlePara3.Range.Font.Size = 14;
+                titlePara3.Range.Font.Bold = 1;
+                titlePara3.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                titlePara3.Range.InsertParagraphAfter();
+
+                Word.Paragraph titlePara4 = wordDoc.Paragraphs.Add();
+                titlePara4.Range.Text = "Сводный по специальностям";
+                titlePara4.Range.Font.Size = 14;
+                titlePara4.Range.Font.Bold = 1;
+                titlePara4.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                titlePara4.Range.InsertParagraphAfter();
+
                 Word.Paragraph datePara = wordDoc.Paragraphs.Add();
-                datePara.Range.Text = "Дата формирования: " + DateTime.Now.ToString("dd.MM.yyyy HH:mm");
+                datePara.Range.Text = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
                 datePara.Range.Font.Size = 11;
-                datePara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                titlePara4.Range.Font.Bold = 0;
+                datePara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphRight;
                 datePara.Range.InsertParagraphAfter();
                 wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
 
+                // Вставка графика
                 tempImagePath = RenderElementToPngImage(chartElement, 500, 500);
-                wordDoc.InlineShapes.AddPicture(tempImagePath, false, true, wordDoc.Paragraphs.Last.Range);
+                Word.Paragraph lastPara = wordDoc.Paragraphs.Last;
+                lastPara.Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                wordDoc.InlineShapes.AddPicture(tempImagePath, false, true, lastPara.Range);
+
                 wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
 
+                // Заголовок ЛЕГЕНДА ЦВЕТОВ
                 Word.Paragraph legendTitlePara = wordDoc.Paragraphs.Add();
-                legendTitlePara.Range.Text = "ЛЕГЕНДА ЦВЕТОВ:";
-                legendTitlePara.Range.Font.Bold = 1;
-                legendTitlePara.Range.Font.Size = 12;
+                legendTitlePara.Range.Text = "ЛЕГЕНДА ЦВЕТОВ";
+                legendTitlePara.Range.Font.Bold = 0;
+                legendTitlePara.Range.Font.Size = 14;
+                legendTitlePara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
                 legendTitlePara.Range.InsertParagraphAfter();
 
+                // ТАБЛИЦА Цвет | Специальность | Участий | Учащихся
                 Word.Table legendTable = wordDoc.Tables.Add(
                     wordDoc.Range(wordDoc.Paragraphs.Last.Range.Start, wordDoc.Paragraphs.Last.Range.Start),
-                    currentSpecStats.Count + 1, 3);
+                    currentSpecStats.Count + 1, 4);
 
                 legendTable.Borders.OutsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
                 legendTable.Borders.InsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
 
-                legendTable.Cell(1, 1).Range.Text = "Цвет";
-                legendTable.Cell(1, 1).Range.Font.Bold = 1;
-                legendTable.Cell(1, 1).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
-                legendTable.Cell(1, 1).Shading.BackgroundPatternColor = Word.WdColor.wdColorGray15;
+                // Конвертируем RGB в цвет Word
+                var headerColor = Color.FromRgb(230, 230, 250);
+                int headerColorValue = (headerColor.B << 16) | (headerColor.G << 8) | headerColor.R;
 
-                legendTable.Cell(1, 2).Range.Text = "Специальность";
-                legendTable.Cell(1, 2).Range.Font.Bold = 1;
-                legendTable.Cell(1, 2).Shading.BackgroundPatternColor = Word.WdColor.wdColorGray15;
+                // Шапка таблицы
+                string[] headers = { "Цвет", "Специальность", "Участий", "Учащихся" };
+                for (int i = 0; i < headers.Length; i++)
+                {
+                    legendTable.Cell(1, i + 1).Range.Text = headers[i];
+                    legendTable.Cell(1, i + 1).Range.Font.Bold = 1;
+                    legendTable.Cell(1, i + 1).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                    legendTable.Cell(1, i + 1).Shading.BackgroundPatternColor = (Word.WdColor)headerColorValue;
+                }
 
-                legendTable.Cell(1, 3).Range.Text = "Участий";
-                legendTable.Cell(1, 3).Range.Font.Bold = 1;
-                legendTable.Cell(1, 3).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
-                legendTable.Cell(1, 3).Shading.BackgroundPatternColor = Word.WdColor.wdColorGray15;
-
+                // Заполнение строк данными
                 for (int i = 0; i < currentSpecStats.Count; i++)
                 {
                     var stat = currentSpecStats[i];
                     var color = chartColors[i % chartColors.Length];
                     var solidColor = color as SolidColorBrush;
 
+                    // Столбец "Цвет" - квадрат ■
                     legendTable.Cell(i + 2, 1).Range.Text = "■";
+                    legendTable.Cell(i + 2, 1).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                    legendTable.Cell(i + 2, 1).Range.Font.Size = 16;
                     if (solidColor != null)
                     {
                         int colorValue = (solidColor.Color.B << 16) | (solidColor.Color.G << 8) | solidColor.Color.R;
                         legendTable.Cell(i + 2, 1).Range.Font.Color = (Word.WdColor)colorValue;
                     }
-                    legendTable.Cell(i + 2, 1).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
-                    legendTable.Cell(i + 2, 1).Range.Font.Size = 16;
 
+                    // Столбец "Специальность"
                     legendTable.Cell(i + 2, 2).Range.Text = stat.Specialization;
                     legendTable.Cell(i + 2, 2).Range.Font.Size = 10;
 
+                    // Столбец "Участий"
                     legendTable.Cell(i + 2, 3).Range.Text = stat.EventCount.ToString();
                     legendTable.Cell(i + 2, 3).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
-                    legendTable.Cell(i + 2, 3).Range.Font.Size = 10;
+
+                    // Столбец "Учащихся"
+                    legendTable.Cell(i + 2, 4).Range.Text = stat.StudentCount.ToString();
+                    legendTable.Cell(i + 2, 4).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
                 }
 
                 legendTable.AutoFitBehavior(Word.WdAutoFitBehavior.wdAutoFitWindow);
+
+                wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
                 wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
 
-                Word.Table specTable = wordDoc.Tables.Add(
-                    wordDoc.Range(wordDoc.Paragraphs.Last.Range.Start, wordDoc.Paragraphs.Last.Range.Start),
-                    currentSpecStats.Count + 1, 4);
-
-                specTable.Borders.OutsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
-                specTable.Borders.InsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
-
-                string[] headers = { "№", "Специальность", "Участий", "Студентов" };
-                for (int i = 0; i < headers.Length; i++)
-                {
-                    specTable.Cell(1, i + 1).Range.Text = headers[i];
-                    specTable.Cell(1, i + 1).Range.Font.Bold = 1;
-                    specTable.Cell(1, i + 1).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
-                    specTable.Cell(1, i + 1).Shading.BackgroundPatternColor = Word.WdColor.wdColorGray15;
-                }
-
-                double total = currentSpecStats.Sum(s => s.EventCount);
-                for (int i = 0; i < currentSpecStats.Count; i++)
-                {
-                    var stat = currentSpecStats[i];
-                    var color = chartColors[i % chartColors.Length];
-                    var solidColor = color as SolidColorBrush;
-
-                    specTable.Cell(i + 2, 1).Range.Text = (i + 1).ToString();
-                    specTable.Cell(i + 2, 1).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
-
-                    specTable.Cell(i + 2, 2).Range.Text = stat.Specialization;
-                    specTable.Cell(i + 2, 2).Range.Font.Size = 10;
-
-                    specTable.Cell(i + 2, 3).Range.Text = stat.EventCount.ToString();
-                    specTable.Cell(i + 2, 3).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
-
-                    specTable.Cell(i + 2, 4).Range.Text = stat.StudentCount.ToString();
-                    specTable.Cell(i + 2, 4).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
-
-                    if (solidColor != null)
-                    {
-                        int colorValue = (solidColor.Color.B << 16) | (solidColor.Color.G << 8) | solidColor.Color.R;
-                        specTable.Cell(i + 2, 1).Range.Font.Color = (Word.WdColor)colorValue;
-                        specTable.Cell(i + 2, 1).Range.Font.Bold = 1;
-                        specTable.Cell(i + 2, 1).Range.Font.Size = 12;
-                    }
-                }
-
-                specTable.AutoFitBehavior(Word.WdAutoFitBehavior.wdAutoFitWindow);
+                Word.Paragraph signaturePara = wordDoc.Paragraphs.Add();
+                signaturePara.Range.Text = "Методист" + new string('\t', 8) + "Е.П. Войтик";
+                signaturePara.Range.Font.Size = 14;
+                signaturePara.Range.Font.Bold = 0;
+                signaturePara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphLeft;
+                signaturePara.Range.InsertParagraphAfter();
 
                 object fileName = filePath;
                 wordDoc.SaveAs2(ref fileName);
@@ -990,7 +990,6 @@ namespace GenioStudentsApp
                 if (wordApp != null) { try { wordApp.Quit(); System.Runtime.InteropServices.Marshal.ReleaseComObject(wordApp); } catch { } }
             }
         }
-        
         private void ExportRatingTableToWord(string filePath)
         {
             Word.Application wordApp = null;
@@ -1004,20 +1003,39 @@ namespace GenioStudentsApp
                 wordDoc.PageSetup.TopMargin = wordApp.CentimetersToPoints(2.5f);
                 wordDoc.PageSetup.BottomMargin = wordApp.CentimetersToPoints(2.5f);
 
+                // ШАПКА как в документе
                 Word.Paragraph titlePara = wordDoc.Paragraphs.Add();
-                titlePara.Range.Text = "РЕЙТИНГОВАЯ ТАБЛИЦА";
-                titlePara.Range.Font.Size = 18;
-                titlePara.Range.Font.Bold = 1;
+                titlePara.Range.Text = "Частное учреждение образования";
+                titlePara.Range.Font.Size = 14;
+                titlePara.Range.Font.Bold = 0;
                 titlePara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
                 titlePara.Range.InsertParagraphAfter();
 
+                Word.Paragraph titlePara2 = wordDoc.Paragraphs.Add();
+                titlePara2.Range.Text = "«Колледж бизнеса и права»";
+                titlePara2.Range.Font.Size = 14;
+                titlePara2.Range.Font.Bold = 0;
+                titlePara2.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                titlePara2.Range.InsertParagraphAfter();
+                titlePara2.Range.InsertParagraphAfter();
+
+                // Заголовок таблицы
+                Word.Paragraph ratingTitle = wordDoc.Paragraphs.Add();
+                ratingTitle.Range.Text = "РЕЙТИНГОВАЯ ТАБЛИЦА";
+                ratingTitle.Range.Font.Size = 16;
+                ratingTitle.Range.Font.Bold = 1;
+                ratingTitle.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                ratingTitle.Range.InsertParagraphAfter();
+
                 Word.Paragraph datePara = wordDoc.Paragraphs.Add();
-                datePara.Range.Text = "Дата формирования: " + DateTime.Now.ToString("dd.MM.yyyy HH:mm");
+                datePara.Range.Text = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
                 datePara.Range.Font.Size = 11;
-                datePara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                datePara.Range.Font.Bold = 0;
+                datePara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphRight;
                 datePara.Range.InsertParagraphAfter();
                 wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
 
+                // Таблица (6 колонок как в документе)
                 Word.Table ratingTable = wordDoc.Tables.Add(
                     wordDoc.Range(wordDoc.Paragraphs.Last.Range.Start, wordDoc.Paragraphs.Last.Range.Start),
                     currentRatingList.Count + 1, 6);
@@ -1025,42 +1043,73 @@ namespace GenioStudentsApp
                 ratingTable.Borders.OutsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
                 ratingTable.Borders.InsideLineStyle = Word.WdLineStyle.wdLineStyleSingle;
 
+                // Заголовки таблицы (как в документе)
                 string[] headers = { "№", "ФИО", "Мероприятий", "Побед", "Курс", "Группа" };
                 for (int i = 0; i < headers.Length; i++)
                 {
                     ratingTable.Cell(1, i + 1).Range.Text = headers[i];
                     ratingTable.Cell(1, i + 1).Range.Font.Bold = 1;
+                    ratingTable.Cell(1, i + 1).Range.Font.Size = 12;
                     ratingTable.Cell(1, i + 1).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
                     ratingTable.Cell(1, i + 1).Shading.BackgroundPatternColor = Word.WdColor.wdColorGray15;
                 }
 
+                // Заполнение данными
                 for (int i = 0; i < currentRatingList.Count; i++)
                 {
                     var item = currentRatingList[i];
+
                     ratingTable.Cell(i + 2, 1).Range.Text = item.Position.ToString();
                     ratingTable.Cell(i + 2, 1).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+
                     ratingTable.Cell(i + 2, 2).Range.Text = item.FullName;
+
                     ratingTable.Cell(i + 2, 3).Range.Text = item.EventCount.ToString();
                     ratingTable.Cell(i + 2, 3).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+
                     ratingTable.Cell(i + 2, 4).Range.Text = item.WinsCount.ToString();
                     ratingTable.Cell(i + 2, 4).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+
                     ratingTable.Cell(i + 2, 5).Range.Text = item.Course.ToString();
                     ratingTable.Cell(i + 2, 5).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
+
                     ratingTable.Cell(i + 2, 6).Range.Text = item.Group;
                     ratingTable.Cell(i + 2, 6).Range.ParagraphFormat.Alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter;
                 }
 
                 ratingTable.AutoFitBehavior(Word.WdAutoFitBehavior.wdAutoFitWindow);
 
+                // Подпись как в документе
+                wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
+                wordDoc.Paragraphs.Add().Range.InsertParagraphAfter();
+
+                Word.Paragraph signaturePara = wordDoc.Paragraphs.Add();
+                signaturePara.Range.Text = "Методист\t\t\t\t\tЕ.П. Войтик";
+                signaturePara.Range.Font.Size = 12;
+                signaturePara.Range.Font.Bold = 0;
+                signaturePara.Format.Alignment = Word.WdParagraphAlignment.wdAlignParagraphLeft;
+                signaturePara.Range.InsertParagraphAfter();
+
                 object fileName = filePath;
                 wordDoc.SaveAs2(ref fileName);
                 wordDoc.Close();
                 wordApp.Quit();
+
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(wordDoc);
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(wordApp);
             }
             finally
             {
-                if (wordDoc != null) { try { wordDoc.Close(false); System.Runtime.InteropServices.Marshal.ReleaseComObject(wordDoc); } catch { } }
-                if (wordApp != null) { try { wordApp.Quit(); System.Runtime.InteropServices.Marshal.ReleaseComObject(wordApp); } catch { } }
+                if (wordDoc != null)
+                {
+                    try { wordDoc.Close(false); System.Runtime.InteropServices.Marshal.ReleaseComObject(wordDoc); }
+                    catch { }
+                }
+                if (wordApp != null)
+                {
+                    try { wordApp.Quit(); System.Runtime.InteropServices.Marshal.ReleaseComObject(wordApp); }
+                    catch { }
+                }
             }
         }
 
